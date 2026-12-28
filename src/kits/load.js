@@ -44,7 +44,7 @@ const actions = {
   battle: 'givePet healParty startBattle',
   cards: 'giveCardPack giveCard giveLint openBinder startDuel',
   quest: 'giveAbility takeAbility revealMap',
-  view: 'setView setLayer',
+  view: 'setView setLayer setRunSpeed',
   puzzle: 'resetPuzzle undoPuzzle solvePuzzle',
   mode: 'addScore setRound endGame',
   rpg: 'giveXp startQuest giveRpgItem',

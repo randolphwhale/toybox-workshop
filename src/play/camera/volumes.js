@@ -1,6 +1,6 @@
 // Wave 1 Camera stream. Authored camera: hints (CONTRACTS3 section 9), cam_volume shots, the Glance (camera.md 9.1 / 9.3).
 //
-// Hint = { mode: 'hintYaw'|'tilt'|'zoom'|'lookAt'|'fixed'|'rail'|'side2d'|'topdown'|'tower', priority:0, blend:0.6 (s, 0 = cut),
+// Hint = { mode: 'hintYaw'|'tilt'|'zoom'|'lookAt'|'fixed'|'rail'|'side2d'|'topdown'|'tower'|'behind', priority:0, blend:0.6 (s, 0 = cut),
 //          yaw?: deg, pitch?: deg, dist?: m, fov?: deg, strength?: 0..1 (0.7), pos?: [x,y,z] (fixed camera spot),
 //          (pos as a Vector3 is LIVE: kept by reference, the owner may move it every frame; or rig.updateHint(id, {pos, target}))
 //          target?: name | [x,y,z] | entity | Vector3, track?: '<path_track name>', pts?: [[x,y,z]...] (rail, world),
@@ -20,10 +20,10 @@ import { partGroups } from '../../core/LevelStore.js';
 import { makePath } from '../../motion/Path.js';
 import { clamp, wrap, smoothstep, DEG } from './springs.js';
 
-export const VOLUME_MODES = ['hintYaw', 'tilt', 'zoom', 'lookAt', 'fixed', 'rail', 'side2d', 'topdown', 'tower', 'limits'];
+export const VOLUME_MODES = ['hintYaw', 'tilt', 'zoom', 'lookAt', 'fixed', 'rail', 'side2d', 'topdown', 'tower', 'limits', 'behind'];
 const OWN_POSE = new Set(['fixed', 'rail']);
-const OWN_YAW = new Set(['side2d', 'topdown', 'lookAt', 'tower']);
-const MANUAL_DEFAULT = { hintYaw: 'full', tilt: 'full', zoom: 'full', lookAt: 'limited', fixed: 'none', rail: 'limited', side2d: 'none', topdown: 'none', tower: 'limited', limits: 'full' };
+const OWN_YAW = new Set(['side2d', 'topdown', 'lookAt', 'tower', 'behind']);
+const MANUAL_DEFAULT = { hintYaw: 'full', tilt: 'full', zoom: 'full', lookAt: 'limited', fixed: 'none', rail: 'limited', side2d: 'none', topdown: 'none', tower: 'limited', behind: 'none', limits: 'full' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3();
 
 let _hid = 1;
@@ -212,6 +212,8 @@ export class Volumes {
     } else if (m === 'topdown') {
       o.yawOwn = { yaw: h.yaw ?? rig.yaw, st: Math.max(0.12, (h.source==='level'?0.65:h.blend) / 3) }; o.pitchOwn = { pitch: h.pitch ?? 72 * DEG };
       if (h.dist == null) o.distOwn = { dist: 14, w }; if (h.fov == null) o.fovOwn = { fov: 50, w };
+    } else if (m === 'behind') { // an Auto-Run path (kits/view/runPlay.js): straight behind him, its yaw led by whoever pushed it
+      o.yawOwn = { yaw: h.yaw ?? rig.yaw, st: 0.13 }; o.pitchOwn = { pitch: h.pitch ?? 20 * DEG };
     } else if (m === 'tower') {
       const C = h.centre || h.source?.pos; if (C) { let yaw = Math.atan2(C.x - H.x, C.z - H.z); if (h.outward) yaw += Math.PI; if (Math.hypot(C.x - H.x, C.z - H.z) > 0.5) o.yawOwn = { yaw, st: Math.max(0.12, h.blend / 3) }; }
     } else if (m === 'lookAt') {

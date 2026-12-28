@@ -1,5 +1,6 @@
 import { whoPlays } from '../game/Areas.js';
 import * as THREE from 'three';
+import { isBand } from '../motion/Band.js';
 import { storable } from './scope.js';
 import { watchSystems } from './SystemsDisplays.js';
 import * as STUB_META from '../franchises/manifest.meta.gen.js'; // G0.5: tags / descriptions / prop schemas of the lazy stubs
@@ -1299,10 +1300,10 @@ export const coreMethods = {
     const volPick = VOLUME_TOOLS.has(this.tool); this._volPick = volPick;
     for (const p of this.store.parts) {
       const lay = this.layerOf(p);
-      const hidden = this.hiddenIds.has(p.id) || (iso && !iso.has(p.id)) || this.layerHidden.has(lay) || (this.bandBuild && p.type === 'vw_path'); // while building along a path its grid stands in for it
+      const hidden = this.hiddenIds.has(p.id) || (iso && !iso.has(p.id)) || this.layerHidden.has(lay) || (this.bandBuild && isBand(p)); // while building along a path its grid stands in for it
       const locked = !!p.props?.$lock || this.layerLocked(lay);
       const pass = !volPick && lay === 'volumes';
-      if (hidden && !(this.bandBuild && p.type === 'vw_path')) hiddenN++;
+      if (hidden && !(this.bandBuild && isBand(p))) hiddenN++;
       if (hidden || locked || pass) map.set(p.id, { hidden, locked, pass });
     }
     this.hiddenCount = hiddenN;

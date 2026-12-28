@@ -20,6 +20,7 @@ import { getAim } from '../../systems/aim.js';
 import { createPart } from './parts.js';
 import { checkDestination, currentOrigin, depthAt as layerDepth, findReturn, laneBasis, laneError, onLane, placeGroup, rememberOrigin } from './laneReturn.js';
 import { createBandPlay } from './bandPlay.js';
+import { createRunPlay } from './runPlay.js';
 import { createReturnMarker } from './returnMarker.js';
 import { riddenHeight, seatOffset } from '../../play/player/sockets.js';
 import { createViewHud } from '../../ui/view/hud.js';
@@ -59,14 +60,15 @@ export function createView(ctx, world) {
   const inQ = (r, p) => { const dx = p.x - r.x, dz = p.z - r.z; const lx = dx * r.c - dz * r.s, lz = dx * r.s + dz * r.c; return Math.abs(lx) <= r.hx && Math.abs(lz) <= r.hz && p.y >= r.y - 2 && p.y <= r.y + r.h; };
 
   const V = {
-    id: 'view', ctx, world, cfg, levelLane, zones: [], bands: [], rooms: [], doors: [], shutters: [], backdrops: [],
+    id: 'view', ctx, world, cfg, levelLane, zones: [], bands: [], runs: [], rooms: [], doors: [], shutters: [], backdrops: [],
     kind: 'free', key: '', lane: null, layer: 0, room: null, zone: null, topYaw: cfg.top.yaw * DEG,
     pos: new THREE.Vector3(), look: new THREE.Vector3(), // the live hint pose
     aim: { dir: new THREE.Vector3(0, 0, 1), cursor: new THREE.Vector3(), src: 'facing', t: 99 },
     stats: { switches: 0, transitions: 0, resets: 0, cleared: 0 },
   };
   const BP = V.band = createBandPlay(V, ctx); // the 2D Path Lad is on
-  const flips = () => cfg.side.flip || !!(BP.hold?.path || excursion?.path)?.flip;
+  const RUN = V.run = createRunPlay(V, ctx, BP); // the Auto-Run path that has him
+  const flips = () => !RUN.hold && !! cfg.side.flip || !!(BP.hold?.path || excursion?.path)?.flip;
   const hud = createViewHud(ctx);
   const offs = [];
   const on = (name, fn) => { try { const off = ctx.events?.on?.(name, fn); offs.push(typeof off === 'function' ? off : () => { try { ctx.events?.off?.(name, fn); } catch (e) {} }); } catch (e) {} };
@@ -75,7 +77,8 @@ export function createView(ctx, world) {
   const toast = (t) => { try { ctx.game?.toast?.(t); } catch (e) {} };
   const P = () => { const p = ctx.player; return p && p.pos ? p : null; };
   V.create = (part, c) => createPart(part, c || ctx, V);
-  V.forget = (e) => { BP.forget(e); for (const k of ['zones', 'bands', 'rooms', 'doors', 'shutters', 'backdrops']) { const i = V[k].indexOf(e); if (i >= 0) V[k].splice(i, 1); } };
+  V.forget = (e) => { BP.forget(e); RUN.forget(e); for (const k of ['zones', 'bands', 'runs', 'rooms', 'doors', 'shutters', 'backdrops']) { const i = V[k].indexOf(e); if (i >= 0) V[k].splice(i, 1); } };
+  V.setRunSpeed = (v) => { RUN.said = +v > 0 ? clamp(+v, 1, 40) : null; }; // rule action: until 0, or the level starts again
   V.preset = () => cfg.preset;
 
   // ------------------------------------------------------------------------------------------------ view resolution
@@ -97,6 +100,7 @@ export function createView(ctx, world) {
     const out = { kind: 'free', key: 'free', lane: null, blend: 0.8, dist: 0, yaw: V.topYaw, room: null, zone: null, path: null, shot: null, bounds: null };
     const room = roomAt(p.pos, 0, V.room); out.room = room;
     const zone = zoneAt(p.pos); out.zone = zone;
+    if (RUN.hold && p === P()) { out.key = 'run'; out.blend = 0.7; return out; }
     if (ctx.battle?.active || ctx.kits?.kart?.race?.busy || p.mounted?.isKart || p.mounted?.isCraft) return out;
     const preset = forced || cfg.preset;
     if (zone) {
@@ -451,6 +455,7 @@ export function createView(ctx, world) {
     return clamp(-off*7,-9,9);
   }
   function laneHold(p) {
+    if (RUN.hold) { RUN.constrain(p); return; }
     const L=R.lane;
     if (!L || R.kind!=='side' || busy(p)) return;
     if (R.path) BP.stop(p);
@@ -513,10 +518,12 @@ export function createView(ctx, world) {
   setViewProfile(ctx, {
     id: 'view',
     constrain: laneHold,
+    drives: () => !!RUN.hold,
     detourPitch: () => cfg.side.steadyFlip && excursion && !busy(P(),true)
       ? cfg.side.flipPitch * DEG : null,
     wish(pl, w, move) {
       const len=Math.hypot(move.x,move.z);
+      if (RUN.hold) { carry=lastWish=null; return RUN.wish(pl,w,move); }
       if (R.path && BP.hold) { // he may have turned off a crossing, or gravity may be turned
         carry=null;sideWish(w,{x:BP.steer(move.x,move.z),z:0},R.lane.a);if(w.mag>.08)Object.assign(lastWish??={},{mx:move.x/len,mz:move.z/len,x:w.x,z:w.z});return w;
       }
@@ -533,6 +540,7 @@ export function createView(ctx, world) {
     },
   });
   const tune = (t) => {
+    RUN.tune(t);
     if (R.kind === 'side') { t.turnRate = Math.max(t.turnRate || 0, 40); t.airAccel = (t.airAccel || 28) * 1.45; t.airDecel = Math.max(t.airDecel || 0, 14); if (cfg.side.run) t.runSpeed = (t.runSpeed || 8.5) * (0.84 + 0.3 * runK); }
     else if (R.kind === 'top' || R.kind === 'room') { t.turnRate = Math.max(t.turnRate || 0, 30); t.groundDecel = (t.groundDecel || 50) * 1.3; }
   };
@@ -764,6 +772,7 @@ export function createView(ctx, world) {
     V.zones.forEach(apply);V.rooms.forEach(apply);
     if((R.kind==='top'||R.kind==='room')&&!cfg.top.jump&&localMoves.jump===undefined)localMoves.jump=false;
     if(R.kind==='side'&&!cfg.side.wallJump&&localMoves.wallKick===undefined)localMoves.wallKick=false;
+    RUN.moves(localMoves,localChains,sizes);
     for(const k in sizes)key+=k+JSON.stringify(sizes[k]);
     if(key!==sizeKey){sizeKey=key;localSizes=key?sizes:null}
     p.setZoneMoves(localMoves,localChains,localSizes);
@@ -776,7 +785,9 @@ export function createView(ctx, world) {
     hud.clearTips();
   });
   function applyView(p,respawned,dt=1/60) {
-    if (layerAnim?.onto && !respawned) { BP.ways=null; hud.cross(null); }
+    const ran=RUN.hold; RUN.track(p,respawned||first,dt);
+    if (RUN.hold) { if (excursion) endExcursion(); BP.drop(); BP.moved(p); BP.ways=null; hud.cross(RUN.ways); if (!ran) hud.tip('run'); }
+    else if (layerAnim?.onto && !respawned) { BP.ways=null; hud.cross(null); }
     else if (!excursion) { BP.track(p,respawned||first); BP.cross(p,respawned||first||busy(p,true)?null:ctx.input?.move,dt); hud.cross(BP.ways); } else { BP.drop(); BP.ways=null; hud.cross(null); }
     const N=resolve(p);
     if (excursion) Object.assign(N,{kind:'free',key:'excursion',lane:null,zone:null,blend:.45});
@@ -832,6 +843,7 @@ export function createView(ctx, world) {
   const mid = { update(dt) {
     const p=P();if (!p) return;
     tryReturn(p);
+    RUN.keys(p,dt);
     BP.actors(dt);
     if (R.kind==='side' && !R.path && (R.zone || R.room)) R.lane=V.lane=liveLane(R);
   } };
@@ -849,6 +861,7 @@ export function createView(ctx, world) {
       } else runK = 0;
       freezeOthers(); clearCheck();
       camStep(p, dt);
+      RUN.camera(p, dt);
     },
     frameUpdate(dt) {
       const p = P(); if (p) aimFrame(p,dt);
@@ -869,7 +882,7 @@ export function createView(ctx, world) {
     if (disposed) return; disposed = true;
     for (const u of unreg) { try { u?.(); } catch (e) {} }
     for (const o of offs) { try { o(); } catch (e) {} }
-    popHint(0); hud.dispose(); setViewProfile(ctx, null);
+    popHint(0); RUN.dispose(); hud.dispose(); setViewProfile(ctx, null);
     if (scroll) { try { ctx.player?.release?.('view-room'); } catch (e) {} if (pausedByUs) { try { ctx.paused = false; } catch (e) {} } }
     if (layerAnim) { try { ctx.player?.release?.('view-layer'); } catch (e) {} }
     try { tunedOn?.tuningMods?.delete?.(tune); tunedOn?.setZoneMoves?.(); } catch (e) {}
@@ -878,7 +891,7 @@ export function createView(ctx, world) {
     marker?.dispose();
     if (ring) { try { ring.parent?.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } catch (e) {} }
   };
-  ctx.rewind?.add({ name: 'view', roots: [V, cam, R, tracked, gone, localMoves, owners], get: () => [BP.hold && { ...BP.hold }, BP.state.get(), forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion], set: (v) => { let band; [BP.hold, band, forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion] = v; BP.state.set(band); },
+  ctx.rewind?.add({ name: 'view', roots: [V, cam, R, tracked, gone, localMoves, owners], get: () => [BP.hold && { ...BP.hold }, BP.state.get(), RUN.state.get(), forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion], set: (v) => { let band, run; [BP.hold, band, run, forced, layerAnim, scroll, runK, runDir, runFull, lockYaw, lockT, scanned, carry, lastWish, excursion] = v; BP.state.set(band); RUN.state.set(run); },
     // The camera is not part of the level and does not go back. Which view it shows, and by which hint, stays as it is now, so that the next
     // step sees whether it has to change: otherwise a death in 3D left him steering in 2D under a free camera.
     keep: () => [cam.hint, cam.fov, R.kind, R.key], put: (v) => { [cam.hint, cam.fov, R.kind, R.key] = v; } }); // checkpoint rewind (play/rewind.js)

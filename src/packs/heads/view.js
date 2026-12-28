@@ -58,6 +58,7 @@ const norm = (s) => String(s ?? '').trim().toLowerCase();
     }, ['viewChanged', 'layerChanged', 'roomEntered']);
     const V = (X) => X?.ctx?.kits?.view || null;
     registerAction('setView', (X, a) => { V(X)?.setView?.(norm(a.value ?? a.view ?? 'level')); });
+    registerAction('setRunSpeed', (X, a) => { V(X)?.setRunSpeed?.(a.value); }, { label: 'Auto-Run speed becomes VALUE m/s (0 = as the path says)', fam: 'View', slots: [{ key: 'value', type: 'number', default: 12 }] });
     registerAction('setLayer', (X, a) => { V(X)?.setLayer?.(a.value ?? a.layer ?? 'next'); });
   } catch (e) { /* vocab unavailable */ }
 })();

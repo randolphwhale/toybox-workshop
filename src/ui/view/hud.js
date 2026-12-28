@@ -14,6 +14,7 @@ let cssDone = false;
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement;
 const TIPS = {
   side: () => '{left} {right} Run<span class="sep">·</span>{jump} Jump<span class="sep">·</span>Jump at a wall, {jump} again to kick off',
+  run: () => '{left} {right} Steer<span class="sep">·</span>{jump} Jump<span class="sep">·</span>{crouch} Slide',
   sideFlip: () => '{flipView} Flip into 3D',
   sideDoor: () => '{action} or {up} to change paths at a Layer Door',
   top: (o) => (o.jump ? '{jump} Jump<span class="sep">·</span>' : '') + '{attack} Attack<span class="sep">·</span>' + (getFamily() === 'th' ? 'Aim with {lookLeft} {lookUp} {lookDown} {lookRight}' : 'Aim with the mouse'),
@@ -93,7 +94,7 @@ export function createViewHud(ctx) {
   // At a crossing: which key turns off there. It comes and goes with the crossing, and never pushes another message away.
   let crossing='';
   api.cross=ways=>{
-    const key=ways ? (ways.up ? '{up} ' : '')+(ways.down ? '{down} ' : '')+'Turn here' : '';
+    const key=ways ? (ways.up ? '{up} ' : '')+(ways.down ? '{down} ' : '')+(ways.left ? '{left} ' : '')+(ways.right ? '{right} ' : '')+'Turn here' : '';
     if (key===crossing && (!key || curKind==='cross')) return;
     if (key && tipT>0 && curKind!=='cross' && curKind!=='sideFlip') return;
     if (key && curKind==='sideFlip') tipT=0;

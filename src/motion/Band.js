@@ -18,6 +18,8 @@ import { makePath, transformPts } from './Path.js';
 
 const STEP = 0.2, TAU = Math.PI * 2;
 export const BAND_TYPE = 'vw_path';
+export const RUN_TYPE = 'vw_run'; // the Auto-Run path: the same line, run along in 3D (kits/view/runPlay.js)
+export const isBand = (part) => part?.type === BAND_TYPE || part?.type === RUN_TYPE;
 export const DEFAULT_BAND = [[0, 0], [14, 0], [24, -9], [38, -9]];
 
 export function makeBand(spec = {}) {
@@ -120,6 +122,6 @@ export function bendAt(band, s, x0, z0) {
 // the bend a piece's movement follows: that of the path it stands on, unless its maker switched it off ($motion.bend = false)
 export function bendOf(part, parts) {
   const pr = part?.props, on = pr?.$on?.path ? pr.$on : pr?.$band?.path ? pr.$band : null; if (!on || pr.$motion?.bend === false || pr.$motion?.track) return null;
-  const path = (parts || []).find((p) => p?.type === BAND_TYPE && bandName(p) === on.path); if (!path) return null;
+  const path = (parts || []).find((p) => isBand(p) && bandName(p) === on.path); if (!path) return null;
   const p = part.pos || [0, 0, 0]; return bendAt(bandOf(path), +on.s || 0, +p[0] || 0, +p[2] || 0);
 }

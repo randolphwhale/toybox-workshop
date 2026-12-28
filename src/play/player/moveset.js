@@ -277,3 +277,8 @@ export function cleanJumps(js) {
   }
   return Object.keys(out).length ? out : null;
 }
+
+// Running by himself along an Auto-Run path (vw_run) he steers, jumps, slides and spins. These he has not got there, unless the maker gives them
+// back (the path's own moves, or a Move Zone over it). kits/view/runPlay.js applies it, the moves menu shows it.
+export const RUN_OFF = ['doubleJump', 'tripleJump', 'airJump', 'rollJump', 'longJump', 'flips', 'roll', 'dive', 'groundPound', 'wallKick', 'ledgeGrab', 'climb', 'twirl', 'run', 'punch'];
+export const runMoveset = () => ({ moves: Object.fromEntries(RUN_OFF.map((k) => [k, false])) });

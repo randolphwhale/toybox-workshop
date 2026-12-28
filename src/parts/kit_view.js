@@ -15,7 +15,7 @@
 // dungeon with scrolling screens, a lock-in guard room and a side-on well room)].
 import * as THREE from 'three';
 import { box, oneWay } from '../collision/shapes.js';
-import { bandOf, DEFAULT_BAND } from '../motion/Band.js';
+import { bandOf, RUN_TYPE, DEFAULT_BAND } from '../motion/Band.js';
 import { LAND, bandLandMesh, bandLandColliders, bandLandBox } from '../gfx/bandLand.js';
 import { GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
 import { buildSideLevel, buildDungeonLevel } from '../packs/heads/view.js';
@@ -155,6 +155,7 @@ function shutterMesh(part, kit) {
 // open end. Metres; the part is not resized (its points are its shape).
 const PATH_BLUE = 0x6f8cff, PATH_TALL = 3;
 function pathMesh(part, kit) {
+  if (part.type === RUN_TYPE) return runMesh(part);
   const root = new THREE.Group(), b = bandOf(part), yaw = (((+part.rot || 0) * 90 + (+part.yaw || 0)) * Math.PI) / 180, [ox, , oz] = part.pos || [0, 0, 0], c = Math.cos(yaw), s = Math.sin(yaw);
   const at = (d, side = 0) => { const p = b.pos(d, side), x = p.x - ox, z = p.z - oz; return [x * c - z * s, x * s + z * c]; };
   const n = Math.max(2, Math.ceil(b.length / 0.6)), pos = [], idx = [], strip = [], sidx = [];
@@ -172,9 +173,31 @@ function pathMesh(part, kit) {
   if (!b.closed) for (const [d, color] of [[0, 0x37c978], [b.length, 0xff7d5c]]) { const [x, z] = at(d), m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, PATH_TALL, 10), flat(1, color)); m.position.set(x, PATH_TALL / 2, z); root.add(m); }
   root.userData.editorOnly = true; return root;
 }
+// The Auto-Run path in the editor: a ribbon as wide as he can be steered, chevrons running the way he goes (closer together where he is slower),
+// a line between lanes, and a post at each open end.
+const RUN_ORANGE = 0xff9a2e;
+function runMesh(part) {
+  const root = new THREE.Group(), b = bandOf(part), yaw = (((+part.rot || 0) * 90 + (+part.yaw || 0)) * Math.PI) / 180, [ox, , oz] = part.pos || [0, 0, 0], c = Math.cos(yaw), s = Math.sin(yaw), W = Math.max(2, num(part, 'width', 6)) / 2;
+  const at = (d, side = 0) => { const p = b.pos(d, side), x = p.x - ox, z = p.z - oz; return [x * c - z * s, x * s + z * c]; };
+  const flat = (opacity, color = RUN_ORANGE) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, depthWrite: opacity >= 1 });
+  const strips = (rows, y, mat) => { // rows of [side from, side to]
+    const n = Math.max(2, Math.ceil(b.length / 0.6)), P = [], I = [];
+    for (const [a, z] of rows) { const o = P.length / 3; for (let i = 0; i <= n; i++) { const d = (b.length * i) / n, u = at(d, a), v = at(d, z); P.push(u[0], y, u[1], v[0], y, v[1]); if (i < n) { const k = o + i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); root.add(new THREE.Mesh(g, mat));
+  };
+  strips([[-W, W]], 0.04, flat(0.16)); strips([[-W - 0.07, -W + 0.07], [W - 0.07, W + 0.07]], 0.06, flat(1));
+  const lanes = part.props?.steer === 'lanes' ? Math.min(5, Math.max(2, Math.round(num(part, 'lanes', 3)))) : 1;
+  if (lanes > 1) strips(Array.from({ length: lanes - 1 }, (_, i) => { const x = -W + ((i + 1) * 2 * W) / lanes; return [x - 0.04, x + 0.04]; }), 0.06, flat(0.6));
+  const P = [], v0 = num(part, 'speed', 9), v1 = part.props?.faster === 'path' ? num(part, 'top', 14) : v0, half = Math.min(1.2, W * 0.5);
+  for (let d = 1; d < b.length - 0.6; d += Math.max(1.6, (v0 + (v1 - v0) * (d / b.length)) * 0.42)) for (const m of [-1, 1]) { const q = [at(d + 0.5), at(d + 1), at(d + 0.1, m * half), at(d - 0.4, m * half)]; for (const k of [0, 1, 2, 0, 2, 3]) P.push(q[k][0], 0.08, q[k][1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); root.add(new THREE.Mesh(g, flat(0.9)));
+  if (!b.closed) for (const [d, color] of [[0, 0x37c978], [b.length, 0xff7d5c]]) for (const m of [-W, W]) { const [x, z] = at(d, m), p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, PATH_TALL, 10), flat(1, color)); p.position.set(x, PATH_TALL / 2, z); root.add(p); }
+  root.userData.editorOnly = true; return root;
+}
 function pathBox(part) {
   const b = bandOf(part), yaw = (((+part.rot || 0) * 90 + (+part.yaw || 0)) * Math.PI) / 180, [ox, , oz] = part.pos || [0, 0, 0], c = Math.cos(yaw), s = Math.sin(yaw), lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
-  for (let d = 0; d <= b.length + 0.99; d++) { const p = b.pos(Math.min(d, b.length)), x = p.x - ox, z = p.z - oz, q = [x * c - z * s, x * s + z * c]; for (const k of [0, 1]) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); } }
+  const W = part.type === RUN_TYPE ? Math.max(2, num(part, 'width', 6)) / 2 : 0;
+  for (let d = 0; d <= b.length + 0.99; d++) for (const m of W ? [-W, W] : [0]) { const p = b.pos(Math.min(d, b.length), m), x = p.x - ox, z = p.z - oz, q = [x * c - z * s, x * s + z * c]; for (const k of [0, 1]) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); } }
   return { size: [Math.max(0.5, hi[0] - lo[0]), PATH_TALL, Math.max(0.5, hi[1] - lo[1])], base: [(lo[0] + hi[0]) / 2, 0, (lo[1] + hi[1]) / 2] };
 }
 
@@ -219,9 +242,27 @@ export const VIEW_DEFS = [
       turns: S('When gravity turns', ['level', 'roll'], 'level', 'level: the picture stays as it is, and Lad walks up walls and along ceilings in it. roll: the picture turns over with him, so that he always stands upright in it'),
       front: S('In front of the path', ['clear', 'keep'], 'clear', 'clear: whatever would stand between the camera and the path is left out of the picture. keep: it can hide him') },
     sizeFor: (part) => pathBox(part).size, baseFor: (part) => pathBox(part).base, buildMesh: pathMesh, colliders: () => [] }),
+  VW({ id: RUN_TYPE, category: 'logic', label: 'Auto-Run', scaleMode: 'none', size: [38, PATH_TALL, 15], accepts: ['appear', 'vanish'],
+    tags: ['auto', 'run', 'runner', 'endless', 'temple', 'chase', 'path', 'lane', 'curve', 'bend', 'speed', 'escape', 'section', 'level'],
+    description: 'Lad runs along a line you draw by himself. The player steers left and right, jumps, slides (Crouch) and spins. He starts running when he walks onto its beginning, or is put down on it, and stops at its end. Put Path Land under it for ground that bends with it',
+    props: { name: T('Name', '', 'The pieces built on it use this'),
+      closed: B('Joined into a loop', false, 'The end runs straight back into the start: he runs round and round'),
+      corners: S('Corners', ['smooth', 'round'], 'smooth', 'smooth: one flowing curve through every point. round: straight runs with rounded corners'),
+      radius: N('Corner size (m)', 6, 1, 30, 0.5, 'round corners: how wide they swing'),
+      speed: N('Speed (m/s)', 9, 3, 25, 0.5, 'How fast he runs. Walking about, he runs at 8.5'),
+      faster: S('Gets faster', ['no', 'path', 'time'], 'no', 'no: always the same speed. path: evenly from the start of the path to its end. time: the longer he runs without dying. Dying puts him back to the first speed'),
+      top: N('Speed it reaches (m/s)', 14, 3, 30, 0.5, 'Lower than the first speed, and he slows down instead'),
+      gain: N('Faster by, each second (m/s)', 0.2, 0.01, 5, 0.01, 'time: how quickly he gets there'),
+      steer: S('Steering', ['free', 'lanes'], 'free', 'free: he goes as far to the side as the key is held. lanes: one press, one lane over'),
+      lanes: N('Lanes', 3, 2, 5, 1, 'How many lie side by side'), width: N('Width (m)', 6, 2, 40, 0.5, 'How wide the way is that he runs on. The lanes share it'),
+      edges: S('At the sides', ['open', 'keep'], 'open', 'open: he can run off the side of the ground. keep: he cannot go further than the width'),
+      crash: S('Running into something', ['hurt', 'bump', 'die'], 'hurt', 'hurt: it costs a heart. bump: he bounces off and runs on. die: back to the checkpoint'),
+      forks: S('Where paths part', ['choose', 'straight'], 'choose', 'choose: where another Auto-Run path begins on this one, the side he is steered to decides. straight: he keeps to the straightest way'),
+      dist: N('Camera distance (m)', 8, 4, 20, 0.5, 'How far behind him'), look: N('Camera angle (deg)', 20, 5, 60, 1, 'How steeply it looks down on him') },
+    sizeFor: (part) => pathBox(part).size, baseFor: (part) => pathBox(part).base, buildMesh: pathMesh, colliders: () => [] }),
   VW({ id: 'vw_path_land', category: 'land', label: 'Path Land', hideWash: true, scaleMode: 'xyz', size: LAND, create: undefined,
     tags: ['ground', 'terrain', 'block', 'bend', 'curve', '2d', '2.5d', 'path', 'side', 'platform'],
-    description: 'Ground that bends along a 2D Path. Make it longer, taller or deeper and it keeps following the line',
+    description: 'Ground that bends along a 2D Path or an Auto-Run path. Make it longer, taller or deeper and it keeps following the line',
     props: { rise: N('Climb (m)', 0, -20, 20, 0.5, 'How much higher the far end is: a ramp along the path'), sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] } },
     appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' }],
     palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[part?.props?.sides === 'v1' ? 'v1' : 'v2'] }], grassFaces: true,

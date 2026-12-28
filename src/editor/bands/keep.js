@@ -1,4 +1,4 @@
-// Pieces built along a 2D Path (vw_path) remember where on it they stand, and go with it when it is bent, moved, turned round or renamed.
+// Pieces built along a 2D Path (vw_path) or an Auto-Run path (vw_run) remember where on it they stand, and go with it when it is bent, moved, turned round or renamed.
 //   $on   = { path: <name>, s, side, turn }           any piece: metres along, metres toward the camera, degrees from facing the camera
 //   $band = { path: <name>, s, ...the path's line }   Path Land, which is bent along the line (gfx/bandLand.js)
 // Where a piece stands follows from its place on the path, so undo and redo of a reshaped path need nothing of their own.
@@ -8,7 +8,7 @@
 //     K.put(part, path, near?) -> patch that puts the piece on the path where it stands       K.at(part, path, s, side, turn) -> patch
 //     K.free(part) -> patch     K.session = null | { id, s }  (bands/build.js: new pieces join the path being built)
 //   poseOn(band, rec) -> { pos: [x, z], deg }
-import { BAND_TYPE, bandName, bandOf } from '../../motion/Band.js';
+import { isBand, RUN_TYPE, bandName, bandOf } from '../../motion/Band.js';
 import { draft, landJoins } from '../../gfx/bandLand.js';
 import { splitYaw, totalYawDeg } from '../surfaces.js';
 
@@ -80,19 +80,19 @@ export function keepBands(ed) {
     if (how.turned && rec.land && +part.props.rise) patch.props.rise = -part.props.rise;
     return { id: part.id, patch };
   };
-  const learn = (part) => { const p = { id: part.id, name: bandName(part), band: bandOf(part) }; known.set(part.id, p); return p; };
+  const learn = (part) => { const p = { id: part.id, type: part.type, name: bandName(part), band: bandOf(part) }; known.set(part.id, p); return p; };
   const freeName = (want, id) => {
     const taken = new Set(K.paths().filter((p) => p.id !== id).map((p) => p.name)); if (want && !taken.has(want)) return want;
-    const stem = (want || 'Path').replace(/ \d+$/, ''); if (!taken.has(stem)) return stem; let n = 2; while (taken.has(`${stem} ${n}`)) n++; return `${stem} ${n}`;
+    const stem = (want || (store.get(id)?.type === RUN_TYPE ? 'Run' : 'Path')).replace(/ \d+$/, ''); if (!taken.has(stem)) return stem; let n = 2; while (taken.has(`${stem} ${n}`)) n++; return `${stem} ${n}`;
   };
-  function reset() { known.clear(); K.session = null; for (const p of store.parts) if (p.type === BAND_TYPE) learn(p); if (known.size) rejoin(); }
+  function reset() { known.clear(); K.session = null; for (const p of store.parts) if (isBand(p)) learn(p); if (known.size) rejoin(); }
   function added(parts) {
     if (busy) return; const list = [];
-    for (const p of parts) if (p.type === BAND_TYPE) { const name = freeName(bandName(p), p.id); if (name !== bandName(p)) apply([{ id: p.id, patch: { props: { name } } }]); learn(store.get(p.id)); }
+    for (const p of parts) if (isBand(p)) { const name = freeName(bandName(p), p.id); if (name !== bandName(p)) apply([{ id: p.id, patch: { props: { name } } }]); learn(store.get(p.id)); }
     if (!known.size) return;
     const S = K.session && known.get(K.session.id);
     for (const p of parts) {
-      if (p.type === BAND_TYPE) continue; const rec = K.recOf(p), on = rec && K.path(rec.path);
+      if (isBand(p)) continue; const rec = K.recOf(p), on = rec && K.path(rec.path);
       if (on) list.push({ id: p.id, patch: K.put(p, on, rec.s) }); // a copy joins where it was put down
       else if (S) list.push({ id: p.id, patch: K.put(p, S, K.session.s, 60) });
       else if (!rec) { let best = null; for (const path of known.values()) { const q = path.band.nearest(p.pos[0], p.pos[2]); if (Math.abs(q.side) < (p.type === LAND_TYPE ? 6 : NEAR) && q.s > -1 && q.s < path.band.length + 1 && (!best || Math.abs(q.side) < best.d)) best = { d: Math.abs(q.side), path, s: q.s }; } if (best) list.push({ id: p.id, patch: K.put(p, best.path, best.s) }); }
@@ -106,7 +106,7 @@ export function keepBands(ed) {
   }
   function changed(parts) {
     if (busy) return; const list = [], seen = new Set();
-    for (const p of parts) if (p.type === BAND_TYPE) {
+    for (const p of parts) if (isBand(p)) {
       const was = known.get(p.id); if (!was) { learn(p); continue; }
       const name = freeName(bandName(p), p.id); if (name !== bandName(p)) apply([{ id: p.id, patch: { props: { name } } }]);
       const now = learn(store.get(p.id)); if (now.band === was.band && now.name === was.name) continue;
@@ -114,7 +114,7 @@ export function keepBands(ed) {
       for (const q of store.parts) { const rec = K.recOf(q); if (rec?.path === was.name) { seen.add(q.id); list.push(follow(q, rec, was.band, now, how)); } }
     }
     for (const p of parts) {
-      if (seen.has(p.id) || p.type === BAND_TYPE) continue; const rec = K.recOf(p), path = rec && K.path(rec.path); if (!path) continue;
+      if (seen.has(p.id) || isBand(p)) continue; const rec = K.recOf(p), path = rec && K.path(rec.path); if (!path) continue;
       const want = poseOn(path.band, { ...rec, side: rec.side || 0 }), dx = p.pos[0] - want.pos[0], dz = p.pos[2] - want.pos[1], off = Math.hypot(dx, dz);
       const deg = Math.abs(norm(totalYawDeg(p) - want.deg)); if ((off < 0.012 && deg < 0.06) || (rec.side === undefined && !rec.land && off < 3)) continue;
       const from = ed.ptr?.kind === 'scale' && ed.ptr.base?.find((b) => b.id === p.id), r0 = from && K.recOf(from);

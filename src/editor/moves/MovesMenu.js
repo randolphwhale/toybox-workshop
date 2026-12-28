@@ -18,9 +18,10 @@ import { currentGame, editingLevel, editGame } from '../game/GameBoard.js';
 import { moveIcon } from '../../ui/handheld/movePictures.js';
 import { createStage } from './stage.js';
 import { MOVE_GROUPS, MOVE_ORDER, MOVE_HOWTO, moveLabel, moveTip, moveGroup, lockedBy, FOLLOW_FROM, FOLLOW_NEXT, followPossible, followStandard, chainKey,
-  JUMPS, JUMP_LIMITS, movesetTuning, simJump, mergeMoveset, mainAreaMoveset, inArea, airJumpsOf } from '../../play/player/moveset.js';
+  JUMPS, JUMP_LIMITS, movesetTuning, simJump, mergeMoveset, mainAreaMoveset, inArea, airJumpsOf, runMoveset } from '../../play/player/moveset.js';
 
 export const ZONE_TYPES = ['vw_move_zone', 'vw_view_zone', 'vw_room_zone'];
+export const MOVE_TYPES = [...ZONE_TYPES, 'vw_run']; // pieces with moves of their own ($moves, $chains, $jumps); on an Auto-Run path he starts from fewer
 const ORDER = [...MOVE_NAMES].sort((a, b) => MOVE_ORDER.indexOf(a) - MOVE_ORDER.indexOf(b));
 const BASICS = ['run', 'jump', 'ledgeGrab', 'climb'];
 const GROUP_COLOR = { ground: '#34c768', jumps: '#4d8dff', air: '#8a5cf6', fight: '#ff7a45', wall: '#c98a3a', water: '#19b5d8' };
@@ -71,8 +72,8 @@ export function movesetScopes(ed) {
   out.push({ id: 'level', kind: 'level', name: area ? room(level)?.label || 'This area' : 'This level', ico: area ? 'home' : 'flag', area,
     note: area ? heroWords(level)('Only while Lad is in this area.') : g ? 'Only in this level. Anything you leave alone follows the whole game.' : 'Changes here apply to this level. A zone can change one spot, and rules can change any of it while playing.', base: area && level.ext?.player?.inherit === 'level' ? 'Same as main area' : g ? 'Same as game' : 'Standard' });
   const count = {};
-  for (const p of level.parts) if (ZONE_TYPES.includes(p.type)) { count[p.type] = (count[p.type] || 0) + 1;
-    out.push({ id: 'zone:' + p.id, kind: 'zone', part: p.id, name: zoneName(ed, p, count[p.type]), ico: 'volume', note: heroWords(level)('Only while Lad is inside this zone. Leaving it brings his other moves back.'), base: 'Same as level' }); }
+  for (const p of level.parts) if (MOVE_TYPES.includes(p.type)) { count[p.type] = (count[p.type] || 0) + 1;
+    out.push({ id: 'zone:' + p.id, kind: 'zone', part: p.id, name: zoneName(ed, p, count[p.type]), ico: 'volume', ...(p.type === 'vw_run' ? { note: heroWords(level)('Only while Lad runs along this path. To begin with he steers, jumps, slides and spins there, and no more.'), base: 'As on any Auto-Run' } : { note: heroWords(level)('Only while Lad is inside this zone. Leaving it brings his other moves back.'), base: 'Same as level' }) }); }
   return out;
 }
 function layers(ed, sc) {
@@ -80,7 +81,7 @@ function layers(ed, sc) {
   if (sc.kind === 'game') return { own: game || {}, below: {} };
   if (sc.kind === 'level') return { own: level.ext?.player || {}, below: mergeMoveset(game, main) };
   const p = ed.store.get(sc.part)?.props || {};
-  return { own: tidyMoveset({ moves: p.$moves, chains: p.$chains, jumps: p.$jumps }) || {}, below: mergeMoveset(game, main, level.ext?.player) };
+  return { own: tidyMoveset({ moves: p.$moves, chains: p.$chains, jumps: p.$jumps }) || {}, below: mergeMoveset(game, main, level.ext?.player, ...(ed.store.get(sc.part)?.type === 'vw_run' ? [runMoveset()] : [])) };
 }
 // how many things a record sets, per tab
 export function movesetCounts(o = {}) {

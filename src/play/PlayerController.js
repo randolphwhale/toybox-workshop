@@ -324,7 +324,7 @@ export class PlayerController {
     const m = input.move || NULL_INPUT.move;
     const mag = Math.min(1, Math.hypot(m.x || 0, m.z || 0));
     const o = this._w;
-    if (mag < 0.08) { o.x = 0; o.z = 0; o.mag = 0; return o; }
+    if (mag < 0.08 && !this.ctx.viewProfile?.drives?.()) { o.x = 0; o.z = 0; o.mag = 0; return o; } // drives: an Auto-Run path runs him without a key
     const cam = this.ctx.camera, cy = (Number.isFinite(cam?.inputYaw) ? cam.inputYaw : cam?.yaw) ?? this.yaw; // camera.md 9.1 held reference
     const fx = Math.sin(cy), fz = Math.cos(cy), rx = -fz, rz = fx;
     let wx = rx * m.x + fx * m.z, wz = rz * m.x + fz * m.z;

@@ -447,7 +447,7 @@ export class Gravity{
   }else if(e===this.w.player&&!keepFeet&&!spawn){
    // Over a crease the view follows along with him. Until it has caught up, looking on the old way would turn him back into it
    if(this.along&&this.visual.angleTo(q)<.9)this.along=false;
-   const by=flip>(this.along?.35:.01)?this.lookOn(q,old?.q||id):0;
+   const by=flip>(this.along?.35:.01)?this.lookOn(q,old?.q||id,orbit):0;
    if(flip>.35||by)this.turn.flip(old?.q||id,by?q.clone().multiply(new Q().setFromAxisAngle(up,by)):q);
   }
   if(changed){
@@ -516,9 +516,11 @@ export class Gravity{
  }
  // Gravity has turned a long way: choose which way to look from here (gravityView.js). Lad and his ride keep their place in the
  // picture, and held forward goes on leading into it. The picture itself does not move yet. Returns how far "yaw" was turned.
- lookOn(q,old){
+ lookOn(q,old,orbit=null){
   const w=this.w,p=w.player,rig=w.camera?.rig,view=w.ctx.kits?.view,eyes=w.ctx.firstPerson?.active?w.ctx.firstPerson:null;
   if(!rig||p.dead||w.ctx.cutscene||!eyes&&(rig.lane||rig.activeMode==='topdown'||['side','room','top'].includes(view?.kind)))return 0;
+  const run=view?.run?.hold&&!eyes?view.run.lookBy(q,old,orbit):null; // running along by himself: the view stays behind him
+  if(run!=null){if(Math.abs(run)>1e-6)this.turnFrames(run,rig,null);return q.angleTo(old)>.35?run:0}
   const way=heading(eyes?eyes.level:this.visual,q,rig.yaw||0,eyes?0:Math.max(-.3,Math.min(1.45,rig.pitch||.38)));
   if(!way)return 0;
   const by=way.by,push=way.over&&rig.pushing(w.input)?.applyQuaternion(old); // the way he is being steered, in the world
@@ -1118,7 +1120,7 @@ export class Gravity{
   // The body is already at the checked lane. A rejoining shot tracks the
   // rendered group through the blend, just like the upright view camera.
   if(p._laneOffset)focus.add(p._laneOffset);
-  let distance=dir?.length()||(top?15:Math.max(5,Math.min(15,rig.M?.dist||8)));
+  let distance=dir?.length()||(top?15:(view?.run?.hold?view.run.dist:0)||Math.max(5,Math.min(15,rig.M?.dist||8)));
   if(!dir||dir.lengthSq()<.01){
    const az=yaw+(read?read.turn*read.k:0),el=pitch+(read?read.tilt*read.k:0);
    const from=a=>new V(-Math.sin(az)*Math.cos(a),Math.sin(a),-Math.cos(az)*Math.cos(a));

@@ -277,7 +277,7 @@ export class CameraRig {
     const mode = resolveMode(this, p);
     const M = (this.M = this.modes.update(dt, mode, this, p));
     const V = this.volumes.update(dt, this, p);
-    this.activeMode = V.pose ? V.top?.mode || mode : V.yawOwn && V.top && V.top.mode !== 'lookAt' && V.top.mode !== 'tower' ? V.top.mode : mode;
+    this.activeMode = V.pose ? V.top?.mode || mode : V.yawOwn && V.top && V.top.mode !== 'lookAt' && V.top.mode !== 'tower' && V.top.mode !== 'behind' ? V.top.mode : mode;
     if (V.lane !== undefined) this.lane = V.lane;
 
     // 2. manual input (always first, never smoothed; PLAN3 rule 1)

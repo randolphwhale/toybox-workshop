@@ -54,6 +54,20 @@ export class PathBand extends Entity {
   get enabled() { return !this.inactive && this.alive !== false; }
   dispose() { this.V.forget(this); }
 }
+// the Auto-Run path: its line, and what runPlay.js does with it
+export class RunPath extends Entity {
+  constructor(part, ctx, V) {
+    super(part, ctx, { object3D: new THREE.Group(), colliders: [] });
+    this.V = V; this.noSlow = true; this.alwaysActive = true; this.band = bandOf(part); this.name = bandName(part);
+    this.speed = clamp(num(part, 'speed', 9), 3, 25); this.faster = str(part, 'faster', 'no', ['no', 'path', 'time']); this.top = clamp(num(part, 'top', 14), 3, 30); this.gain = clamp(num(part, 'gain', 0.2), 0.01, 5);
+    this.lanes = str(part, 'steer', 'free', ['free', 'lanes']) === 'lanes' ? clamp(Math.round(num(part, 'lanes', 3)), 2, 5) : 1; this.width = clamp(num(part, 'width', 6), 2, 40);
+    this.keep = str(part, 'edges', 'open', ['open', 'keep']) === 'keep'; this.crash = str(part, 'crash', 'hurt', ['bump', 'hurt', 'die']); this.choose = str(part, 'forks', 'choose', ['choose', 'straight']) === 'choose';
+    this.dist = clamp(num(part, 'dist', 8), 4, 20); this.look = clamp(num(part, 'look', 20), 5, 60) * DEG;
+    V.runs.push(this);
+  }
+  get enabled() { return !this.inactive && this.alive !== false; }
+  dispose() { this.V.forget(this); }
+}
 export class RoomZone extends VolumeBase {
   constructor(part, ctx, V) {
     super(part, ctx, V, ROOM); this.isViewRoom = true;
@@ -143,6 +157,7 @@ export function createPart(part, ctx, V) {
     case 'vw_move_zone':
     case 'vw_view_zone': return new ViewZone(part, ctx, V);
     case 'vw_path': return new PathBand(part, ctx, V);
+    case 'vw_run': return new RunPath(part, ctx, V);
     case 'vw_room_zone': return new RoomZone(part, ctx, V);
     case 'vw_layer_door': return new LayerDoor(part, ctx, V);
     case 'vw_shutter': return new Shutter(part, ctx, V);

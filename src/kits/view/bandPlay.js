@@ -100,6 +100,7 @@ export function createBandPlay(V, ctx) {
   }
   B.drop = () => { if (B.hold) B.left = B.hold.tilt || 0; B.hold = null; };
   B.take = (path, pos) => { B.hold = { path, tilt: B.left || 0, s: (strand(path, pos, 1) || path.band.nearest(pos.x, pos.z)).s }; };
+  B.under = under; B.landsOf = landsOf; // (Auto-Run paths ask the same things: runPlay.js)
   B.near = (path, pos) => { const n = path.band.nearest(pos.x, pos.z); return strand(path, pos, Math.abs(n.side) + 0.6) || n; };
   B.moved = (p) => { last.copy(p.pos); known = true; };
   B.probe = (pos) => closest(pos, 0.5);

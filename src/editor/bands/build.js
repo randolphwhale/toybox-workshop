@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { HEIGHT_STEP } from '../../core/constants.js';
 import { OCC } from '../../gfx/occluderFade.js';
 import { landTopAt } from '../../gfx/bandLand.js';
+import { RUN_TYPE } from '../../motion/Band.js';
 import { splitYaw, totalYawDeg } from '../surfaces.js';
 import { defSize } from '../EditorScene.js';
 import { h, svg } from '../dom.js';
@@ -32,12 +33,14 @@ export function buildAlong(ed, id, at = null) {
   const K = ed.bands, path = K?.path(id); if (!path) return false;
   if (ed.bandBuild) leaveBuild(ed, true);
   const cam = ed.cam, near = path.band.nearest(cam.goalTarget.x, cam.goalTarget.z);
-  const S = ed.bandBuild = { ed, id, s: clamp(at ?? near.s, 0, path.band.length), y: 0, yaw: null, keep: 6, goal: new THREE.Vector3(), guide: null, offs: [],
+  const S = ed.bandBuild = { ed, id, flat: path.type === RUN_TYPE, // an Auto-Run path is built from behind and above, looking the way he runs
+    s: clamp(at ?? near.s, 0, path.band.length), y: 0, yaw: null, keep: 6, goal: new THREE.Vector3(), guide: null, offs: [],
     saved: { yaw: cam.goalYaw, pitch: cam.goalPitch, dist: cam.goalDist, target: cam.goalTarget.clone() } };
   const top = groundAt(ed, path, S.s); S.y = (top ?? ed.store.get(id).pos[1]) + 3;
   K.session = { id, s: S.s }; ed.setTool('select'); ed.clearSelection(); ed.stateDirty = true;
-  cam.goalDist = HOME; cam.goalPitch = 7 * DEG; cam.flyT = 0.7;
-  cam.setLens({ fov: LENS, lockOrbit: true, panPlane: { ax: 1, az: 0 }, panScale: Math.tan((LENS / 2) * DEG) / Math.tan(30 * DEG) * 1.25 });
+  if (S.flat) S.y -= 3;
+  cam.goalDist = S.flat ? 24 : HOME; cam.goalPitch = (S.flat ? 42 : 7) * DEG; cam.flyT = 0.7;
+  if (S.flat) cam.setLens({ fov: 50, lockOrbit: true }); else cam.setLens({ fov: LENS, lockOrbit: true, panPlane: { ax: 1, az: 0 }, panScale: Math.tan((LENS / 2) * DEG) / Math.tan(30 * DEG) * 1.25 });
   place(S, path); cam.update = (dt, keys) => { Object.getPrototypeOf(cam).update.call(cam, dt, keys); travel(S); };
   ed.setPlacementPlane(new THREE.Plane(), (r, v, free) => snap(S, free), { drag: (p) => drag(S, p), cells: (a, b) => cells(S, a, b) });
   S.offs.push(ed.store.on('reset', () => leaveBuild(ed, true)));
@@ -58,14 +61,15 @@ function place(S, path) { // the camera's goal for where S stands on the path
   const b = path.band, cam = S.ed.cam; if (!b.closed) S.s = clamp(S.s, 0, b.length); else S.s = b.wrap(S.s);
   const p = b.pos(S.s), a = b.mean(S.s, EASE), T = Math.PI * 2;
   S.goal.set(p.x, S.y, p.z); cam.goalTarget.copy(S.goal); S.ed.bands.session.s = S.s;
-  const want = a - Math.PI / 2; cam.goalYaw = want + T * Math.round((cam.yaw - want) / T);
-  const h0 = b.heading(S.s); cam.lens.panPlane = { ax: Math.sin(h0), az: Math.cos(h0) };
+  const want = S.flat ? a + Math.PI : a - Math.PI / 2; cam.goalYaw = want + T * Math.round((cam.yaw - want) / T);
+  const h0 = b.heading(S.s); S.way = { ax: Math.sin(h0), az: Math.cos(h0) }; if (!S.flat) cam.lens.panPlane = { ax: Math.sin(h0), az: Math.cos(h0) };
 }
 function travel(S) {
   const path = pathOf(S), cam = S.ed.cam; if (!path) return leaveBuild(S.ed, true);
-  const d = _o.subVectors(cam.goalTarget, S.goal), L = cam.lens.panPlane, along = d.x * L.ax + d.z * L.az;
+  const d = _o.subVectors(cam.goalTarget, S.goal), L = S.way, along = d.x * L.ax + d.z * L.az;
   if (Math.abs(along) > 12) S.s = path.band.nearest(cam.goalTarget.x, cam.goalTarget.z).s; else S.s += along; // Focus and the lists fly far
-  S.y = clamp(S.y + d.y, -200, 400); place(S, path);
+  if (S.flat) { const top = groundAt(S.ed, path, S.s) ?? S.ed.store.get(S.id).pos[1]; S.y += (top - S.y) * 0.12; } else S.y = clamp(S.y + d.y, -200, 400);
+  place(S, path); if (S.flat) { S.ed.raycaster.near = 0; steady(S, path); return; }
   // the picture starts just in front of the path: what other stretches of it (a tower, a bridge) would put before the lens is left out
   const nx = Math.sin(cam.yaw), nz = Math.cos(cam.yaw), c = path.band.pos(S.s), q = {}; let near = 0;
   for (let k = -12; k <= 12; k += 4) { path.band.pos(path.band.closed ? S.s + k : clamp(S.s + k, 0, path.band.length), 0, q); near = Math.max(near, (q.x - c.x) * nx + (q.z - c.z) * nz); }
@@ -73,6 +77,9 @@ function travel(S) {
   OCC.uOccA.value.copy(cp); OCC.uOccB.value.copy(cam.target); OCC.uOccP.value.x = 0; OCC.uOccQ.value.y = 0; OCC.uOccH.value.w = 0; OCC.uOccF.value.x = 1; OCC.uOccV.value.set(from, 1, -1e9);
   S.ed.raycaster.near = from;
   const pp = S.ed._placePlane?.plane; if (pp) pp.setFromNormalAndCoplanarPoint(_n.set(nx, 0, nz), S.goal);
+  steady(S, path);
+}
+function steady(S, path) { // the grid and the bar go along
   if (!S.guide || S.guide.band !== path.band || Math.abs(path.band.delta(S.guide.s, S.s)) > 12) drawGuide(S, path);
   if (S.bar) {
     const y = stackTop(S.ed, '.tbpw-bar'), span = freeSpan(S.ed, y + 60); S.bar.style.top = y + 'px'; S.bar.style.left = (span.a + span.b) / 2 + 'px'; S.bar.style.maxWidth = Math.max(300, span.b - span.a - 16) + 'px';
@@ -84,6 +91,11 @@ function travel(S) {
 // ------------------------------------------------------------------------------------------------ where things go
 // the pointer on the upright band itself, bends and all: { s, y }
 function onBand(S) {
+  if (S.flat) { // on the ground, or on whatever is there: { s, side, y }
+    const ed = S.ed, path = pathOf(S), ray = ed.raycaster.ray, hp = ed.ptr?.kind === 'move' || ed.placeType === LAND_TYPE ? null : ed.hitPart(true), at = hp?.point || null, lay = ed.placeType === LAND_TYPE && ed.tool === 'place' ? ed.store.get(S.id).pos[1] : S.y;
+    let x, y, z; if (at) ({ x, y, z } = at); else { const t = (lay - ray.origin.y) / ray.direction.y; if (!(t > 0) || t > 400) return null; x = ray.origin.x + ray.direction.x * t; y = lay; z = ray.origin.z + ray.direction.z * t; }
+    const n = path.band.nearest(x, z, S.s, 60); return { s: n.s, side: n.side, y };
+  }
   const path = pathOf(S), ray = S.ed.raycaster.ray, b = path.band, cam = S.ed.cam, T0 = Math.max(0, S.ed.raycaster.near), T1 = cam.dist + 30;
   const side = (t) => { const q = b.nearest(ray.origin.x + ray.direction.x * t, ray.origin.z + ray.direction.z * t, S.s, 40); q.t = t; return q; };
   let was = side(T0), hit = null;
@@ -92,8 +104,14 @@ function onBand(S) {
 }
 const stepS = (S, s, free) => { const g = S.ed.gridSize || 1; return free || S.ed.snap === false ? s : Math.round(s / g) * g; };
 const stepY = (S, y, free) => (free || S.ed.snap === false ? y : Math.round(y / HEIGHT_STEP) * HEIGHT_STEP);
-function groundAt(ed, path, s, y = Infinity, ex = null) { // the top a piece at s would rest on, when the pointer is at y: a little above it, or anywhere on its front
-  const p = path.band.pos(s); let best = null; const take = (t) => { if (t != null && t <= y + 5 && (best == null || Math.abs(t - y) < Math.abs(best - y))) best = t; };
+// across an Auto-Run path: the middle of a lane, or half a grid step
+function stepSide(S, side, free) {
+  if (!S.flat) return 0; const p = S.ed.store.get(S.id)?.props || {}, g = (S.ed.gridSize || 1) / 2; if (free || S.ed.snap === false) return r3(side);
+  if (p.steer === 'lanes') { const n = clamp(Math.round(+p.lanes || 3), 2, 5), w = (+p.width || 6) / n, i = Math.round(side / w + (n - 1) / 2); if (i >= 0 && i < n) return r3((i - (n - 1) / 2) * w); }
+  return Math.round(side / g) * g;
+}
+function groundAt(ed, path, s, y = Infinity, ex = null, side = 0) { // the top a piece at s would rest on, when the pointer is at y: a little above it, or anywhere on its front
+  const p = path.band.pos(s, side); let best = null; const take = (t) => { if (t != null && t <= y + 5 && (best == null || Math.abs(t - y) < Math.abs(best - y))) best = t; };
   if (y === Infinity) { let top = null; for (const q of ed.store.parts) if (q.props?.$band?.path === path.name) { const t = landTopAt(q, s); if (t != null) top = Math.max(top ?? -Infinity, t); } return top; }
   const low = ed.restHeight(p.x, p.z, 0.2, 0.2, y + 0.6, ex); if (low != null && y - low < 0.7) take(low);
   if (best == null) { const box = ed.scene3d, up = ed.restHeight(p.x, p.z, 0.2, 0.2, y + 5, ex); if (up != null && up > y) for (const e of box.entries.values()) { if (ex?.has(e.part?.id)) continue; const B = box.boxFor(e); if (B.min.y <= y && B.max.y >= up - 0.3 && p.x > B.min.x && p.x < B.max.x && p.z > B.min.z && p.z < B.max.z) { take(up); break; } } }
@@ -102,11 +120,12 @@ function groundAt(ed, path, s, y = Infinity, ex = null) { // the top a piece at 
 function snap(S, free) {
   const ed = S.ed, path = pathOf(S), hit = onBand(S); if (!hit) return null;
   const s = stepS(S, path.band.closed ? hit.s : clamp(hit.s, 0, path.band.length), free), land = ed.placeType === LAND_TYPE, def = ed.def(ed.placeType);
-  let y = null; if (!land && !ed.alt) y = groundAt(ed, path, s, hit.y);
+  const side = land ? 0 : stepSide(S, hit.side, free); let y = null; if (!land && !ed.alt) y = groundAt(ed, path, s, hit.y, null, side);
+  if (land && S.flat) { let top = null; for (const d of [0, -4, 4, -8, 8]) top ??= groundAt(ed, path, s + d); if (top != null) hit.y = top; }
   const rests = y != null; if (!rests) y = stepY(S, hit.y - (land ? defSize(def, ed.placePart())[1] * ed.placeScale[1] : 0), free); // land hangs from the pointer by its top
   if (land) bendGhost(S, path, s);
-  const p = path.band.pos(s), deg = path.band.heading(s) / DEG - 90 + (land ? 0 : facing(def, ed.placeType) + ed.placeRot * 90 + ed.placeYaw);
-  return { pos: [r3(p.x), r3(y), r3(p.z)], ...splitYaw(deg), fx: 1, fz: 1, onPart: null, surface: rests, s };
+  const p = path.band.pos(s, side), deg = path.band.heading(s) / DEG - 90 + (land ? 0 : facing(def, ed.placeType) + ed.placeRot * 90 + ed.placeYaw);
+  return { pos: [r3(p.x), r3(y), r3(p.z)], ...splitYaw(deg), fx: 1, fz: 1, onPart: null, surface: rests, s, side };
 }
 function bendGhost(S, path, s) { const ed = S.ed; ed.placeProps.$band = { ...path.band.spec, s: r3(s), path: path.name }; ed.refreshGhostType(); }
 // a drag while placing: ground is drawn out along the path as one piece, anything else repeats along it
@@ -117,25 +136,37 @@ function cells(S, a, b) {
     ed.placeScale = [len / 8, ed.placeScale[1], ed.placeScale[2]]; bendGhost(S, path, s); const p = path.band.pos(s);
     return [{ ...a, pos: [r3(p.x), a.pos[1], r3(p.z)], ...splitYaw(path.band.heading(s) / DEG - 90), s }];
   }
-  const def = ed.def(ed.placeType), step = Math.max(0.5, stepS(S, defSize(def, ed.placePart())[0] * ed.placeScale[0], false) || 1), n = Math.min(400, Math.floor(Math.abs(d) / step + 0.01)), out = [], turn = totalYawDeg(a) - path.band.heading(a.s) / DEG;
-  for (let i = 0; i <= n; i++) { const s = a.s + Math.sign(d) * step * i, p = path.band.pos(s), y = a.surface ? groundAt(ed, path, s, a.pos[1]) ?? a.pos[1] : a.pos[1]; out.push({ pos: [r3(p.x), r3(y), r3(p.z)], ...splitYaw(path.band.heading(s) / DEG + turn) }); }
+  const over = S.flat ? b.side - a.side : 0, def = ed.def(ed.placeType);
+  if (Math.abs(over) > Math.abs(d)) { // a row from side to side
+    const w = Math.max(0.5, stepS(S, defSize(def, ed.placePart())[2] * ed.placeScale[2], false) || 1), n = Math.min(60, Math.floor(Math.abs(over) / w + 0.01));
+    return Array.from({ length: n + 1 }, (_, i) => { const side = a.side + Math.sign(over) * w * i, p = path.band.pos(a.s, side), y = a.surface ? groundAt(ed, path, a.s, a.pos[1], null, side) ?? a.pos[1] : a.pos[1]; return { pos: [r3(p.x), r3(y), r3(p.z)], ...splitYaw(totalYawDeg(a)) }; });
+  }
+  const step = Math.max(0.5, stepS(S, defSize(def, ed.placePart())[0] * ed.placeScale[0], false) || 1), n = Math.min(400, Math.floor(Math.abs(d) / step + 0.01)), out = [], turn = totalYawDeg(a) - path.band.heading(a.s) / DEG;
+  for (let i = 0; i <= n; i++) { const s = a.s + Math.sign(d) * step * i, p = path.band.pos(s, a.side || 0), y = a.surface ? groundAt(ed, path, s, a.pos[1], null, a.side || 0) ?? a.pos[1] : a.pos[1]; out.push({ pos: [r3(p.x), r3(y), r3(p.z)], ...splitYaw(path.band.heading(s) / DEG + turn) }); }
   return out;
 }
 // dragging what stands there: along the path and up and down, resting on the ground it is brought to
 function drag(S, p) {
   const ed = S.ed, path = pathOf(S), hit = onBand(S); if (!hit) return; const free = ed.shift;
   if (!p.band) p.band = { from: hit, ex: new Set(p.base.map((q) => q.id)), recs: p.base.map((q) => ({ q, rec: ed.bands.recOf(ed.store.get(q.id)) || ed.bands.recOf({ ...q, ...ed.bands.put(q, path, S.s, 60) }) })) };
-  const lead = p.base.find((q) => q.id === p.clickId) || p.base[0], one = p.band.recs.find((r) => r.q === lead), ds = stepS(S, path.band.delta(p.band.from.s, hit.s), free);
-  let dy = stepY(S, hit.y - p.band.from.y, free);
-  if (p.base.length === 1 && lead.type !== LAND_TYPE && !ed.alt) { const g = groundAt(ed, path, one.rec.s + ds, lead.pos[1] + dy, p.band.ex); if (g != null && !free) dy = g - lead.pos[1]; }
-  ed.liveApply(p.base, (q) => { const r = p.band.recs.find((x) => x.q === q).rec, out = ed.bands.at({ ...q, pos: [q.pos[0], r3(q.pos[1] + dy), q.pos[2]] }, path, r.s + ds, r.side || 0, r.turn || 0); if (r.turn === undefined && !r.land) { out.rot = q.rot; out.yaw = q.yaw; } return out; });
-  ed.ui.hoverTag(`${+(one.rec.s + ds).toFixed(1)} m along · ${+(lead.pos[1] + dy).toFixed(2)} m up`, ed.mouse.x, ed.mouse.y, 'place');
+  const lead = p.base.find((q) => q.id === p.clickId) || p.base[0], one = p.band.recs.find((r) => r.q === lead), ds = stepS(S, path.band.delta(p.band.from.s, hit.s), free), was = one.rec.side || 0, dx = S.flat && lead.type !== LAND_TYPE ? stepSide(S, was + hit.side - p.band.from.side, free) - was : 0;
+  let dy = S.flat ? 0 : stepY(S, hit.y - p.band.from.y, free);
+  if (p.base.length === 1 && lead.type !== LAND_TYPE && !ed.alt) { const g = groundAt(ed, path, one.rec.s + ds, S.flat ? hit.y : lead.pos[1] + dy, p.band.ex, was + dx); if (g != null && !free) dy = g - lead.pos[1]; }
+  ed.liveApply(p.base, (q) => { const r = p.band.recs.find((x) => x.q === q).rec, out = ed.bands.at({ ...q, pos: [q.pos[0], r3(q.pos[1] + dy), q.pos[2]] }, path, r.s + ds, (r.side || 0) + (r.land ? 0 : dx), r.turn || 0); if (r.turn === undefined && !r.land) { out.rot = q.rot; out.yaw = q.yaw; } return out; });
+  ed.ui.hoverTag(`${+(one.rec.s + ds).toFixed(1)} m along · ${S.flat ? `${+Math.abs(was + dx).toFixed(1)} m ${was + dx < 0 ? 'left' : 'right'} · ` : ''}${+(lead.pos[1] + dy).toFixed(2)} m up`, ed.mouse.x, ed.mouse.y, 'place');
 }
 
 // ------------------------------------------------------------------------------------------------ the grid on the band, and the bar
 function dropGuide(S) { if (!S.guide) return; S.guide.g.parent?.remove(S.guide.g); S.guide.g.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); S.guide = null; }
+function flatGuide(S, path) { // the way he can go, a metre a line, lying on the ground
+  const b = path.band, g = new THREE.Group(), W = Math.max(2, +S.ed.store.get(S.id).props.width || 6) / 2, y0 = S.ed.store.get(S.id).pos[1], thin = [], bold = [], edge = [], q = {}, H = new Map();
+  const at = (s, x) => { let y = H.get(s); if (y === undefined) H.set(s, y = (groundAt(S.ed, path, s) ?? y0) + 0.07); b.pos(s, x, q); return [q.x, y, q.z]; }, ok = (s) => b.closed || (s >= 0 && s <= b.length + 1e-6), s0 = Math.round(S.s - SPAN), s1 = Math.round(S.s + SPAN);
+  for (let s = s0; s <= s1; s++) if (ok(s)) { (s % 4 ? thin : bold).push(...at(s, -W), ...at(s, W)); if (ok(s + 1) && s < s1) { for (let x = Math.ceil(-W + 0.01); x < W; x++) (x ? thin : bold).push(...at(s, x), ...at(s + 1, x)); for (const x of [-W, W]) edge.push(...at(s, x), ...at(s + 1, x)); } }
+  for (const [pts, color, opacity] of [[thin, 0xffffff, 0.22], [bold, 0xffffff, 0.5], [edge, 0xff9a2e, 1]]) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); l.raycast = () => {}; l.frustumCulled = false; g.add(l); }
+  g.name = 'bandGuide'; g.userData.editorOnly = true; g.renderOrder = 2; (S.ed.root || S.ed.scene3d.root).add(g); S.guide = { g, s: S.s, band: b };
+}
 function drawGuide(S, path) {
-  dropGuide(S); const b = path.band, g = new THREE.Group(), base = Math.floor((S.ed.store.get(S.id).pos[1] - 8) / 4) * 4, tall = 48, thin = [], bold = [], s0 = Math.round(S.s - SPAN), s1 = Math.round(S.s + SPAN), P = (s) => b.pos(s);
+  dropGuide(S); if (S.flat) { flatGuide(S, path); return; } const b = path.band, g = new THREE.Group(), base = Math.floor((S.ed.store.get(S.id).pos[1] - 8) / 4) * 4, tall = 48, thin = [], bold = [], s0 = Math.round(S.s - SPAN), s1 = Math.round(S.s + SPAN), P = (s) => b.pos(s);
   const inside = (s) => b.closed || (s >= 0 && s <= b.length + 1e-6);
   for (let s = s0; s <= s1; s++) if (inside(s)) { const p = P(s); (s % 4 ? thin : bold).push(p.x, base, p.z, p.x, base + tall, p.z); }
   for (let y = base; y <= base + tall; y++) for (let s = s0; s < s1; s++) if (inside(s) && inside(s + 1)) { const p = P(s), q = P(s + 1); ((y - base) % 4 ? thin : bold).push(p.x, y, p.z, q.x, y, q.z); }
@@ -156,7 +187,7 @@ function bar(S) {
   S.at = h('span', { class: 'm' }); S.name = h('b');
   S.bar = h('div', { class: 'tbband', onpointerdown: (e) => e.stopPropagation() }, S.name,
     h('button', { 'data-tip': 'Back along the path', 'data-key': 'A', onclick: () => go(-8) }, svg('chevLeft', 15)), S.range, h('button', { 'data-tip': 'On along the path', 'data-key': 'D', onclick: () => go(8) }, svg('chevRight', 15)), S.at,
-    h('button', { 'data-tip': 'Ground that bends with the path', 'data-sub': 'Click for a block, or drag to draw it out', onclick: () => ed.pickType(LAND_TYPE) }, svg('land', 16), 'Ground'),
+    h('button', { 'data-tip': 'Ground that bends with the path', 'data-sub': 'Click for a block, or drag to draw it out', onclick: () => { ed.pickType(LAND_TYPE); if (S.flat) { ed.placeScale = [1, 1, Math.max(2, +ed.store.get(S.id)?.props?.width || 6) / 4]; ed.refreshGhostType(); } } }, svg('land', 16), 'Ground'),
     h('button', { 'data-tip': 'See it from above and move its points', onclick: () => ed.bandTool.shape(S.id) }, svg('pathBrush', 16), 'Bend the path'),
     h('button', { 'data-tip': 'Play from this spot', 'data-sub': 'You come back here afterwards', onclick: () => testFrom(ed) }, svg('play', 15), 'Test here'),
     h('button', { class: 'main', onclick: () => leaveBuild(ed) }, 'Done'));

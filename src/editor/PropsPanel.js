@@ -50,7 +50,7 @@ import { inForce, openGame } from './SystemsDisplays.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS, powerupName } from '../play/powerups.js';
 import { madeInLegacy } from '../systems/pieceEra.js';
-import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
+import { openMovesMenu, movesetCounts, ZONE_TYPES, MOVE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
 import { insideSection } from './insideSection.js';
@@ -1178,13 +1178,13 @@ registerPropSection({
 const ZONE_KEYS=['$moves','$chains','$jumps'];
 registerPropSection({
   id:'zoneMoves',title:c=>heroWords(c.ed.store.getLevel())('Lad’s moves here'),order:1,color:'#7554bd',
-  appliesTo:c=>c.parts.every(p=>ZONE_TYPES.includes(p.type)),
-  isOn:c=>ZONE_KEYS.some(k=>c.has(k)),summary:c=>ZONE_KEYS.some(k=>c.has(k))?'Set here':'Same as level',
+  appliesTo:c=>c.parts.every(p=>MOVE_TYPES.includes(p.type)),
+  isOn:c=>ZONE_KEYS.some(k=>c.has(k)),summary:c=>ZONE_KEYS.some(k=>c.has(k))?'Set here':c.parts[0].type==='vw_run'?'Steer, jump, slide, spin':'Same as level',
   render(el,c){
     const p=c.parts[0].props||{},n=movesetCounts({moves:p.$moves,chains:p.$chains,jumps:p.$jumps});
     const lines=[...Object.entries(p.$moves||{}).map(([k,v])=>`${moveLabel(k)} ${v?'on':'off'}`),n.follow?`${n.follow} follow-up${n.follow===1?'':'s'} changed`:'',n.ruler?`${n.ruler} jump${n.ruler===1?'':'s'} resized`:''].filter(Boolean);
-    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':heroWords(c.ed.store.getLevel())('Lad keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.')),
+    el.append(h('p',{class:'tb-xnote'},lines.length?lines.join(', ')+'.':c.parts[0].type==='vw_run'?heroWords(c.ed.store.getLevel())('Running along here, Lad steers, jumps, slides (Crouch) and spins. His other moves are off until you switch them on for this path.'):heroWords(c.ed.store.getLevel())('Lad keeps the level’s moves in here. Give this zone its own and they last until he leaves. Where zones overlap, the higher priority wins.')),
       h('button',{class:'tb-act primary',style:{width:'100%'},'data-open':'moves',onclick:()=>openMovesMenu(c.ed,{scope:'zone:'+c.parts[0].id})},c.parts.length>1?'Open for the first zone':heroWords(c.ed.store.getLevel())('Open Lad’s moves')));
-    if(lines.length)el.append(h('button',{class:'tb-act',style:{width:'100%',marginTop:'8px'},onclick:()=>{c.ed.beginEdit();c.ed.liveEdit(q=>({props:Object.fromEntries(ZONE_KEYS.map(k=>[k,undefined]))}));c.ed.commitEdit('Same moves as the level')}},'Same as level'));
+    if(lines.length)el.append(h('button',{class:'tb-act',style:{width:'100%',marginTop:'8px'},onclick:()=>{c.ed.beginEdit();c.ed.liveEdit(q=>({props:Object.fromEntries(ZONE_KEYS.map(k=>[k,undefined]))}));c.ed.commitEdit('Same moves as the level')}},c.parts[0].type==='vw_run'?'Back to the usual':'Same as level'));
   }
 });

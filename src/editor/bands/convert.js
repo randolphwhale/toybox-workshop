@@ -6,7 +6,7 @@
 // lead from one to the other. Everything built near a path is put on it, so it goes along once the path is bent.
 import { registry } from '../../registry.js';
 import { viewConfig } from '../../packs/heads/view.js';
-import { BAND_TYPE, bandName, bandOf } from '../../motion/Band.js';
+import { BAND_TYPE, isBand, bandName, bandOf } from '../../motion/Band.js';
 import { LAND_TYPE, poseOn } from './keep.js';
 import { splitYaw, totalYawDeg } from '../surfaces.js';
 
@@ -54,7 +54,7 @@ export function convertTo2dPaths(source) {
   }
   let attached = 0; const bands = made.map((p) => ({ name: p.props.name, band: bandOf(p) }));
   for (const p of level.parts) {
-    if (!Array.isArray(p.pos) || p.type === 'vw_backdrop' || p.type === BAND_TYPE || p.props?.$on?.path || p.props?.$band?.path) continue;
+    if (!Array.isArray(p.pos) || p.type === 'vw_backdrop' || isBand(p) || p.props?.$on?.path || p.props?.$band?.path) continue;
     let best = null; for (const b of bands) { const q = b.band.nearest(p.pos[0], p.pos[2]); if (q.s > -MARGIN && q.s < b.band.length + MARGIN && Math.abs(q.side) < (best?.d ?? REACH)) best = { d: Math.abs(q.side), q, ...b }; }
     if (!best) continue; attached++;
     p.props = { ...p.props, $on: { path: best.name, s: r3(best.q.s), side: r3(best.q.side), turn: r2(norm(totalYawDeg(p) - (best.band.heading(best.q.s) / DEG - 90))) } };
