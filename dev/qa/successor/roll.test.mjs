@@ -1,4 +1,4 @@
-// Rolling: a roll beats a run, but not by much (w), and down a slope of 15 degrees or more it goes on while crouch is held; on gentler ones it runs out (w).
+// Compare repeated rolls with a run, then check where sustained downhill rolls start (slopes of 15 degrees or more) and stop.
 // Run: node dev/qa/successor/roll.test.mjs
 import { mkWorld, P, registry, f2 } from '../../A/movement.lib.mjs';
 await registry.ensureAll?.();

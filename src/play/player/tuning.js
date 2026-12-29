@@ -56,12 +56,12 @@ export const T0 = {
   // ---- dive / slide / roll ----
   diveFwd: 13, diveMaxFwd: 16, diveVy: 5, slideFriction: 18, rolloutVy: 10, rolloutMax: 9.5, diveHurts: 0, rollHurts: 0, diveMinSpeed: 4, diveRolloutMin: 7 * F,
   poundDiveVy: 6, poundDiveFwd: 13,
-  // A roll beats a run, but not by much (w): 13 easing to 12.4 against 11.9. _computeTuning scales the three speeds with his run (rollPace).
+  // Roll at 13 easing to 12.4 against a run at 11.9. _computeTuning scales the three speeds with the run (rollPace).
   rollSpeed: 13, rollFloor: 12.4, rollCap: 13, rollDecay: 3, rollCoast: 6, rollTurn: 2.4, rollTime: 30 * F, rollBoost: 2.5,
   // rollDecay: easing down from that start; rollCoast: losing what a hill gave him on top of it
   rollWalk: 1.18,           // with the run switched off, rolls are as if his run were this times the walk: about what they were before the run existed
   rollSlopeCap: 18, rollSteepCap: 26, // metres a second: along the floor plan, and along the slope itself
-  rollOnDeg: 14.5,          // down a 15 degree slope or steeper a roll goes on for as long as crouch is held; on gentler ones it runs out (w)
+  rollOnDeg: 14.5,          // down a 15 degree slope or steeper a roll goes on for as long as crouch is held; on gentler ones it runs out
   rollRelease: 0.2,         // a roll ends this long after crouch is let go (W3-10 Muffin's Dough Roll keeps rolling)
   rollBoost0: 18 * F, rollPerfect0: 24 * F, rollJumpMin: 13, rollJumpMax: 15, rollBonk: 7,
   // ---- walls / ledges ----

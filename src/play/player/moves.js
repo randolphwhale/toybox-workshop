@@ -193,7 +193,7 @@ export const MovesMixin = {
     this.model?.squash?.(0.85);
     this._move_('roll');
   },
-  // rolling down a slope of 15 degrees or more: there the roll does not run out
+  // rolling down more than a gentle slope: there the roll does not run out
   _rollsDown(n, t) {
     const sp = this.hSpeed, hn = Math.hypot(n.x, n.z); if (sp < 0.5 || hn < Math.sin(t.rollOnDeg * Math.PI / 180)) return false;
     return (n.x * this.vel.x + n.z * this.vel.z) / (sp * hn) > 0.5; // the slope itself counts, so going down it at a slant is still down
