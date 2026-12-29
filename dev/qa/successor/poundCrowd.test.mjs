@@ -1,9 +1,9 @@
-// A ground pound (or a plain stomp) into foes standing close together must not cost a heart (w): "When ground pounding on a group of wobblers that
-// are very close together (bc all chasing me), I'm taking damage when I really feel like I shouldn't be". The first foe bounced him, and the next one,
-// touched in the same step, met a hero on his way up and counted as a bump from the side.
+// Landing on foes that stand close together. The first foe bounces the hero, and the next one, touched in the same step, must not treat a hero on
+// his way up as a bump from the side.
 //  1. Every enemy in the game that one pound (or stomp) lands on unharmed: the same onto three of them packed together, just as unharmed.
 //  2. Wobblers that really chase him, pounded with the keys: no harm on the way down or off them, and a pound flattens all those under him.
 //  3. A foe that cannot be stomped still hurts, alone or in a crowd, and one Wobbler walking into him still hurts.
+//  4. Of two foes a plain stomp takes the nearest, dead centre included. Armour set by the maker and spikes hurt beside an ordinary foe too.
 //   node dev/qa/successor/poundCrowd.test.mjs [--only=enemy_walker]
 import { engine, installDomStub, makeWorld, stubInput, setInput, seedRandom } from '../lib.mjs';
 const { registry } = await engine(); await registry.ensureAll(); installDomStub();
@@ -48,6 +48,22 @@ if (!only) {
   for (const crowd of [false, true]) { // one with stompable switched off, alone and among Wobblers
     const { w, p } = await world([part('enemy_walker', [0, 0, 0], 'foe0'), ...(crowd ? [part('enemy_walker', [0.3, 0, 0], 'foe1')] : [])]); let hurt = 0; w.ctx.events.on('playerHurt', () => { hurt++; }); const es = mine(w); es[0].stompable = false; es.forEach((e, i) => { e.pos.x = i * 0.3; });
     p.pos.set(0, 1.7, 0); p._apiMoved = true; p.grounded = p.body.grounded = false; p.setState('pound'); p.poundPhase = 1; p.vel.set(0, -34, 0); for (let i = 0; i < 14; i++) w.update(1 / 60); if (!hurt) bad(`a foe that cannot be stomped no longer hurts${crowd ? ' in a crowd' : ''}`); w.dispose();
+  }
+  // two foes under him, in either order: which one a stomp takes, and what hurts him
+  const pair = async (foes, how) => { // foes: [distance from the middle, piece, options]
+    const { w, p } = await world(foes.map(([, type, props], i) => ({ ...part(type, [0, 0, 0], 'foe' + i), props: props || {} }))), es = foes.map((_, i) => w.entities.find((e) => e.part?.id === 'foe' + i)); let hurt = 0; w.ctx.events.on('playerHurt', () => { hurt++; });
+    const met = w._actorContacts.bind(w); let first = true; // held in place until he lands, or they nudge each other apart on the way
+    w._actorContacts = (q) => { if (first) es.forEach((e, i) => { e.pos.x = foes[i][0]; e.pos.z = 0; q.pos.x = q.pos.z = 0; }); const vy = q.vel.y; met(q); if (q.vel.y > 0 && vy < 0) first = false; };
+    p.pos.set(0, 1.7, 0); p._apiMoved = true; p.grounded = p.body.grounded = false; p.body.groundCollider = null; p.setState(how === 'pound' ? 'pound' : 'fall'); p.poundPhase = 1; p.vel.set(0, how === 'pound' ? -34 : -14, 0);
+    for (let i = 0; i < 14; i++) w.update(1 / 60); const out = { hurt, down: es.map(gone) }; w.dispose(); return out;
+  };
+  for (const near of [0, 0.01, -0.1]) for (const flip of [false, true]) {
+    const foes = [[near, 'enemy_walker'], [0.35, 'enemy_walker']], r = await pair(flip ? foes.reverse() : foes, 'stomp'), [a, b] = flip ? r.down.reverse() : r.down;
+    if (!a || b || r.hurt) bad(`a stomp ${near} m off the middle of one Wobbler, another at 0.35 m: ${a ? '' : 'the near one is missed, '}${b ? 'the far one is taken, ' : ''}hurt ${r.hurt}`);
+  }
+  for (const [name, type, props] of [['an armoured Wobbler', 'enemy_walker', { contactRule: 'armoured' }], ['a Prickle', 'enemy_spiky', {}]]) for (const how of ['stomp', 'pound']) {
+    const foe = [0.35, type, props]; if (!(await pair([foe], how)).hurt) bad(`a ${how} onto ${name} alone does not hurt`);
+    for (const near of [0, 0.01]) for (const flip of [false, true]) { const foes = [[near, 'enemy_walker'], foe]; if (!(await pair(flip ? foes.reverse() : foes, how)).hurt) bad(`a ${how} onto ${name} beside an ordinary one ${near} m off the middle does not hurt${flip ? ', listed first' : ''}`); }
   }
   const { w, p } = await world([part('enemy_walker', [-12, 0, 3], 'foe0')]); let hurt = 0; w.ctx.events.on('playerHurt', () => { hurt++; }); for (let i = 0; i < 300 && !hurt; i++) w.update(1 / 60); if (!hurt) bad('a Wobbler that walks into him no longer hurts'); w.dispose();
 }
