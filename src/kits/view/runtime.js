@@ -785,8 +785,8 @@ export function createView(ctx, world) {
     hud.clearTips();
   });
   function applyView(p,respawned,dt=1/60) {
-    const ran=RUN.hold; RUN.track(p,respawned||first,dt);
-    if (RUN.hold) { if (excursion) endExcursion(); BP.drop(); BP.moved(p); BP.ways=null; hud.cross(RUN.ways); if (!ran) hud.tip('run'); }
+    RUN.track(p,respawned||first,dt);
+    if (RUN.hold) { if (excursion) endExcursion(); BP.drop(); BP.moved(p); BP.ways=null; hud.cross(RUN.ways); hud.tip('run'); }
     else if (layerAnim?.onto && !respawned) { BP.ways=null; hud.cross(null); }
     else if (!excursion) { BP.track(p,respawned||first); BP.cross(p,respawned||first||busy(p,true)?null:ctx.input?.move,dt); hud.cross(BP.ways); } else { BP.drop(); BP.ways=null; hud.cross(null); }
     const N=resolve(p);

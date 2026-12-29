@@ -18,6 +18,7 @@ const SLIDE = 0.5;              // s: the shortest slide, however short the tap
 const DROP = 17;                // m/s: crouch in the air
 const AHEAD = 1.5;              // s before a fork that its arrows show
 const JUMPED = 6;               // m moved in one substep that mean he was carried, not run
+const KEEP = 3.2;              // m in front of him that are always drawn; nearer to the camera a piece fades out of the way
 const LET = new Set(['hurt', 'bonk', 'pound', 'poundLand', 'slopeslide', 'getup', 'dead']); // what has him runs its course
 
 export function createRunPlay(V, ctx, BP) {
@@ -65,7 +66,7 @@ export function createRunPlay(V, ctx, BP) {
     for (const path of V.runs) if (path.enabled) {
       const band = path.band, n = band.nearest(p.pos.x, p.pos.z), a = band.heading(n.s), go = p.vel.x * Math.sin(a) + p.vel.z * Math.cos(a);
       if (Math.abs(n.side) > half(path) + 0.4 || p.gravityFrame?.orbit) continue;
-      const back = gone?.path === path && p.grounded && BP.under(path, n.s, p.pos.y) < 0.6 && n.s < band.length - 2;
+      const back = gone?.path === path && p.grounded && n.s > -0.5 && BP.under(path, n.s, p.pos.y) < 0.6 && n.s < band.length - 2;
       if (!back && !(!band.closed && n.s > 0 && n.s < 3 && go > 0.3 && near(path, n.s, p.pos.y))) continue;
       const nh = R.hold = begin(path, n.s, p); nh.s = n.s; settle(nh, p); nh.v = Math.max(0, go); if (gone?.path === path) nh.t = gone.t; nh.first = true; gone = null; return nh;
     }
@@ -96,7 +97,7 @@ export function createRunPlay(V, ctx, BP) {
     const A = path.band, reach = Math.max(2.5, half(path));
     const level = (B, sB, s) => { const ya = topAt(path, s, B.pos.y), yb = topAt(B, sB, ya); return Math.abs(ya - yb) < 3; };
     for (const B of V.runs) if (B !== path) {
-      if (!B.band.closed) { const o = B.band.pos(0, 0, {}), n = A.nearest(o.x, o.z), s = clamp(n.s, 0, A.length); if (n.dist < reach && s > 1 && level(B, 0, s)) add(s, B, 0); }
+      if (!B.band.closed) { const o = B.band.pos(0, 0, {}), n = A.nearest(o.x, o.z), s = clamp(n.s, 0, A.length); if (n.dist < reach && Math.abs(n.s - s) < reach && s > 1 && level(B, 0, s)) add(s, B, 0); }
     }
     if (!A.closed && !L.some((k) => k.s > A.length - 3)) for (const B of V.runs) if (B !== path) {
       const o = A.pos(A.length, 0, {}), n = B.band.nearest(o.x, o.z); if (n.dist < reach && n.s > 0.5 && (B.band.closed || n.s < B.band.length - 1) && level(B, n.s, A.length)) add(A.length, B, n.s);
@@ -174,7 +175,8 @@ export function createRunPlay(V, ctx, BP) {
     framed(h, p); _w.copy(p.pos); if (p.gravityFrame) _w.applyQuaternion(p.gravityFrame.q); across(h, _w);
     let fs = v.x * f0.x + v.z * f0.z;
     // ran into something: what stopped him last step stands square across his way
-    const stopped = !h.free && h.set > 4.5 && p.wallT < 0.02 && fs < h.set * 0.4 && p.wallN.x * f0.x + p.wallN.z * f0.z < -0.65;
+    h.sprung = Math.max(0, (h.sprung || 0) - dt); const stopped = !h.free && !h.sprung && h.set > 4.5 && p.wallT < 0.02 && fs < h.set * 0.4 && p.wallN.x * f0.x + p.wallN.z * f0.z < -0.65;
+    if (stopped && p.wallC?.owner?.runInto?.(p)) { h.sprung = 0.3; return; } // a spring: up he goes, and on
     if (stopped) { crash(h, p); return; }
     if (h.free) { h.free = false; h.v = clamp(fs, 0, R.target(h)); h.over = Math.max(0, fs - R.target(h)); h.vx = v.x * r0.x + v.z * r0.z; }
     else if (fs > h.set + 1.5) h.over = Math.max(h.over, fs - h.v); // something pushed him on
@@ -185,7 +187,7 @@ export function createRunPlay(V, ctx, BP) {
     if (path.lanes > 1 && !h.orbit) {
       const goal = laneAt(path, h.lane), most = Math.max(9, (path.width / path.lanes) / 0.17); h.vx = clamp((goal - h.u) * 13, -most, most);
     } else {
-      if ((path.keep || h.bring > 0) && !h.orbit) { const out = Math.abs(h.u) - lim; if (out > 0) to2 = -Math.sign(h.u) * Math.min(9, out * 9); else if (path.keep && to2 * h.u > 0) to2 = Math.sign(to2) * Math.min(Math.abs(to2), -out * 14); }
+      if ((path.keep || h.bring > 0) && !h.orbit) { const out = Math.abs(h.u) - lim; if (out > 0) { const by = -Math.sign(h.u) * Math.min(9, out * 9); to2 = to2 * by > 0 ? Math.sign(by) * Math.max(Math.abs(by), Math.abs(to2)) : by; } else if (path.keep && to2 * h.u > 0) to2 = Math.sign(to2) * Math.min(Math.abs(to2), -out * 14); }
       h.vx += clamp(to2 - h.vx, -take, take);
     }
     h.set = h.v + h.over; v.x = f0.x * h.set + r0.x * h.vx; v.z = f0.z * h.set + r0.z * h.vx; p.airBase.set(0, 0, 0);
@@ -234,7 +236,17 @@ export function createRunPlay(V, ctx, BP) {
     if (!hint) { hint = rig.pushHint({ mode: 'behind', priority: 15, blend: h.cut ? 0 : 0.7, allowManual: 'none', source: 'run', yaw: spec.yaw * 180 / Math.PI, pitch: spec.pitch * 180 / Math.PI, dist: spec.dist, fov: spec.fov }); }
     else rig.updateHint(hint, { ...spec, yaw: spec.yaw * 180 / Math.PI, pitch: spec.pitch * 180 / Math.PI });
     if (h.cut) { h.cut = false; rig.yaw = rig.inputYaw = wrap(spec.yaw); rig.pitch = spec.pitch; }
-    R.dist = path.dist;
+    R.dist = path.dist; rig.frontClear = h.U.y > 0.97 && !h.orbit ? KEEP : 0; if (rig.frontClear) rig.frontFloor = floor(h, p, path.dist);
+  };
+  // A tree or a wall that the camera is about to go through is taken out of the picture. The ground behind him never is, uphill or down
+  const floor = (h, p, back) => {
+    const { path } = h, band = path.band; let y = p.pos.y;
+    for (const d of [0.35, 0.7, 1.05]) {
+      const s = band.wrap(h.s - back * d); let t = BP.under(path, s, p.pos.y) < 9 ? topAt(path, s, p.pos.y) : null; // (a tree on the path counts as land too: the one nearest his feet is the ground)
+      if (t == null) t = ctx.world?.groundAt?.(p.pos.x - h.F.x * back * d, p.pos.z - h.F.z * back * d, p.pos.y + 2, 4)?.y;
+      if (Number.isFinite(t) && t - p.pos.y < back) y = Math.max(y, t);
+    }
+    return y;
   };
   // Gravity has turned a long way: how far the camera's own yaw has to turn, so that it is behind him in the new frame as it was in the old
   R.lookBy = (qn, qo, orbit) => {

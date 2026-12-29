@@ -371,8 +371,8 @@ export class Hud {
     // lesson sign would be covered by the full controls card.
     if (this.controlsUntil) {
       const active = Math.hypot(ctx.input?.move?.x || 0, ctx.input?.move?.z || 0) > 0.3 || pl?.mounted || ctx.input?.jump?.held;
-      const guide=movementGuide(pl);
-      if (pl?.mounted || ctx.borrow?.host || now > this.controlsUntil || (active && now > this.controlsUntil - 5.3)) {
+      const guide=movementGuide(pl); // on an Auto-Run path he is off already: the short tip there says how to steer
+      if (pl?.mounted || ctx.borrow?.host || ctx.kits?.view?.run?.hold || now > this.controlsUntil || (active && now > this.controlsUntil - 5.3)) {
         this.controlsUntil = 0;
         this.controls.classList.add('fade');
       } else if (this._controlTitle!==guide?.title || this._controlLabels!==guide?.rows.map(r=>r[0]).join('|')) {

@@ -31,7 +31,7 @@ const SIDE_T = head.buildSideLevel({}), DUN_T = head.buildDungeonLevel({});
 const [SIDE_S, DUN_S] = kv.viewShowcase();
 {
   const ids = kv.default.map((d) => d.id);
-  ok(ids.length === 11 && ids.includes("vw_move_zone") && ids.every((i) => i.startsWith('vw_') && E.registry.getDef(i)), '11 vw_ defs registered', ids.join(','));
+  ok(ids.length === 12 && ids.includes("vw_move_zone") && ids.includes('vw_run') && ids.every((i) => i.startsWith('vw_') && E.registry.getDef(i)), '12 vw_ defs registered', ids.join(','));
   ok(head.VIEW_PRESETS.length >= 4, 'presets', head.VIEW_PRESETS.map((p) => p.value || p).join(','));
   const c = head.viewConfig({ preset: 'side', side: { layers: 9 } });
   ok(c.preset === 'side' && c.side.layers <= 3 && c.top.jump !== undefined, 'viewConfig clamps + fills defaults', JSON.stringify(c.side));

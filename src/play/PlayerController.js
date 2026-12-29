@@ -1475,7 +1475,7 @@ export class PlayerController {
       (wn && wn.x*leaving.nx+wn.z*leaving.nz>.8));
     if (wn && Math.abs(wn.y ?? 0) < 0.5) {
       const l = Math.hypot(wn.x, wn.z) || 1; this._rememberWalls(b);
-      this.wallN.set(wn.x / l, 0, wn.z / l); this.wallT = 0;
+      this.wallN.set(wn.x / l, 0, wn.z / l); this.wallT = 0; this.wallC = b.wallCollider || null;
       const wf = flagsOf(b.wallCollider); this._wallSlick = !!wf.slick; this._wallGrip = !!wf.grip;
       const into = this.vel.x * this.wallN.x + this.vel.z * this.wallN.z;
       const preInto = preVx * this.wallN.x + preVz * this.wallN.z;

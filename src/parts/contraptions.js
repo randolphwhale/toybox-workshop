@@ -336,6 +336,7 @@ class SpringEnt extends Mech {
     super(part, ctx); this.cd = 0; this.sq = 0; this.sv = 0; this.power = num(part, 'power', 24);
     this.size = springSize(part); this.coil = this.object3D.getObjectByName('coil'); this.top = this.object3D.getObjectByName('top');
   }
+  runInto() { this.fire(); return true; } // an auto-running Lad is thrown up by its side too (kits/view/runPlay.js)
   fire() {
     if (this.cd > 0) return; const p = this.player; if (!p) return;
     const pound = poundNow(p); // asked first: the bounce ends the pound
@@ -372,6 +373,7 @@ function oldSpringMesh(part, kit) {
 }
 class OldSpringEnt extends Mech {
   constructor(part, ctx) { super(part, ctx); this.cd = 0; this.sq = 0; this.sv = 0; this.power = num(part, 'power', 24); }
+  runInto() { this.fire(); return true; } // an auto-running Lad is thrown up by its side too (kits/view/runPlay.js)
   fire() {
     if (this.cd > 0) return; const p = this.player; if (!p) return;
     const pound = poundNow(p); this.cd = 0.25; this.sq = pound ? -0.65 : -0.6; this.sv = 0;
@@ -405,6 +407,7 @@ function trampMesh(part, kit) {
 }
 class TrampEnt extends Mech {
   constructor(part, ctx) { super(part, ctx); this.cd = 0; this.combo = 0; this.lastT = -9; this.dip = 0; this.dv = 0; this.base = num(part, 'power', 18); }
+  runInto() { this.fire(); return true; } // an auto-running Lad is thrown up by its side too (kits/view/runPlay.js)
   fire() {
     if (this.cd > 0 || !this.player) return; this.cd = 0.25;
     this.combo = this.t - this.lastT < 1.2 ? Math.min(this.combo + 1, 3) : 0; this.lastT = this.t;

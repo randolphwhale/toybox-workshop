@@ -25,6 +25,7 @@ const num = (part, k, d) => { const v = part?.props?.[k]; return v === '' || v =
 const str = (part, k, d, allowed) => { const v = part?.props?.[k]; if (typeof v !== 'string') return d; return allowed && !allowed.includes(v) ? d : v; };
 const N = (label, def, min, max, step, tip) => ({ type: 'number', label, default: def, min, max, step, tip });
 const S = (label, options, def, tip) => ({ type: 'select', label, options, default: def, tip });
+const when = (prop, key, ...vals) => ({ ...prop, showIf: (part) => vals.includes(part?.props?.[key]) }); // a setting that only counts while another one has such a value
 const T = (label, def, tip) => ({ type: 'text', label, default: def, tip });
 const B = (label, def, tip) => ({ type: 'bool', label, default: def, tip });
 const scl = (part) => (Array.isArray(part?.scale) ? part.scale.map((s) => (Number.isFinite(+s) && Math.abs(+s) > 1e-3 ? Math.abs(+s) : 1)) : [1, 1, 1]);
@@ -242,20 +243,20 @@ export const VIEW_DEFS = [
       turns: S('When gravity turns', ['level', 'roll'], 'level', 'level: the picture stays as it is, and Lad walks up walls and along ceilings in it. roll: the picture turns over with him, so that he always stands upright in it'),
       front: S('In front of the path', ['clear', 'keep'], 'clear', 'clear: whatever would stand between the camera and the path is left out of the picture. keep: it can hide him') },
     sizeFor: (part) => pathBox(part).size, baseFor: (part) => pathBox(part).base, buildMesh: pathMesh, colliders: () => [] }),
-  VW({ id: RUN_TYPE, category: 'logic', label: 'Auto-Run', scaleMode: 'none', size: [38, PATH_TALL, 15], accepts: ['appear', 'vanish'],
+  VW({ id: RUN_TYPE, category: 'logic', label: 'Auto-Run', scaleMode: 'none', measures: { also: ['width'] }, size: [38, PATH_TALL, 15], accepts: ['appear', 'vanish'],
     tags: ['auto', 'run', 'runner', 'endless', 'temple', 'chase', 'path', 'lane', 'curve', 'bend', 'speed', 'escape', 'section', 'level'],
     description: 'Lad runs along a line you draw by himself. The player steers left and right, jumps, slides (Crouch) and spins. He starts running when he walks onto its beginning, or is put down on it, and stops at its end. Put Path Land under it for ground that bends with it',
     props: { name: T('Name', '', 'The pieces built on it use this'),
       closed: B('Joined into a loop', false, 'The end runs straight back into the start: he runs round and round'),
       corners: S('Corners', ['smooth', 'round'], 'smooth', 'smooth: one flowing curve through every point. round: straight runs with rounded corners'),
-      radius: N('Corner size (m)', 6, 1, 30, 0.5, 'round corners: how wide they swing'),
+      radius: when(N('Corner size (m)', 6, 1, 30, 0.5, 'round corners: how wide they swing'), 'corners', 'round'),
       speed: N('Speed (m/s)', 9, 3, 25, 0.5, 'How fast he runs. Walking about, he runs at 8.5'),
       faster: S('Gets faster', ['no', 'path', 'time'], 'no', 'no: always the same speed. path: evenly from the start of the path to its end. time: the longer he runs without dying. Dying puts him back to the first speed'),
-      top: N('Speed it reaches (m/s)', 14, 3, 30, 0.5, 'Lower than the first speed, and he slows down instead'),
-      gain: N('Faster by, each second (m/s)', 0.2, 0.01, 5, 0.01, 'time: how quickly he gets there'),
+      top: when(N('Speed it reaches (m/s)', 14, 3, 30, 0.5, 'Lower than the first speed, and he slows down instead'), 'faster', 'path', 'time'),
+      gain: when(N('Faster by, each second (m/s)', 0.2, 0.01, 5, 0.01, 'time: how quickly he gets there'), 'faster', 'time'),
       steer: S('Steering', ['free', 'lanes'], 'free', 'free: he goes as far to the side as the key is held. lanes: one press, one lane over'),
-      lanes: N('Lanes', 3, 2, 5, 1, 'How many lie side by side'), width: N('Width (m)', 6, 2, 40, 0.5, 'How wide the way is that he runs on. The lanes share it'),
-      edges: S('At the sides', ['open', 'keep'], 'open', 'open: he can run off the side of the ground. keep: he cannot go further than the width'),
+      lanes: when(N('Lanes', 3, 2, 5, 1, 'How many lie side by side'), 'steer', 'lanes'), width: N('Width (m)', 6, 2, 40, 0.5, 'How wide the way is that he runs on. The lanes share it'),
+      edges: when(S('At the sides', ['open', 'keep'], 'open', 'open: he can run off the side of the ground. keep: he cannot go further than the width'), 'steer', 'free'),
       crash: S('Running into something', ['hurt', 'bump', 'die'], 'hurt', 'hurt: it costs a heart. bump: he bounces off and runs on. die: back to the checkpoint'),
       forks: S('Where paths part', ['choose', 'straight'], 'choose', 'choose: where another Auto-Run path begins on this one, the side he is steered to decides. straight: he keeps to the straightest way'),
       dist: N('Camera distance (m)', 8, 4, 20, 0.5, 'How far behind him'), look: N('Camera angle (deg)', 20, 5, 60, 1, 'How steeply it looks down on him') },

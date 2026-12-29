@@ -116,6 +116,8 @@
    "cam_volume.camZ": "setting the camera is what this piece is for",
    "vw_path.dist": "setting the camera is what this piece is for",
    "vw_path.height": "setting the camera is what this piece is for",
+   "vw_run.dist": "setting the camera is what this piece is for",
+   "vw_run.look": "setting the camera is what this piece is for",
    "vw_view_zone.dist": "setting the camera is what this piece is for",
    "vw_room_zone.camera": "setting the camera is what this piece is for",
    "pz_room.camera": "setting the camera is what this piece is for"

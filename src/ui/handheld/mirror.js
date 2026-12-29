@@ -114,7 +114,7 @@ const shown = new Set(), KEEP = /^(SCRIPT|STYLE|TEMPLATE|OPTION)$/;
 export function mirror(root, { hud = false, under: back = null } = {}) {
   if (typeof MutationObserver === 'undefined') return shownHandle({ pane: null, paint() {}, dirty() {}, stopped: false, stop() { this.stopped = true; } }); // no page to draw (node checks)
   setup(); const pane = new Pane('hh-mirrored', hud); root.classList.add('hh-mirror'); if (hud) root.classList.add('play-only'); root.prepend(pane.el);
-  let raf = 0, stopped = false, lively = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
+  let raf = 0, stopped = false, lively = false, moving = false, need = true, last = 0, tick = -1, hot = null, down = null, G = null; const dirty = () => { need = true; };
   const units = () => { G = grid(pane.hud = hud && !root.closest('.hud') ? 'own' : hud); if (root._u !== G.u) { root.style.setProperty('--u0', grid().u + 'px'); root._u = G.u; root.style.setProperty('--u', G.u + 'px'); } root.classList.toggle('tight', G.W < 559); }; units();
   const paint = () => {
     if (stopped || !root.isConnected) return; units(); last = performance.now(); need = false; lively = !!back; const base = root.getBoundingClientRect(), z = pane.hud === true ? base.width / (root.offsetWidth || base.width) : 1, u = G.u * z, ox = base.left + G.ox * z, oy = base.top + G.oy * z, k = calm() ? 0 : Math.floor(last / 260), still = calm();
@@ -155,7 +155,7 @@ export function mirror(root, { hud = false, under: back = null } = {}) {
   };
   const loop = (now) => {
     if (stopped) return; raf = requestAnimationFrame(loop); if (!root.isConnected || !root.getClientRects().length) return; const G2 = grid(pane.hud); if (G2 !== G || G2.key !== root._k) { root._k = G2.key; units(); need = true; }
-    if (!need) { const t = Math.floor(now / (calm() ? 600 : 260)); if (t !== tick) { tick = t; if (lively || document.activeElement?.tagName === 'INPUT') need = true; } } if (!need && now - last > 30 && root.querySelector('canvas[data-live]')) need = true; if (!need && now - last > 30 && root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el)) need = true; if (need) paint();
+    if (!need) { const t = Math.floor(now / (calm() ? 600 : 260)); if (t !== tick) { tick = t; if (lively || document.activeElement?.tagName === 'INPUT') need = true; } } if (!need && now - last > 30 && root.querySelector('canvas[data-live]')) need = true; const m = !!root.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.effect?.target !== pane.el); if (!need && now - last > 30 && (m || moving)) need = true; moving = m || (moving && !need); if (need) paint(); // once more when a fade is over, or its last trace stays
   };
   const over = (e) => { const t = e.target.closest?.('button,[data-nav]'); if (t !== hot) { hot = t; dirty(); } }, press = (e) => { down = e.type === 'pointerdown' ? e.target.closest?.('button') : null; dirty(); };
   const mo = new MutationObserver((l) => { if (pane.el.parentNode !== root) root.prepend(pane.el); if (l.some((m) => m.target !== pane.el && m.target !== root || m.type === 'childList' || m.attributeName === 'class')) dirty(); }); mo.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });

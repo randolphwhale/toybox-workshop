@@ -73,6 +73,7 @@ const P = {
   map: '<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z" stroke-linejoin="round"/><path d="M9 4v13.5M15 6.5V20"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/>',
   qmark: '<path d="M8.8 9a3.3 3.3 0 1 1 4.6 3c-.9.4-1.4 1.1-1.4 2v.6"/><circle cx="12" cy="18.3" r="1.2" fill="currentColor" stroke="none"/>',
+  autorun: '<path d="M4 6l5 6-5 6M11 6l5 6-5 6"/><path d="M20 5v14" stroke-dasharray="0.5 3.5" stroke-width="3"/>',
   pathBrush: '<path d="M4 19c3-9 7 1 10-6s5-6 6-8" stroke-dasharray="0.5 3.5" stroke-width="3"/><circle cx="4" cy="19" r="1.8" fill="currentColor"/><circle cx="20" cy="5" r="1.8" fill="currentColor"/>',
   scatter: '<circle cx="6" cy="7" r="2"/><circle cx="15" cy="5" r="1.6"/><circle cx="11" cy="12" r="2.2"/><circle cx="18" cy="13" r="1.8"/><circle cx="6" cy="17" r="1.7"/><circle cx="14" cy="19" r="2"/>',
   stamp: '<path d="M9 3h6l-1 6h3a3 3 0 0 1 3 3v2H4v-2a3 3 0 0 1 3-3h3z" stroke-linejoin="round"/><path d="M4 18h16M6 21h12"/>',

@@ -14,7 +14,7 @@ let cssDone = false;
 const hasDom = () => typeof document !== 'undefined' && !!document.createElement;
 const TIPS = {
   side: () => '{left} {right} Run<span class="sep">·</span>{jump} Jump<span class="sep">·</span>Jump at a wall, {jump} again to kick off',
-  run: () => '{left} {right} Steer<span class="sep">·</span>{jump} Jump<span class="sep">·</span>{crouch} Slide',
+  run: () => ['{left}{right} Steer', '{jump} Jump', '{crouch} Slide'].map((t) => `<span style="white-space:nowrap">${t}</span>`).join(' &nbsp; '),
   sideFlip: () => '{flipView} Flip into 3D',
   sideDoor: () => '{action} or {up} to change paths at a Layer Door',
   top: (o) => (o.jump ? '{jump} Jump<span class="sep">·</span>' : '') + '{attack} Attack<span class="sep">·</span>' + (getFamily() === 'th' ? 'Aim with {lookLeft} {lookUp} {lookDown} {lookRight}' : 'Aim with the mouse'),
@@ -56,6 +56,7 @@ export function createViewHud(ctx) {
   api.clearTips=()=>{
     for (const [k] of queue) shown.delete(k);
     queue.length=0;
+    if (tipT>4.5) shown.delete(curKind); // gone before anyone could read it: it may come again
     gap=tipT=0;curKind=guideKey='';
     el.tip.classList.remove('on','return','north');
     el.tip.textContent='';

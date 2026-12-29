@@ -89,6 +89,7 @@ function settingsGroup(c) {
   if (cfg.preset === 'free' || cfg.preset === 'side') {
     const paths = (level.parts || []).filter((p) => p?.type === 'vw_path'), go = (fn) => () => { const t = c.ed?.bandTool; if (t) fn(t); };
     out.push(row('2D along a line', h('button', { class: 'tb-btn', onclick: go((t) => (paths.length ? t.build(paths[0].id) : c.ed.setTool('band'))) }, paths.length ? 'Build along it' : 'Draw the line')));
+    const runs = (level.parts || []).filter((p) => p?.type === 'vw_run'); out.push(row('Runs by himself', h('button', { class: 'tb-btn', onclick: go((t) => (runs.length ? t.build(runs[0].id) : c.ed.setTool('autorun'))) }, runs.length ? 'Build along it' : 'Draw the line')));
     const can = c.ed?.bandTool?.canConvert?.();
     if (can?.level || can?.zones) out.push(row(can.level ? 'This 2D level' : `2D areas (${can.zones})`, h('button', { class: 'tb-btn', onclick: go((t) => t.convert()) }, 'Turn into a path you can bend')));
     if (!paths.length) out.push(note('The line can bend, loop and cross itself, and the camera swings round with Lad. It needs no other setting.'));
