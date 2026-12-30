@@ -11,14 +11,14 @@ const FLECKS = (light, key) => ({ key: 'voidFlecks' + key, glsl: /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ if (abs(n.y) < 0.9) return c; vec2 q = p.xz / 0.62, i = floor(q); float h = tbH(vec3(i, 5.0)), w = fwidth(q.x) + fwidth(q.y), on = step(0.8, h) * smoothstep(0.35, 0.65, tbN(vec3(p.xz * 0.22, 3.0))); h = (h - 0.8) * 5.0; vec2 d = q - i - 0.2 - 0.6 * fract(h * vec2(17.3, 71.9)); float r = 0.022 + 0.035 * fract(h * 7.7);
   return mix(c, ${light}, on * 0.75 * (1.0 - smoothstep(r - w * 0.4, r + w * 0.4, length(d))) * min(1.0, 0.09 / w)); }` });
 const RIM = (light, key) => inside('Rim' + key, EDGE + /* glsl */`
-vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ float k = tbRim(n, 0.004, 0.02) * step(-0.2, n.y); return mix(lit, ${light}, k); }`);
+vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ float k = smoothstep(3.6, 5.0, tbBend(p, n)) * step(-0.2, n.y); return mix(lit, ${light}, k); }`);
 // Round land has no edges: there the light stands round its outline, as it does round a real eclipse
-const CORONA = (light, key) => inside('Corona' + key, /* glsl */`
-vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ return mix(lit, ${light}, 0.9 * smoothstep(0.74, 0.92, 1.0 - f) * (1.0 - smoothstep(0.95, 0.995, max(abs(n.x), max(abs(n.y), abs(n.z)))))) /* not on a flat face seen from low down */; }`);
+const CORONA = (light, key) => inside('Corona' + key, EDGE + /* glsl */`
+vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ return mix(lit, ${light}, max(smoothstep(3.6, 5.0, tbBend(p, n)), 0.9 * smoothstep(0.74, 0.92, 1.0 - f) * (1.0 - smoothstep(0.95, 0.995, max(abs(n.x), max(abs(n.y), abs(n.z))))))) /* not on a flat face seen from low down */; }`);
 const LEVELS = inside('Levels', /* glsl */`
 vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ if (abs(n.y) > 0.9) return lit; float y = p.y / 1.4, i = floor(y + 0.5), d = abs(y - i - 0.3 * (tbH(vec3(i, 4.0, 6.0)) - 0.5)) * 1.4 / max(0.4, length(n.xz)), w = max(0.03, px * 0.6); return mix(lit, ${GOLD} * 0.95, (1.0 - smoothstep(w * 0.7, w, d)) * min(1.0, 0.05 / px)); }`);
 const LEDGE = inside('Ledge', EDGE + /* glsl */`
-vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ float k = abs(n.y) > 0.25 && abs(n.y) < 0.97 ? 1.0 : 0.0; return mix(lit, ${GOLD} * 0.95, k); }`);
+vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ float k = smoothstep(5.0, 8.0, tbBend(p, n)) * step(0.2, abs(n.y)); return mix(lit, ${GOLD} * 0.95, k); }`);
 const FALL = (round) => inside('Fall' + round, /* glsl */`
 vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ if (abs(n.y) > 0.8) return lit; float x = ${round ? 'atan(p.x, p.z) * 9.07183' : '(p.x + p.z) / 0.34'}, i = floor(x), h = tbH(vec3(${round ? 'mod(i, 57.0)' : 'i'}, 2.0, 7.0)), g = 0.0;
   if (h > 0.35) { float s = 3.0 + 5.0 * fract(h * 17.0), y = p.y / s + h * 9.0, v = fract(y), w = 0.012 + 0.03 * fract(h * 41.0), l = max(w, px * 0.7), d = abs(x - i - 0.5 - 0.3 * (fract(h * 91.0) - 0.5)) * ${round ? 'length(p.xz) / 9.07183' : '0.34 / max(0.35, max(abs(n.x), abs(n.z)))'}; float fall = pow(v, 1.6) * (1.0 - smoothstep(0.97, 1.0, v)); g = fall * ((1.0 - smoothstep(l * 0.4, l, d)) * w / l + 0.16 * exp(-d * d / 0.008)); }

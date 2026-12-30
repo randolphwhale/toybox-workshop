@@ -26,13 +26,7 @@ float tbStars(vec3 p, vec3 r, float s, float share, float px){ p /= s; px /= s; 
     vec3 m = step(t.xyz, t.yzx) * step(t.xyz, t.zxy); t += m * k; i += m * g; }
   return sum; }
 `;
-// An edge of the cover, 0..1: where the surface turns from one flat side to the next
+// How sharply the surface bends here (1 / radius, per metre). An edge bends; a slope, however steep, does not
 export const EDGE = /* glsl */`
-float tbRim(vec3 n, float a, float b){ n = abs(n);
-#ifdef TB_TRI
-  float m = max(n.x, max(n.y, n.z));
-#else
-  float m = n.y < 0.3 ? 1.0 : max(n.y, 0.7); // land with cover on top only: the rounded corners of its outline are no edge
-#endif
-  return 1.0 - smoothstep(1.0 - b, 1.0 - a, m); }
+float tbBend(vec3 p, vec3 n){ return length(fwidth(n)) / max(1e-6, length(fwidth(p))); }
 `;
