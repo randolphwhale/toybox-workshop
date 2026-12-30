@@ -56,7 +56,8 @@ function shoots(blocks, flowers) {
 }
 const PETAL = lin('#efe6e2'), INNER = lin('#d9b6b4'), HEART = lin('#a8716f');
 function roses(list) { const S = new Shapes(); for (const [p, n, u, R] of list) { const r = 0.17 + 0.06 * R(), turn = R() * TAU, at = (a, q, o) => p.map((c, i) => c + u[i] * Math.cos(a) * q + (i === 1 ? Math.sin(a) * q : 0) + n[i] * o), N = 15;
-  const prof = [[0.35, -0.3, INNER], [0.95, -0.02, PETAL], [1.05, 0.2, PETAL], [0.78, 0.36, mixed(PETAL, INNER, 0.4)], [0.55, 0.3, INNER], [0.46, 0.55, PETAL], [0.2, 0.52, HEART]]; S.add([...prof.map(([q, o], j) => Array.from({ length: N }, (_, i) => { const a = turn + i / N * TAU + j * 0.2; return at(a, q * r * (1 + 0.13 * Math.cos((i / N * TAU) * 5) * (q > 0.7 ? 1 : 0.35)), o * r); })), [at(0, 0, 0.42 * r)]], [...prof.map((q) => q[2]), HEART]); } return S; }
+  const prof = [[0.35, -0.3, INNER, 0], [0.9, -0.05, PETAL, 0.2], [1.1, 0.16, PETAL, 0.24], [0.74, 0.3, mixed(PETAL, INNER, 0.55), 0.12], [0.7, 0.42, PETAL, 0.18], [0.42, 0.46, mixed(PETAL, INNER, 0.75), 0.1], [0.36, 0.6, PETAL, 0.14], [0.14, 0.5, HEART, 0]]; // three cups of petals, each turned a little against the last
+  S.add([...prof.map(([q, o, , lobe], j) => Array.from({ length: N }, (_, i) => { const a = turn + i / N * TAU; return at(a, q * r * (1 + lobe * Math.cos(i / N * TAU * 5 + (j > 5 ? 0 : j > 3 ? Math.PI : 0))), o * r); })), [at(0, 0, 0.5 * r)]], [...prof.map((q) => q[2]), HEART]); } return S; }
 
 const BULGE = relief({ depth: (t, h, side) => { const k = 0.75 * drift(t * 0.62, h * 0.72, 5 + side) + 0.25 * drift(t * 1.4, h * 1.5, 9 + side), q = Math.min(1, Math.max(0, (k - 0.2) / 0.6)); return [0.62 * q, 0.62 + 0.52 * (1 - q)]; }, mean: 0.3, reach: 0.9, along: 0.36, up: 0.36 });
 export default {
