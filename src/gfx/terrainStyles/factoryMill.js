@@ -1,6 +1,7 @@
 // Factory: mill. An old factory hall seen from outside; Lad runs over its roof.
 //   brick  a hall of red brick with piers, a cream cornice and tall arched windows, some still lit. The roof is green copper sheet with a few skylights.
 //   tin    a shed of mustard-yellow corrugated iron on a green frame, with big sliding doors and fans. The roof is painted rust red.
+import { land } from './factoryLand.js';
 import * as F from './factoryKit.js';
 const { tone, shade } = F;
 const BRICK = '#cf5f43', CREAM = '#ffeecb', ROOF = '#52c0a2', TIN = '#f7bd4a', RED = '#d9694a';
@@ -72,6 +73,6 @@ export default {
   sides: { tint: { warm: [1.03, 1, 0.97], cool: [0.95, 0.93, 0.93], freq: [1 / 7, 1 / 3, 1 / 7] }, glow: '#3a1f14', material: { finish: F.warm(0.7) } },
   blades: F.loose(0.035),
   vary: { label: 'Building',
-    v2: { label: 'Brick hall', cover: { material: { paint: roofPaint('mill-roof', ROOF) } }, sides: F.both('v2', BRICK, wall('mill-brick', BRICK, brickwork, 6, 3), wall('mill-windows', BRICK, windowed, 8, 4)), dress: hall },
-    v1: { label: 'Tin shed', design: { cover: RED, earth: { v1: TIN, v2: TIN } }, cover: { paint: F.flatPaint(RED), material: { paint: roofPaint('shed-roof', RED) } }, sides: F.both('v1', TIN, wall('shed-tin', TIN, tin, 6, 4), wall('shed-frame', TIN, tinRound, 6, 4)), dress: shed } },
+    v2: { label: 'Brick hall', cover: { material: { paint: roofPaint('mill-roof', ROOF) } }, sides: F.both('v2', BRICK, wall('mill-brick', BRICK, brickwork, 6, 3), wall('mill-windows', BRICK, windowed, 8, 4)), dress: hall, landDress: land('hall') },
+    v1: { label: 'Tin shed', design: { cover: RED, earth: { v1: TIN, v2: TIN } }, cover: { paint: F.flatPaint(RED), material: { paint: roofPaint('shed-roof', RED) } }, sides: F.both('v1', TIN, wall('shed-tin', TIN, tin, 6, 4), wall('shed-frame', TIN, tinRound, 6, 4)), dress: shed, landDress: land('shed') } },
 };

@@ -1,6 +1,7 @@
 // Factory: assembly line. The ground is a wide belt that turns over at its edge and runs back underneath, on a row of rollers.
 //   machine  the belt runs on a coral machine with portholes, levers, louvres and hatches.
 //   trestle  mustard slats on an open green trestle; parcels wait on the shelf below.
+import { land } from './factoryLand.js';
 import * as F from './factoryKit.js';
 const { tone, shade } = F;
 const BELT = '#8d97c4', SLAT = '#f6b53f', CORAL = '#ee7d62', GREEN = '#3f7d6c', IN = 0.42;
@@ -52,6 +53,6 @@ export default {
   id: 'factory_belt', label: 'Factory: assembly line', words: { cover: 'Belt', earth: 'Machine' }, design: { cover: BELT, earth: { v1: GREEN, v2: CORAL } }, row: true,
   shape: { overhang: 0.16, capT: 0.32, capR: 0.16, capBevel: 0.15, bodyR: 0.12, bodyBevel: 0.06 }, lipShade: 0.78, sideTop: 1.0, sideBottom: 0.88, curved: {}, cover: F.COVER(BELT), sides: F.SIDES, blades: F.loose(0.03),
   vary: { label: 'Under the belt',
-    v2: { label: 'Machine', cover: F.COVER(BELT, F.floorPaint('belt-links', BELT, links(BELT, 0.8, 0.8))), sides: F.both('v2', CORAL, F.wallPaint('belt-skin', CORAL, skin(CORAL), 6, 3), F.wallPaint('belt-machine', CORAL, machineFlat, 6, 3), IN), dress: machine },
-    v1: { label: 'Trestle', design: { cover: SLAT, earth: { v1: GREEN, v2: GREEN } }, cover: F.COVER(SLAT, F.floorPaint('belt-slats', SLAT, links(SLAT, 1, 1))), sides: F.both('v1', GREEN, F.wallPaint('belt-dark', GREEN, skin(GREEN, 0.95), 6, 3), F.wallPaint('belt-trestle', GREEN, trestleFlat, 6, 3), IN), dress: trestle } },
+    v2: { label: 'Machine', cover: F.COVER(BELT, F.floorPaint('belt-links', BELT, links(BELT, 0.8, 0.8))), sides: F.both('v2', CORAL, F.wallPaint('belt-skin', CORAL, skin(CORAL), 6, 3), F.wallPaint('belt-machine', CORAL, machineFlat, 6, 3), IN), dress: machine, landDress: land('machine') },
+    v1: { label: 'Trestle', design: { cover: SLAT, earth: { v1: GREEN, v2: GREEN } }, cover: F.COVER(SLAT, F.floorPaint('belt-slats', SLAT, links(SLAT, 1, 1))), sides: F.both('v1', GREEN, F.wallPaint('belt-dark', GREEN, skin(GREEN, 0.95), 6, 3), F.wallPaint('belt-trestle', GREEN, trestleFlat, 6, 3), IN), dress: trestle, landDress: land('trestle') } },
 };

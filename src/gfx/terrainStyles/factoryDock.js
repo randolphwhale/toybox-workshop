@@ -1,6 +1,7 @@
 // Factory: loading bay. Where the goods wait for the lorries. The edge of the floor is striped yellow and black all the way round.
 //   crates      stacks of big wooden crates, some painted, with marks on them. The floor is pale concrete with painted bays.
 //   containers  steel shipping containers in bright colours, ribbed, with doors at their ends. The floor is planks.
+import { land } from './factoryLand.js';
 import * as F from './factoryKit.js';
 const { tone, shade } = F;
 const FLOOR = '#eadcbd', PLANK = '#dfa765', GAP = '#8a5a3c', STEEL = '#5d5a78', IN = 0.3;
@@ -64,6 +65,6 @@ export default {
   id: 'factory_dock', label: 'Factory: loading bay', words: { cover: 'Floor', earth: 'Gaps' }, design: { cover: FLOOR, earth: { v1: STEEL, v2: GAP } }, row: true,
   shape: { overhang: 0.16, capT: 0.34, capR: 0.1, capBevel: 0.08, bodyR: 0.1, bodyBevel: 0.05 }, lipShade: 0.86, sideTop: 1.0, sideBottom: 0.88, curved: {}, cover: F.COVER(FLOOR), sides: F.SIDES, blades: F.loose(0.03),
   vary: { label: 'Goods',
-    v2: { label: 'Crates', cover: F.COVER(FLOOR, striped(F.floorPaint('dock-floor', FLOOR, concrete))), sides: F.both('v2', GAP, F.wallPaint('dock-gap', GAP, gapFlat(GAP), 2, 2), F.wallPaint('dock-crates', GAP, cratesFlat, 6, 3), IN), dress: crates },
-    v1: { label: 'Containers', design: { cover: PLANK, earth: { v1: STEEL, v2: STEEL } }, cover: F.COVER(PLANK, striped(F.floorPaint('dock-planks', PLANK, planks(PLANK)))), sides: F.both('v1', STEEL, F.wallPaint('dock-steel', STEEL, gapFlat(STEEL), 2, 2), F.wallPaint('dock-boxes', STEEL, steelFlat, 8, 4), IN), dress: containers } },
+    v2: { label: 'Crates', cover: F.COVER(FLOOR, striped(F.floorPaint('dock-floor', FLOOR, concrete))), sides: F.both('v2', GAP, F.wallPaint('dock-gap', GAP, gapFlat(GAP), 2, 2), F.wallPaint('dock-crates', GAP, cratesFlat, 6, 3), IN), dress: crates, landDress: land('crates') },
+    v1: { label: 'Containers', design: { cover: PLANK, earth: { v1: STEEL, v2: STEEL } }, cover: F.COVER(PLANK, striped(F.floorPaint('dock-planks', PLANK, planks(PLANK)))), sides: F.both('v1', STEEL, F.wallPaint('dock-steel', STEEL, gapFlat(STEEL), 2, 2), F.wallPaint('dock-boxes', STEEL, steelFlat, 8, 4), IN), dress: containers, landDress: land('containers') } },
 };

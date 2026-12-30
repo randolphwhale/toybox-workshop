@@ -1,6 +1,7 @@
 // Factory: clockwork. The inside of a giant machine, all brass and enamel.
 //   cogs     plum casing with deep openings, full of brass, copper and cream cog wheels whose teeth mesh. The floor is cream and rose enamel with cogs let into it.
 //   pistons  teal casing with rows of pistons at different heights and red flywheels. The floor is cream and sea green.
+import { land } from './factoryLand.js';
 import * as F from './factoryKit.js';
 const { tone, shade } = F;
 const CREAM = '#f7e3ba', PLUM = '#b3658f', TEAL = '#3f9a98', IN = 0.4;
@@ -45,6 +46,6 @@ export default {
   id: 'factory_clock', label: 'Factory: clockwork', words: { cover: 'Floor', earth: 'Casing' }, design: { cover: CREAM, earth: { v1: TEAL, v2: PLUM } }, row: true,
   shape: { overhang: 0.16, capT: 0.32, capR: 0.16, capBevel: 0.12, bodyR: 0.12, bodyBevel: 0.06 }, lipShade: 0.8, sideTop: 1.0, sideBottom: 0.88, curved: {}, cover: F.COVER(CREAM), sides: F.SIDES, blades: F.loose(0.03),
   vary: { label: 'Works',
-    v2: { label: 'Cogs', cover: F.COVER(CREAM, F.floorPaint('enamel-rose', CREAM, enamel('#efb39a', '#dda03e'))), sides: F.both('v2', PLUM, F.wallPaint('clock-plum', PLUM, casing(PLUM), 6, 3), F.wallPaint('clock-cogs', PLUM, cogsFlat, 6, 3), IN), dress: cogs },
-    v1: { label: 'Pistons', cover: F.COVER(CREAM, F.floorPaint('enamel-sea', CREAM, enamel('#a5d3c0', '#dda03e'))), sides: F.both('v1', TEAL, F.wallPaint('clock-teal', TEAL, casing(TEAL), 6, 3), F.wallPaint('clock-pistons', TEAL, pistonsFlat, 6, 3), IN), dress: pistons } },
+    v2: { label: 'Cogs', cover: F.COVER(CREAM, F.floorPaint('enamel-rose', CREAM, enamel('#efb39a', '#dda03e'))), sides: F.both('v2', PLUM, F.wallPaint('clock-plum', PLUM, casing(PLUM), 6, 3), F.wallPaint('clock-cogs', PLUM, cogsFlat, 6, 3), IN), dress: cogs, landDress: land('cogs') },
+    v1: { label: 'Pistons', cover: F.COVER(CREAM, F.floorPaint('enamel-sea', CREAM, enamel('#a5d3c0', '#dda03e'))), sides: F.both('v1', TEAL, F.wallPaint('clock-teal', TEAL, casing(TEAL), 6, 3), F.wallPaint('clock-pistons', TEAL, pistonsFlat, 6, 3), IN), dress: pistons, landDress: land('pistons') } },
 };
