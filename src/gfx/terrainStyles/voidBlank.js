@@ -3,8 +3,18 @@
 import { quiet, grain, inside } from './voidKit.js';
 
 const PAPER = '#f3f1ec', SLATE = '#38466e';
+// How much sun falls here, 0.42 in the dark to about 1 on open ground: the strokes go by this and not by how bright the sky happens to be, or night would scribble over everything
+const SUNNY = /* glsl */`
+float tbSunny = 1.0;
+#undef tbFinish
+#if NUM_DIR_LIGHTS > 0
+#define tbFinish(p, n, lit, c, f) (tbSunny = 0.42 + 0.75 * tbSunVis * saturate(dot(normalize(normal), directionalLights[0].direction)), voidFinish(p, n, lit, c, f, tbRay(p, -vViewPosition), tbPx(vViewPosition)))
+#else
+#define tbFinish(p, n, lit, c, f) voidFinish(p, n, lit, c, f, tbRay(p, -vViewPosition), tbPx(vViewPosition))
+#endif
+`;
 // pen(p, n, dark): how much line lies here. Strokes lie across the light on every side, in three thicknesses of shade, and break off here and there
-const PEN = (rim, top = 0) => inside('Pen' + rim + top, (top ? '\n#ifndef TB_TRI\n#define TB_TOP\n#endif\n' : '') + /* glsl */`
+const PEN = (rim, top = 0) => inside('Pen' + rim + top, SUNNY + (top ? '\n#ifndef TB_TRI\n#define TB_TOP\n#endif\n' : '') + /* glsl */`
 float tbStroke(vec2 q, float s, float wide, float some, float px){ q /= s; q.y += 0.2 * (tbN(vec3(q * vec2(0.12, 0.3), 2.0)) - 0.5); float i = floor(q.y), l = tbN(vec3(q.x * 0.24 + i * 7.3, i * 3.1, 5.0)), w = wide * smoothstep(some, some + 0.22, l) * smoothstep(some - 0.05, some + 0.1, tbN(vec3(q * s * vec2(0.55, 0.42), 11.0))), k = abs(q.y - i - 0.5) * s; px = max(px, 0.004); return (1.0 - smoothstep(w - px * 0.6, w + px * 0.6, k)) * smoothstep(0.0, 0.004, w); }
 float tbTurn3(vec3 a){
 #ifdef TB_TOP
@@ -17,7 +27,7 @@ float tbTurn3(vec3 a){
 float tbTick(vec2 q, vec2 a, vec2 b, float w, float px){ vec2 d = b - a; float t = clamp(dot(q - a, d) / dot(d, d), 0.0, 1.0); w *= 1.0 - 0.65 * t; return 1.0 - smoothstep(w - px * 0.5, w + px * 0.6, length(q - a - d * t)); }
 float tbDoodle(vec2 p, float px){ vec2 q = p / 2.3, i = floor(q); float h = tbH(vec3(i, 6.0)); if (h < 0.55) return 0.0; h = (h - 0.55) / 0.45; vec2 o = (q - i - 0.25 - 0.5 * fract(h * vec2(17.3, 71.9))) * 2.3; float k = 0.75 + 0.5 * fract(h * 7.1), t = 0.0; o /= k; px /= k;
   t = max(tbTick(o, vec2(0.0), vec2(0.03, -0.30), 0.022, px), max(tbTick(o, vec2(-0.07, 0.0), vec2(-0.20, -0.20), 0.02, px), tbTick(o, vec2(0.07, 0.0), vec2(0.22, -0.17), 0.02, px))); return t * min(1.0, 0.03 / px); }
-vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ vec3 a = abs(n); float L = dot(lit, vec3(0.3, 0.59, 0.11)) / max(0.004, dot(c, vec3(0.3, 0.59, 0.11)));
+vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ vec3 a = abs(n); float L = tbSunny;
   vec2 q = a.y > max(a.x, a.z) ? p.xz : a.x > a.z ? vec2(p.z * sign(n.x), p.y) : vec2(-p.x * sign(n.z), p.y); vec2 d = mat2(0.819, 0.574, -0.574, 0.819) * q, e = mat2(0.5, -0.866, 0.866, 0.5) * q; float far = 1.0 - smoothstep(0.025, 0.055, px), side = 1.0 - smoothstep(0.5, 0.8, a.y);
   float one = 1.0 - smoothstep(0.78, 0.92, L), two = 1.0 - smoothstep(0.42, 0.56, L), t = one * tbStroke(d, 0.15, 0.013, mix(0.42, 0.10, two), px) + two * tbStroke(e, 0.15, 0.011, 0.24, px); t = mix(one * 0.05 + two * 0.12, t, far);
   float m = tbTurn3(a), w = 0.8 + 0.5 * tbN(p * 1.7); ${rim ? 't = max(t, (1.0 - smoothstep(0.80, 0.93, m + 0.05 * (w - 1.0))) * smoothstep(0.0, 1.0, w));' : ''}

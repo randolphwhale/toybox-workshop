@@ -11,6 +11,8 @@ export const grain = quiet('#828288', ['#90909a', '#74747c'], '40', 9);
 const RAY = /* glsl */`
 vec3 tbRay(vec3 p, vec3 q){ vec3 a = dFdx(q) * 64.0, b = dFdy(q) * 64.0, c = cross(a, b), u = dFdx(p) * 64.0, v = dFdy(p) * 64.0; float aa = dot(a, a), ab = dot(a, b), bb = dot(b, b), D = max(aa * bb - ab * ab, 1e-18), x = dot(q, a), y = dot(q, b);
   return normalize((x * bb - y * ab) / D * u + (y * aa - x * ab) / D * v + dot(q, c) / D * cross(u, v)); }
+vec3 tbDusk(vec3 c){ return mix(c, mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), tbGrade.w) * tbGrade.rgb, 0.5); } // the sky's colour over what lies inside, as over the rest of the land
+vec3 tbLight(vec3 lit, vec3 c){ return clamp(lit / max(c, vec3(0.02)), 0.0, 1.4); } // the light that falls on this spot, without the paint
 float tbPx(vec3 q){ return length(q) * length(fwidth(normalize(q))) * 0.6; }
 #define tbFinish(p, n, lit, c, f) voidFinish(p, n, lit, c, f, tbRay(p, -vViewPosition), tbPx(vViewPosition))
 `;

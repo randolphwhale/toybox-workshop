@@ -15,7 +15,7 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ if (abs(n.y) < 0.9) return c; vec2 q = p.x
 const SKY = (cloud, share) => inside('Sky' + cloud, STARS + /* glsl */`
 vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ vec3 a = p + r * 1.2, b = p + r * 3.6; float m = tbN(a * vec3(0.42, 0.6, 0.42) + 5.0), o = tbN(b * vec3(0.3, 0.45, 0.3) + 17.0), k = smoothstep(0.3, 0.8, 0.55 * m + 0.45 * o);
   vec3 q = c * (0.34 + ${cloud} * k + ${cloud} * 0.9 * smoothstep(0.55, 0.9, m * 0.5 + tbN(a * 1.1) * 0.5)); q = mix(q, lit, 0.16) + c * 0.55 * pow(1.0 - f, 4.0);
-  return q + vec3(0.92, 0.94, 1.0) * min(1.3, tbStars(p, r, 0.85, ${share}, px)); }`);
+  return tbDusk(q) + vec3(0.92, 0.94, 1.0) * min(1.3, tbStars(p, r, 0.85, ${share}, px)); }`);
 
 export default {
   id: 'voidStars', label: 'Void: Starlit', words: { cover: 'Star Map', earth: 'Night' },

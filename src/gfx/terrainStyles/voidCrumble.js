@@ -9,11 +9,11 @@ const TOP = '#fbedc8', SIDE = '#c78fd6';
 const GONE = (key, size) => inside('Gone' + key, /* glsl */`
 vec3 tbMain(vec3 n){ vec3 a = abs(n); return sign(n) * (a.x > a.z && a.x > a.y ? vec3(1.0, 0.0, 0.0) : a.z > a.y ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0)); }
 bool tbGone(vec3 i){ float m = tbN(i * ${key === 'Cubes' ? '0.47' : 'vec3(0.55, 0.31, 0.55)'} + 3.0); return tbH(i + 0.5) < 0.98 * smoothstep(0.34, 0.60, m); }
-vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ if (abs(n.y) > 0.9) return lit; const vec3 S = ${size}; vec3 q = p / S, d = r / S, i = floor(q + d * 0.004), i0 = i, g = sign(d), k = 1.0 / max(abs(d), vec3(1e-4)), u = (g * (i - q) + 0.5 + 0.5 * g) * k, m = vec3(0.0); float t = 0.0, L = clamp(dot(lit, vec3(0.3, 0.59, 0.11)) / max(0.03, dot(c, vec3(0.3, 0.59, 0.11))), 0.35, 1.2); bool hit = false;
+vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ if (abs(n.y) > 0.9) return lit; const vec3 S = ${size}; vec3 q = p / S, d = r / S, i = floor(q + d * 0.004), i0 = i, g = sign(d), k = 1.0 / max(abs(d), vec3(1e-4)), u = (g * (i - q) + 0.5 + 0.5 * g) * k, m = vec3(0.0); float t = 0.0; bool hit = false;
   for (int s = 0; s < 8; s++) { if (!tbGone(i) || dot(i0 - i, tbMain(n)) > ${key === 'Cubes' ? '1.5' : '0.5'}) { hit = true; break; } m = step(u.xyz, u.yzx) * step(u.xyz, u.zxy); if (dot(m, m) > 1.5) m = m.x > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0); t = dot(u, m); u += m * k; i += m * g; }
-  vec3 x = (q + d * t - i) * S, o = S - x, w = min(x, o); float tone = 0.88 + 0.22 * tbH(i + 9.0); vec3 deep = vec3(0.075, 0.02, 0.17);
+  vec3 x = (q + d * t - i) * S, o = S - x, w = min(x, o); float tone = 0.88 + 0.22 * tbH(i + 9.0); vec3 deep = tbDusk(vec3(0.075, 0.02, 0.17));
   if (t == 0.0) { vec3 a = step(0.8, abs(n)) * 9.0; vec3 y = o + a, z = x + a; float hi = min(y.x, min(y.y, y.z)), lo = min(z.x, min(z.y, z.z)), fine = min(1.0, 0.045 / px); return lit * tone * (1.0 + 0.12 * fine * (1.0 - smoothstep(0.025, 0.035 + px, hi))) * (1.0 - 0.13 * fine * (1.0 - smoothstep(0.02, 0.03 + px, lo))); }
-  if (!hit) return deep; float up = m.y > 0.5 ? (g.y < 0.0 ? 1.45 : 0.5) : m.x > 0.5 ? 0.95 : 0.78; w += m * 9.0; float e = min(w.x, min(w.y, w.z)); vec3 b = c * tone * up * L * (1.0 + 0.30 * (1.0 - smoothstep(0.02, 0.035 + px, e)) * min(1.0, 0.05 / px)); return mix(deep, b, exp(-t * 1.15)); }`);
+  if (!hit) return deep; float up = m.y > 0.5 ? (g.y < 0.0 ? 1.45 : 0.5) : m.x > 0.5 ? 0.95 : 0.78; w += m * 9.0; float e = min(w.x, min(w.y, w.z)); vec3 b = c * tone * up * max(tbLight(lit, c), vec3(0.2)) * (1.0 + 0.30 * (1.0 - smoothstep(0.02, 0.035 + px, e)) * min(1.0, 0.05 / px)); return mix(deep, b, exp(-t * 1.15)); }`);
 const CUBES = GONE('Cubes', 'vec3(0.8)'), SLICES = GONE('Slices', 'vec3(1.4, 0.36, 1.4)');
 // Square plates of three sizes, laid without a gap: each its own shade, one edge lit and one in shade
 const PLATES = { key: 'voidPlates', glsl: /* glsl */`
