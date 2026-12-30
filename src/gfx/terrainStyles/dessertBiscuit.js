@@ -41,7 +41,7 @@ export default {
     v2: { paint: baked, layers: [[999, 0, GINGER]], material: { ink: PRESSED, paint: PIPED(RUN, '1.30'), finish: SPICE, shade: [0.7, 0.9, 1.05] }, ...slabs },
     v1: { paint: () => cloudy(ALMOND, ['#fff8ec', '#fbe8d2'], { a: '30' }), plain: null, material: { ink: PRESSED, paint: STACK(RUN), finish: SOFT, shade: [0.8, 1, 0.8] }, ...macarons },
   },
-  vary: { label: 'Biscuit', v2: { label: 'Gingerbread', sides: { curved: { paint: PIPED(ANY, '1.0') } }, dress: (q) => poured(q, { base: 0.07, cell: 0.42, long: [0.16, 0.16], wide: [0.14, 0.14], even: true, chance: 1, name: 'scalloped-icing' }) },
+  vary: { label: 'Biscuit', v2: { label: 'Gingerbread', sides: { curved: { paint: PIPED(ANY, '1.30') } }, dress: (q) => poured(q, { base: 0.07, cell: 0.42, long: [0.16, 0.16], wide: [0.14, 0.14], even: true, chance: 1, name: 'scalloped-icing' }), landDress: (q) => poured(q, { base: 0.07, cell: 0.42, long: [0.16, 0.16], wide: [0.14, 0.14], even: true, chance: 1, name: 'scalloped-icing' }) },
     v1: { label: 'Macaron', words: { cover: 'Shell', earth: 'Macarons' }, design: { cover: SHELL }, shape: { overhang: 0.17, capT: 0.5, capR: 0.6, capBevel: 0.2 }, sides: { curved: { paint: STACK(ANY) } },
       cover: { paint: () => cloudy(SHELL, ['#d5bdf5', '#c7acee'], { a: '40', n: 50, blur: 5 }), glow: 0x1c1430, tint: { warm: [1.04, 1.0, 0.98], cool: [0.94, 0.96, 1.0] }, material: { finish: SOFT } } } },
 };

@@ -39,6 +39,6 @@ export default {
     v2: { paint: () => cloudy('#ffffff', ['#ffffff', '#f0dcc0'], { a: '40' }), layers: [[999, 0, WAFFLE]], material: { ink: PRESSED, paint: DIAMONDS(RUN, ''), finish: WARM, shade: [0.7, 0.9, 1.1] } },
     v1: { paint: () => cloudy(CREAM, ['#fff8e4', '#fbe6be'], { a: '40' }), plain: null, material: { ink: PRESSED, paint: FLAVOUR, finish: warmShade('Scoop', 'vec3(1.08, 0.95, 0.95)'), shade: [0.7, 1, 0.9] }, ...scoops },
   },
-  dress: (q) => poured(q, { base: 0.17, cell: 0.62, long: [0.13, 0.32], wide: [0.17, 0.2], thick: 0.27, even: true, chance: 1, name: 'scooped-edge' }),
+  dress: (q) => poured(q, { base: 0.17, cell: 0.62, long: [0.13, 0.32], wide: [0.17, 0.2], thick: 0.27, even: true, chance: 1, name: 'scooped-edge' }), landDress: (q) => poured(q, { base: 0.17, cell: 0.62, long: [0.13, 0.32], wide: [0.17, 0.2], thick: 0.27, even: true, chance: 1, name: 'scooped-edge' }),
   vary: { label: 'Sides', v2: { label: 'Waffle', sides: { curved: { paint: DIAMONDS(ANY, '') } } }, v1: { label: 'Flavours' } },
 };

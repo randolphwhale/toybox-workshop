@@ -56,6 +56,6 @@ export default {
     v1: { paint: () => cloudy(FRILL, ['#fff3e6', '#fbdcc8'], { a: '40' }), plain: null, material: { ink: PRESSED, paint: OMBRE(RUN), finish: BLUSH, shade: [0.6, 1, 0.9] }, ...frills },
   },
   blades: { density: 0.035, max: 110, margin: 0.6, draw: sprinkles, material: plantMaterial },
-  dress: (q) => poured(q),
+  dress: (q) => poured(q), landDress: (q) => poured(q),
   vary: { label: 'Cake', v2: { label: 'Sliced' }, v1: { label: 'Frilled', sides: { curved: { paint: OMBRE(ANY) } } } },
 };

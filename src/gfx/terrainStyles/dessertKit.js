@@ -41,9 +41,15 @@ vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float k = dot(lit
 
 // Icing (or cream, chocolate, syrup) poured over the edge: one unbroken skirt that carries on from the cover's own rim, hangs `base` metres below the
 // lip and runs down in fat round drops. cell: metres from drop to drop; long, wide: [least, most]; thick: how far it stands off the wall.
-export function poured({ runs, K, seed, materials }, { base = 0.1, cell = 0.95, long = [0.12, 0.6], wide = [0.13, 0.2], thick = K.overhang + 0.012, chance = 0.9, even = false, salt = 3, name = 'icing', material = materials.cover, room = 0.08 } = {}) {
+// Other land gives its edges as lines (edges.js): the same skirt runs along those, up and down slopes and round every bend
+const lineEdges = (list, seed, room) => list.filter((e) => e.long > 0.4 && !e.points.some((q) => q.over) && e.points.some((q) => q.drop >= room)).map((e, i) => {
+  const P = e.points, at = (s) => { let j = 1; while (j < P.length - 1 && P[j].s < s) j++; const a = P[j - 1], b = P[j], t = (s - a.s) / Math.max(1e-6, b.s - a.s), u = Math.min(1, Math.max(0, t)), m = (x, y) => x + (y - x) * u, o = [m(a.out[0], b.out[0]), m(a.out[2], b.out[2])], l = Math.hypot(...o) || 1; return { x: a.p[0] + (b.p[0] - a.p[0]) * t, y: m(a.p[1], b.p[1]), z: a.p[2] + (b.p[2] - a.p[2]) * t, o: [o[0] / l, o[1] / l], lip: m(a.lip, b.lip), drop: m(a.drop, b.drop) }; }, y0 = P[0].p[1];
+  // where the cover gets thin, at the foot of a slope, so does the skirt
+  return { a: 0, b: e.long, start: 0, end: e.long, turns: [true, true], whole: e.closed, top: y0, lip: P[0].lip, drop: 9, line: seed * 31 + i * 7 + 1, knots: P.map((q) => q.s), room: (s) => at(s).drop,
+    rim: (s, out, y) => { const q = at(s), t = P[0].p[1] - P[0].lip, h = q.y - q.lip, d = y0 - y; return [q.x + q.o[0] * out, q.y - (d < t && t > 0 ? d * h / t : d - t + h), q.z + q.o[1] * out]; } }; });
+export function poured({ runs, edges: lines, K, seed, materials }, { base = 0.1, cell = 0.95, long = [0.12, 0.6], wide = [0.13, 0.2], thick = K.overhang + 0.012, chance = 0.9, even = false, salt = 3, name = 'icing', material = materials.cover, room = 0.08 } = {}) {
   const S = new Shapes(), uv = [];
-  for (const e of edges(runs, K, seed, room)) {
+  for (const e of lines ? lineEdges(lines, seed, room) : edges(runs, K, seed, room)) {
     const t = e.top - e.lip, from = e.top - t * 0.5, B = Math.min(base, e.drop * 0.45), cols = [], tidy = Math.min(0.08, B * 0.5); let last = e.start - (e.turns[0] ? 0 : 0.08);
     cols.push([last, B]); if (e.turns[0]) cols.push([(e.start + e.a) / 2, B], [Math.max(e.a, e.start + 0.02), B]);
     const drops = [], drop = (s, R) => { const w = wide[0] + (wide[1] - wide[0]) * R(), q = R(), l = Math.min(e.drop * 0.86, B + long[0] + (long[1] - long[0]) * q * q); if (R() > chance || s - w * 1.46 < e.a - 0.01 || s + w * 1.46 > e.b + 0.01 || l - B < w * 0.6 || (drops.length && s - w * 1.45 < drops[drops.length - 1][0] + drops[drops.length - 1][1] * 1.45)) return; drops.push([s, w, l]); };
@@ -52,6 +58,7 @@ export function poured({ runs, K, seed, materials }, { base = 0.1, cell = 0.95, 
       if (i) { const [a, b] = drops[i - 1], m = (a + b * 1.45 + s - w * 1.45) / 2; if (s - w * 1.45 - a - b * 1.45 > 0.05) cols.push([m, B - tidy]); }
       cols.push([s - w * 1.45, B], [s - w, straight + w * 0.05], [s - w * 0.84, straight + w * 0.55], [s - w * 0.45, straight + w * 0.89], [s, l], [s + w * 0.45, straight + w * 0.89], [s + w * 0.84, straight + w * 0.55], [s + w, straight + w * 0.05], [s + w * 1.45, B]); });
     const stop = e.end + (e.turns[1] ? 0 : 0.08); if (e.turns[1]) cols.push([Math.min(e.b, e.end - 0.02), B], [(e.b + e.end) / 2, B]); cols.push([stop, B]);
+    if (e.knots) { cols.sort((a, b) => a[0] - b[0]); const hem = cols.slice(); for (const s of e.knots) { let j = 1; while (j < hem.length - 1 && hem[j][0] < s) j++; const [a, A] = hem[j - 1], [b, B1] = hem[j]; cols.push([s, A + (B1 - A) * Math.min(1, Math.max(0, (s - a) / Math.max(1e-6, b - a)))]); } for (const c of cols) c[1] = Math.min(c[1], Math.max(0.01, e.room(c[0]) * 0.82)); }
     const line = cols.sort((a, b) => a[0] - b[0]).filter((c, i, a) => !i || c[0] - a[i - 1][0] > 0.008 || i === a.length - 1), edge = line.map(([s, L]) => [s, e.lip - L]);
     const off = (s, y, j) => { let m = 1; for (let i = Math.max(0, j - 5); i < Math.min(edge.length - 1, j + 5); i++) { const [a, b] = edge[i], u = edge[i + 1][0] - a, v = edge[i + 1][1] - b, k = Math.min(1, Math.max(0, ((s - a) * u + (y - b) * v) / (u * u + v * v || 1))); m = Math.min(m, Math.hypot(s - a - u * k, y - b - v * k)); } return m; }; // distance to the hem
     const wall = -K.overhang, first = S.pos.length / 3, rows = [0.2, 0.62, 0.86, 1];

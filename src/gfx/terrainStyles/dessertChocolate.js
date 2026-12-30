@@ -46,5 +46,5 @@ export default {
     v1: { paint: () => cloudy(WAFER, ['#f8cd8a', '#e2a85c'], { a: '40' }), plain: null, material: { ink: PRESSED, paint: SHEETS(RUN), finish: gloss('Wafer', { line: 0, sky: 0.05, warm: 'vec3(1.12, 0.96, 0.8)' }), shade: [0.7, 0.9, 1.1] }, ...stack },
   },
   vary: { label: 'Bar', v2: { label: 'Tablet', shape: { overhang: 0.12, capR: 0.3, capBevel: 0.15 }, cover: { paint: silk, material: { ink: PRESSED, paint: PIECES } }, curved: { paint: null }, sides: { curved: { ink: PRESSED, paint: ROUND } } },
-    v1: { label: 'Wafer', sides: { curved: { paint: SHEETS(ANY) } }, dress: (q) => poured(q, { base: 0.14, cell: 1.0, long: [0.2, 1.0], wide: [0.14, 0.24], salt: 7, name: 'poured-chocolate' }) } },
+    v1: { label: 'Wafer', sides: { curved: { paint: SHEETS(ANY) } }, dress: (q) => poured(q, { base: 0.14, cell: 1.0, long: [0.2, 1.0], wide: [0.14, 0.24], salt: 7, name: 'poured-chocolate' }), landDress: (q) => poured(q, { base: 0.14, cell: 1.0, long: [0.2, 1.0], wide: [0.14, 0.24], salt: 7, name: 'poured-chocolate' }) } },
 };
