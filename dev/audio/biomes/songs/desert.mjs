@@ -5,7 +5,7 @@ import { song, comp, arp } from '../kit.mjs';
 const s = song({ name: 'The Long Way to Water', bpm: 96, sig: 4, key: 'D with a flat 2 and major 3, B part in G major', about: 'A caravan far off on the dunes comes closer, melts in the heat, and passes by singing.' });
 s.lane('tune', 'ney', { volume: 1.22, pan: 0, room: 0.28 });
 s.lane('oud', 'oud', { volume: 0.74, pan: -0.25, room: 0.16 });
-s.lane('high', 'strings', { volume: 1, pan: 0.2, room: 0.26 });
+s.lane('high', 'strings', { volume: 1.2, pan: 0.2, room: 0.26 });
 s.lane('low', 'strings', { volume: 0.55, pan: 0.3, room: 0.26, filter: 5000 });
 s.lane('harp', 'harp', { volume: 0.5, pan: 0.4, room: 0.28 });
 s.lane('lute', 'lute', { volume: 0.58, pan: -0.42, room: 0.16 });
@@ -60,7 +60,7 @@ s.part('B', { chords: B,
   low: { n: `(G3 D4):16 | (F#3 D4):16 | (E3 C4):16 | (Eb3 C4):16 | (D3 B3):8 (E3 B3):8 | (E3 C4):8 (F#3 C4):8 | (Eb3 Bb3):8 (Eb3 C4):8 | (D3 A3):16`, v: 0.75 },
   harp: { ...arp(B, '0 2 1 2 3 2 1 2', { low: 'E3', high: 'E4', size: 3 }), v: 0.8 },
   lute: { ...comp(B, 'o--.o-o-.o-.o-o-', { low: 'G3', high: 'A4', size: 3, strum: 0.12 }), v: 0.85 },
-  bass: { n: `G2:8 D2:4 G2:4 | F#2:8 D2:4 F#2:4 | E2:8 G2:4 E2:4 | Eb2:8 C2:4 Eb2:4 | D2:6 D2:2 E2:4 G2:4 | A2:6 E2:2 D2:4 F#2:4 | Eb2:6 Eb2:2 C2:6 C2:2 | D2:8 A1:4 C2:4` },
+  bass: { n: `G2:8 D2:4 G2:4 | F#2:8 D2:4 F#2:4 | E2:8 G2:4 E2:4 | Eb2:8 C2:4 Eb2:4 | D2:6 D2:2 E2:4 G2:4 | A2:6 E2:2 D2:4 F#2:4 | Eb2:6 Eb2:2 C2:6 C2:2 | D2:8 A1:4 C2:4`, v: 0.85 },
   drums: { djembe: 'x.........o.....', low_conga: '......o.o.....o.', tambourine: '....x.......x...', shaker: 'o,o.o,o,o,o.o,o,' },
   timp: `.:16|.:16|.:16|.:16|.:16|.:16|.:16| D2:8 .:8` });
 

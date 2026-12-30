@@ -11,7 +11,7 @@ s.lane('tune', 'flute', { volume: 1, room: 0.2 })
   .lane('pizz', 'pizz', { volume: 0.75, pan: -0.42, room: 0.22 })
   .lane('harp', 'harp', { volume: 0.6, pan: 0.42, room: 0.3 })
   .lane('pad', 'strings', { volume: 0.5, pan: 0.2, room: 0.34 })
-  .lane('bass', 'upright', { volume: 0.85, room: 0.04 })
+  .lane('bass', 'upright', { volume: 0.72, room: 0.04 })
   .lane('kit', 'drum', { volume: 0.6, room: 0.08 })
   .lane('hands', 'hand_drums', { volume: 1, pan: 0.25, room: 0.14 });
 

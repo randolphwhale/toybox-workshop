@@ -40,7 +40,7 @@ function noteLine(text, sig, where) {
       let v = vel ? +vel : 1, gate = 1, d = late ? +late : 0; for (const c of marks) { if (c === '!') v *= 1.2; if (c === '?') v *= 0.65; if (c === "'") gate *= 0.45; }
       if (what === '_') { const last = Math.max(...notes.map((n) => n.at)); if (!notes.length) throw Error(`${where}: "_" with nothing to hold`); for (const n of notes) if (n.at === last) n.length += L; }
       else if (what[0] === '(') for (const p of what.slice(1, -1).trim().split(/\s+/)) notes.push({ at: at + d, pitch: pitch(p), length: L * gate, velocity: v });
-      else if (what[0] === '[') { const run = what.slice(1, -1).trim().split(/\s+/), one = L / run.length; run.forEach((p, k) => { if (p !== '.') notes.push({ at: at + d + k * one, pitch: pitch(p), length: one * gate, velocity: v }); }); }
+      else if (what[0] === '[') { const run = what.slice(1, -1).trim().split(/\s+/), one = L / run.length; run.forEach((p, k) => { if (p !== '.') notes.push({ at: at + d + k * one, pitch: pitch(p), length: one * gate, velocity: v, even: run.length === 3 }); }); }
       else if (what !== '.') notes.push({ at: at + d, pitch: pitch(what), length: L * gate, velocity: v });
       at += L;
     }
@@ -120,7 +120,7 @@ export function song({ name, bpm, sig = 4, swing = 0, key = 'C', about = '', cre
       for (const id of order || parts.keys()) {
         const p = parts.get(id); if (!p) throw Error(`order: no part "${id}"`); form.push({ id, bar, length: p.length, line: p.line }); bar += p.length;
         for (let c = 0; c < p.length / 2; c++) {
-          const own = ids.map((l) => (p.content[l] || []).filter((n) => Math.floor(n.at / (2 * N)) === c).map((n) => { const at = n.at - c * 2 * N, step = Math.floor(at + 1e-6), delay = Math.round(Math.max(0, at - step) * 1000) / 1000;
+          const own = ids.map((l) => (p.content[l] || []).filter((n) => Math.floor(n.at / (2 * N)) === c).map((n) => { const at = n.at - c * 2 * N, step = Math.floor(at + 1e-6), late = n.even && step % 4 === 2 ? 2 * swing : 0, delay = Math.round(Math.max(0, at - step - late) * 1000) / 1000; // the game swings this step itself, and a triplet should stay even
             if (delay > 0.95) throw Error(`part ${id}: a delay over 0.95 of a sixteenth`); if (n.pitch < -36 || n.pitch > 48) throw Error(`part ${id}: ${nameOf(n.pitch)} is outside C1-C8`); if (n.velocity > 1.5) throw Error(`part ${id}: velocity ${n.velocity.toFixed(2)} is over 1.5`);
             return { step, pitch: n.pitch, length: Math.round(Math.min(32, Math.max(0.25, n.length)) * 100) / 100, velocity: Math.round(n.velocity * 100) / 100, delay }; }));
           const key = JSON.stringify(own); if (!seen.has(key)) { const k = seen.size; seen.set(key, k); own.forEach((notes, i) => raw.tracks[i].notes.push(...notes.map((n) => ({ pattern: k, ...n })))); } clips.push(seen.get(key));

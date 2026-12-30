@@ -25,7 +25,9 @@ const HUE = ['#ffd23f', '#ff6b9a', '#3fd0ff', '#8bff6b', '#ff9f1c', '#b78bff', '
 // at most three play at once on this machine, so that many composers do not trip over each other
 const slot = async () => { fs.mkdirSync('/tmp/biome-slots', { recursive: true }); const mine = (f) => { try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); process.on('exit', () => fs.rmSync(f, { force: true })); return true; } catch { try { const pid = +fs.readFileSync(f, 'utf8'); if (pid) process.kill(pid, 0); } catch (e) { if (e.code === 'ESRCH') fs.rmSync(f, { force: true }); } return false; } }; for (;;) { for (let i = 0; i < 3; i++) if (mine(`/tmp/biome-slots/${i}`)) return; await new Promise((ok) => setTimeout(ok, 300)); } };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await slot(); const S = await studio(), theme = opt('builtin'), id = theme || args.find((a) => !a.startsWith('--')), dir = path.join(opt('out', '/tmp/biomes'), id); fs.mkdirSync(dir, { recursive: true });
+  const theme = opt('builtin'), id = theme || args.find((a) => !a.startsWith('--')), dir = path.join(opt('out', '/tmp/biomes'), id); fs.mkdirSync(dir, { recursive: true });
+  if (!theme) await import(path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'songs', id + '.mjs')); // a faulty song stops here, before anything is running
+  await slot(); const S = await studio();
   const write = (wav) => { const f = path.join(dir, 'mix.wav'); fs.writeFileSync(f, wav); execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', f, '-b:a', '160k', path.join(dir, 'mix.mp3')]); return f; };
   const peak = (d) => { let p = 0; for (const x of d) for (const v of x) p = Math.max(p, Math.abs(v)); return p; };
   if (theme) { const f = write(await S.theme(theme, 32)), d = parse(fs.readFileSync(f)), W = d.map(weigh); console.log(`${theme}: ${loud(W, 0, d[0].length / 44100).toFixed(1)} LUFS, peak ${peak(d).toFixed(2)}\n${bands(f)}`); await S.close(); process.exit(0); }
