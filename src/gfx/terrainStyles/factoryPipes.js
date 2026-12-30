@@ -44,7 +44,7 @@ function boilers(q) {
 }
 export default {
   id: 'factory_pipes', label: 'Factory: pipeworks', words: { cover: 'Deck', earth: 'Backing' }, design: { cover: DECK, earth: { v1: SOOT, v2: BACK } }, row: true,
-  shape: { overhang: 0.2, capT: 0.3, capR: 0.14, capBevel: 0.1, bodyR: 0.12, bodyBevel: 0.06 }, lipShade: 0.78, sideTop: 1.0, sideBottom: 0.86, curved: {}, cover: F.COVER(DECK), sides: F.SIDES, blades: F.loose(0.035),
+  shape: { overhang: 0.16, capT: 0.3, capR: 0.14, capBevel: 0.1, bodyR: 0.12, bodyBevel: 0.06 }, lipShade: 0.78, sideTop: 1.0, sideBottom: 0.86, curved: {}, cover: F.COVER(DECK), sides: F.SIDES, blades: F.loose(0.035),
   vary: { label: 'Works',
     v2: { label: 'Pipes', cover: F.COVER(DECK, F.floorPaint('tread-blue', DECK, F.TREAD(DECK))), sides: F.both('v2', BACK, F.wallPaint('pipe-back', BACK, backing(BACK), 6, 3), F.wallPaint('pipe-flat', BACK, pipesFlat, 6, 4.02), IN), dress: pipes },
     v1: { label: 'Boilers', design: { cover: BRASS, earth: { v1: SOOT, v2: SOOT } }, cover: F.COVER(BRASS, F.floorPaint('tread-brass', BRASS, F.TREAD(BRASS))), sides: F.both('v1', SOOT, F.wallPaint('boiler-back', SOOT, backing(SOOT), 6, 3), F.wallPaint('boiler-flat', SOOT, boilersFlat, 6, 3), IN), dress: boilers } },

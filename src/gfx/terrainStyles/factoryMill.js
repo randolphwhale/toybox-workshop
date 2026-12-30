@@ -67,7 +67,7 @@ const roofPaint = (key, hex) => F.floorPaint(key, hex, roof(hex), 1.04);
 const wall = (key, hex, f, w = 6, h = 3) => F.overlay(key, F.drawn(w, h, 128, f), w, hex, 'wall', 1, h / w);
 export default {
   id: 'factory_mill', label: 'Factory: mill', words: { cover: 'Roof', earth: 'Walls' }, design: { cover: ROOF, earth: { v1: TIN, v2: BRICK } }, row: true,
-  shape: { overhang: 0.24, capT: 0.36, capR: 0.16, capBevel: 0.12, bodyR: 0.12, bodyBevel: 0.09 }, lipShade: 0.78, sideTop: 1.05, sideBottom: 0.86, curved: {},
+  shape: { overhang: 0.16, capT: 0.36, capR: 0.16, capBevel: 0.12, bodyR: 0.12, bodyBevel: 0.09 }, lipShade: 0.78, sideTop: 1.05, sideBottom: 0.86, curved: {},
   cover: { paint: F.flatPaint(ROOF), patch: 7, glow: '#22201a', tint: { warm: [1.04, 1, 0.95], cool: [0.95, 0.97, 1.0], soft: [0.2, 0.8] }, material: { finish: F.warm(0.6) } },
   sides: { tint: { warm: [1.03, 1, 0.97], cool: [0.95, 0.93, 0.93], freq: [1 / 7, 1 / 3, 1 / 7] }, glow: '#3a1f14', material: { finish: F.warm(0.7) } },
   blades: F.loose(0.035),

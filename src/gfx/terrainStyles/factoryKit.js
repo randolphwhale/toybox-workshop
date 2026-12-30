@@ -20,21 +20,21 @@ export class Shop extends B.Kit {
   quad(P, N, C) { this.tri([P[0], P[1], P[2]], [N[0], N[1], N[2]], [C[0], C[1], C[2]]); this.tri([P[0], P[2], P[3]], [N[0], N[2], N[3]], [C[0], C[2], C[3]]); }
   // A flat outline [[s, y], ...] standing out from the wall from d0 to d1, its front rim bevelled. F(s, y, d) -> a place (see wallsOf).
   // c: the front, edge: the bevel (lighter: worn paint catches the light), side; foot: how dark the sides get at the back. smooth: a round outline
-  plate(F, pts, d0, d1, c, { bevel = 0.03, edge = 1.16, side = 0.86, foot = 0.62, smooth = false, back = true } = {}) {
+  plate(F, pts, d0, d1, c, { bevel = 0.03, edge = 1.16, side = 0.86, foot = 0.62, smooth = false, back = true, heart = null } = {}) {
     const n = pts.length, O = F(0, 0, 0), V = (s, y, d) => F(s, y, d).map((v, k) => v - O[k]); let area = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; }); if (area < 0) pts = [...pts].reverse();
     const en = pts.map((p, i) => { const q = pts[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, (p[0] - q[0]) / l]; }), miter = pts.map((_, i) => { const a = en[(i + n - 1) % n], b = en[i], k = 1 + a[0] * b[0] + a[1] * b[1]; return [(a[0] + b[0]) / Math.max(0.35, k), (a[1] + b[1]) / Math.max(0.35, k)]; });
     bevel = Math.min(bevel, (d1 - d0) * 0.8); const cut = bevel > 0.0125; if (!cut) bevel = 0; // too fine to see: a plain edge
-    const inn = pts.map((p, i) => [p[0] - miter[i][0] * bevel, p[1] - miter[i][1] * bevel]), mid = pts.reduce((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n], [0, 0]), d2 = d1 - bevel, f = V(0, 0, 1), Fc = mul(c, foot * side), Sc = mul(c, side), Ec = mul(c, edge), b0 = V(0, 0, -1);
+    const inn = pts.map((p, i) => [p[0] - miter[i][0] * bevel, p[1] - miter[i][1] * bevel]), mid = heart || pts.reduce((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n], [0, 0]), d2 = d1 - bevel, f = V(0, 0, 1), Fc = mul(c, foot * side), Sc = mul(c, side), Ec = mul(c, edge), b0 = V(0, 0, -1);
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, p = pts[i], q = pts[j], na = smooth ? miter[i] : en[i], nb = smooth ? miter[j] : en[i], A = V(na[0], na[1], 0), Bn = V(nb[0], nb[1], 0), Ab = A.map((v, k) => v + f[k]), Bb = Bn.map((v, k) => v + f[k]);
       this.quad([F(...p, d0), F(...q, d0), F(...q, d2), F(...p, d2)], [A, Bn, Bn, A], [Fc, Fc, Sc, Sc]);
       if (cut) this.quad([F(...p, d2), F(...q, d2), F(...inn[j], d1), F(...inn[i], d1)], [Ab, Bb, Bb, Ab], [Ec, Ec, Ec, Ec]);
-      if (n > 4 || i === 0) { if (n === 4) this.quad(inn.map((r) => F(...r, d1)), [f, f, f, f], [c, c, c, c]); else this.tri([F(...mid, d1), F(...inn[i], d1), F(...inn[j], d1)], [f, f, f], [c, c, c]);
+      if (n !== 4 || i === 0) { if (n === 4) this.quad(inn.map((r) => F(...r, d1)), [f, f, f, f], [c, c, c, c]); else this.tri([F(...mid, d1), F(...inn[i], d1), F(...inn[j], d1)], [f, f, f], [c, c, c]);
         if (back) { if (n === 4) this.quad(pts.map((r) => F(...r, d0)), [b0, b0, b0, b0], [Fc, Fc, Fc, Fc]); else this.tri([F(...mid, d0), F(...p, d0), F(...q, d0)], [b0, b0, b0], [Fc, Fc, Fc]); } } }
   }
-  box(F, s0, s1, y0, y1, d0, d1, c, o) { if (s1 - s0 > 0.02 && y1 - y0 > 0.02) this.plate(F, [[s0, y0], [s1, y0], [s1, y1], [s0, y1]], d0, d1, c, { bevel: Math.min(0.03, (s1 - s0) / 3, (y1 - y0) / 3), ...o }); }
+  box(F, s0, s1, y0, y1, d0, d1, c, o) { if (s1 - s0 > 0.02 && y1 - y0 > 0.02) this.plate(F, [[s0, y0], [s1, y0], [s1, y1], [s0, y1]], d0, d1, c, { ...o, bevel: Math.min(o?.bevel ?? 0.03, (s1 - s0) / 3, (y1 - y0) / 3) }); }
   disc(F, s, y, r, d0, d1, c, { seg = 12, ...o } = {}) { this.plate(F, circle(s, y, r, seg), d0, d1, c, { smooth: true, bevel: Math.min(0.03, r * 0.3), ...o }); }
   // a bar from one place on the wall to another, w wide
-  bar(F, a, b, w, d0, d1, c, o) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l * w / 2, y = (b[0] - a[0]) / l * w / 2; this.plate(F, [[a[0] - x, a[1] - y], [b[0] - x, b[1] - y], [b[0] + x, b[1] + y], [a[0] + x, a[1] + y]], d0, d1, c, { bevel: Math.min(0.025, w / 3), ...o }); }
+  bar(F, a, b, w, d0, d1, c, o) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l * w / 2, y = (b[0] - a[0]) / l * w / 2; this.plate(F, [[a[0] - x, a[1] - y], [b[0] - x, b[1] - y], [b[0] + x, b[1] + y], [a[0] + x, a[1] + y]], d0, d1, c, { ...o, bevel: Math.min(o?.bevel ?? 0.025, w / 3, l / 3) }); }
   // a cog wheel: N teeth of module M (pitch radius N * M / 2), one tooth at angle `turn`
   cog(F, s, y, N, M, turn, d0, d1, c, { hub = c, hole = null, spokes = 0, deep = null } = {}) {
     const r = N * M / 2, out = r + M * 0.8, low = r - M * 0.95, pts = []; for (let i = 0; i < N; i++) for (const [a, q] of [[-0.30, low], [-0.17, out], [0.17, out], [0.30, low]]) { const t = turn + (i + a) / N * TAU; pts.push([s + Math.cos(t) * q, y + Math.sin(t) * q]); }
@@ -44,14 +44,14 @@ export class Shop extends B.Kit {
   }
   // turned parts along a line from a: rows [metres along dir, radius, hard?, colour?]; shine: a painted light along the side that looks up
   lathe(a, dir, rows, c, { seg = 10, up = [0, 1, 0], out = null, shine = 1 } = {}) {
-    dir = B.unit(dir); let U = out || (Math.abs(B.dot(dir, up)) > 0.9 ? [1, 0, 0] : up); U = B.unit(U.map((v, k) => v - dir[k] * B.dot(U, dir))); const W = B.cross(dir, U), n = rows.length, ring = (i, k) => { const t = k / seg * TAU, o = U.map((v, j) => v * Math.cos(t) + W[j] * Math.sin(t)); return [a.map((v, j) => v + dir[j] * rows[i][0] + o[j] * rows[i][1]), o]; };
+    dir = B.unit(dir); let U = out || (Math.abs(B.dot(dir, up)) > 0.9 ? [1, 0, 0] : up); U = B.unit(U.map((v, k) => v - dir[k] * B.dot(U, dir))); const W = B.cross(dir, U), n = rows.length, ring = (i, k) => { const t = (k % seg) / seg * TAU, o = U.map((v, j) => v * Math.cos(t) + W[j] * Math.sin(t)); return [a.map((v, j) => v + dir[j] * rows[i][0] + o[j] * rows[i][1]), o]; };
     const lit = (k) => { const q = Math.cos((k / seg) * TAU - 0.35); return mix(1, 0.72 + 0.36 * Math.max(0, q) + (q > 0.86 ? 0.22 : 0), shine); }, slope = rows.slice(1).map((r, i) => { const dt = r[0] - rows[i][0], dr = r[1] - rows[i][1], l = Math.hypot(dt, dr) || 1; return [dt / l, -dr / l]; }), nr = (o, s) => o.map((v, j) => v * s[0] + dir[j] * s[1]);
     for (let i = 0; i + 1 < n; i++) { const col = rows[i][3] || c, s = slope[i], s0 = i && !rows[i][2] ? [s[0] + slope[i - 1][0], s[1] + slope[i - 1][1]] : s, s1 = i + 2 < n && !rows[i + 1][2] ? [s[0] + slope[i + 1][0], s[1] + slope[i + 1][1]] : s;
       for (let k = 0; k < seg; k++) { const [p, o] = ring(i, k), [q, o2] = ring(i, k + 1), [r, ] = ring(i + 1, k + 1), [t, ] = ring(i + 1, k), A = mul(col, lit(k)), D = mul(col, lit(k + 1)); this.quad([p, q, r, t], [nr(o, s0), nr(o2, s0), nr(o2, s1), nr(o, s1)], [A, D, D, A]); } }
     for (const [i, sg] of [[0, -1], [n - 1, 1]]) if (rows[i][1] > 1e-4) for (let k = 0; k < seg; k++) { const m = a.map((v, j) => v + dir[j] * rows[i][0]), e = dir.map((v) => v * sg), col = mul(rows[Math.min(i, n - 1)][3] || c, 0.92); this.tri([m, ring(i, k)[0], ring(i, k + 1)[0]], [e, e, e], [col, col, col]); }
   }
   // a square post on an outer corner of the wall, once for both walls that meet there
-  post(x, z, h, y0, y1, c, o = {}) { const id = [x, z, y0, y1].map((v) => v.toFixed(2)).join(); if (!(this.done ||= new Set()).has(id)) { this.done.add(id); const F = (s, y, d) => [x + s, d, z + y]; this.plate(F, [[-h, -h], [h, -h], [h, h], [-h, h]], y0, y1, c, { bevel: 0.03, side: 1, foot: 0.8, edge: 1.12, ...o }); } }
+  post(x, z, h, y0, y1, c, o = {}) { const id = [x, z, y0, y1].map((v) => v.toFixed(2)).join(); if (!(this.done ||= new Set()).has(id)) { this.done.add(id); const F = (s, y, d) => [x + s, d, z + y]; this.plate(F, [[-h, -h], [h, -h], [h, h], [-h, h]], y0, y1, c, { side: 1, foot: 0.8, edge: 1.12, ...o, bevel: Math.min(o.bevel ?? 0.03, h * 0.5) }); } }
 }
 // The wall stands back `inset` metres behind what is in front of it. Fill it out again where nothing is: beside a side that carries cover, and on a block too small for it
 export function fillOut(K, q, inset, c) { const z = fit(q), i = z < 1 ? inset * z * 0.75 : inset, E = 0.45; for (const b of q.body) { const on = (f, a, at) => q.stretches.some((s) => s.f === f && Math.abs(s.c - at) < E && s.cells.some((k) => { const [y0, y1, s0, s1] = a ? [k.q0, k.q1, k.p0, k.p1] : [k.p0, k.p1, k.q0, k.q1], o = 2 - a; return y0 < b.hi[1] - 0.05 && y1 > b.lo[1] + 0.05 && s0 < b.hi[o] - 0.05 && s1 > b.lo[o] + 0.05; }));

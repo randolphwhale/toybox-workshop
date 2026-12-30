@@ -43,7 +43,7 @@ function pistons(q) {
 }
 export default {
   id: 'factory_clock', label: 'Factory: clockwork', words: { cover: 'Floor', earth: 'Casing' }, design: { cover: CREAM, earth: { v1: TEAL, v2: PLUM } }, row: true,
-  shape: { overhang: 0.18, capT: 0.32, capR: 0.16, capBevel: 0.12, bodyR: 0.12, bodyBevel: 0.06 }, lipShade: 0.8, sideTop: 1.0, sideBottom: 0.88, curved: {}, cover: F.COVER(CREAM), sides: F.SIDES, blades: F.loose(0.03),
+  shape: { overhang: 0.16, capT: 0.32, capR: 0.16, capBevel: 0.12, bodyR: 0.12, bodyBevel: 0.06 }, lipShade: 0.8, sideTop: 1.0, sideBottom: 0.88, curved: {}, cover: F.COVER(CREAM), sides: F.SIDES, blades: F.loose(0.03),
   vary: { label: 'Works',
     v2: { label: 'Cogs', cover: F.COVER(CREAM, F.floorPaint('enamel-rose', CREAM, enamel('#efb39a', '#dda03e'))), sides: F.both('v2', PLUM, F.wallPaint('clock-plum', PLUM, casing(PLUM), 6, 3), F.wallPaint('clock-cogs', PLUM, cogsFlat, 6, 3), IN), dress: cogs },
     v1: { label: 'Pistons', cover: F.COVER(CREAM, F.floorPaint('enamel-sea', CREAM, enamel('#a5d3c0', '#dda03e'))), sides: F.both('v1', TEAL, F.wallPaint('clock-teal', TEAL, casing(TEAL), 6, 3), F.wallPaint('clock-pistons', TEAL, pistonsFlat, 6, 3), IN), dress: pistons } },

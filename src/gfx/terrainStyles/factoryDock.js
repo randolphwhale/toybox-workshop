@@ -31,7 +31,7 @@ const MARK = { // stencils, in a square from -1 to 1: lists of flat shapes
   glass: [[[-0.5, 0.75], [-0.36, 0.05], [0, -0.2], [0.36, 0.05], [0.5, 0.75]], [[-0.08, -0.62], [0.08, -0.62], [0.08, -0.1], [-0.08, -0.1]], [[-0.42, -0.78], [0.42, -0.78], [0.42, -0.6], [-0.42, -0.6]]],
   cog: [Array.from({ length: 32 }, (_, i) => { const a = (i - 0.5) / 32 * F.TAU, r = i % 4 < 2 ? 0.78 : 0.55; return [Math.cos(a) * r, Math.sin(a) * r]; })],
 };
-function mark(K, P, s, y, r, d, name, c, back) { for (const f of MARK[name]) K.plate(P, f.map(([u, v]) => [s + u * r, y + v * r]), d - 0.02, d + 0.008, c, { bevel: 0.002, edge: 1 }); if (name === 'cog') K.disc(P, s, y, r * 0.26, d - 0.01, d + 0.012, back, { seg: 10, bevel: 0.002, edge: 1 }); }
+function mark(K, P, s, y, r, d, name, c, back) { for (const f of MARK[name]) K.plate(P, f.map(([u, v]) => [s + u * r, y + v * r]), d - 0.02, d + 0.008, c, { bevel: 0.002, edge: 1, heart: name === 'up' ? [s, y] : null }); if (name === 'cog') K.disc(P, s, y, r * 0.26, d - 0.01, d + 0.012, back, { seg: 10, bevel: 0.002, edge: 1 }); }
 const SEAT = [1.38, 1.38, 1.05, 1.5, 1.2];
 function crates(q) {
   const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, WOOD = ['#e8b06a', '#dca05a', '#efbd7c', '#e3a964'].map((c) => tone(c)), PAINT = ['#58ab9c', '#de6847', '#f0b541'].map((c) => tone(c)), ink = tone('#6b3d2c'), pale = tone('#fff0d0'); F.fillOut(K, q, IN, tone(GAP, e));
@@ -62,7 +62,7 @@ function containers(q) {
 function bayMarks(K, q) { const c = tone('#ffb42a'); for (const { F: P, R } of F.floorSpots(q, { g: 4, m: 1.6, share: 0.4 })) { const r = 1.3, l = 0.62, o = { bevel: 0.002, edge: 1 }, b = 0.13; for (const u of [-1, 1]) for (const v of [-1, 1]) { const s = [u * r, u * (r - l)].sort((x, y) => x - y), t = [v * r, v * (r - l)].sort((x, y) => x - y), e = [v * r, v * (r - b)].sort((x, y) => x - y), g = [u * r, u * (r - b)].sort((x, y) => x - y); K.box(P, s[0], s[1], e[0], e[1], -0.02, 0.008, c, o); K.box(P, g[0], g[1], t[0], t[1], -0.02, 0.0085, c, o); } mark(K, P, 0, 0, 0.5, 0, ['cog', 'up', 'glass'][R() * 3 | 0], c, tone(FLOOR, q.shift.cover)); } }
 export default {
   id: 'factory_dock', label: 'Factory: loading bay', words: { cover: 'Floor', earth: 'Gaps' }, design: { cover: FLOOR, earth: { v1: STEEL, v2: GAP } }, row: true,
-  shape: { overhang: 0.18, capT: 0.34, capR: 0.1, capBevel: 0.08, bodyR: 0.1, bodyBevel: 0.05 }, lipShade: 0.86, sideTop: 1.0, sideBottom: 0.88, curved: {}, cover: F.COVER(FLOOR), sides: F.SIDES, blades: F.loose(0.03),
+  shape: { overhang: 0.16, capT: 0.34, capR: 0.1, capBevel: 0.08, bodyR: 0.1, bodyBevel: 0.05 }, lipShade: 0.86, sideTop: 1.0, sideBottom: 0.88, curved: {}, cover: F.COVER(FLOOR), sides: F.SIDES, blades: F.loose(0.03),
   vary: { label: 'Goods',
     v2: { label: 'Crates', cover: F.COVER(FLOOR, striped(F.floorPaint('dock-floor', FLOOR, concrete))), sides: F.both('v2', GAP, F.wallPaint('dock-gap', GAP, gapFlat(GAP), 2, 2), F.wallPaint('dock-crates', GAP, cratesFlat, 6, 3), IN), dress: crates },
     v1: { label: 'Containers', design: { cover: PLANK, earth: { v1: STEEL, v2: STEEL } }, cover: F.COVER(PLANK, striped(F.floorPaint('dock-planks', PLANK, planks(PLANK)))), sides: F.both('v1', STEEL, F.wallPaint('dock-steel', STEEL, gapFlat(STEEL), 2, 2), F.wallPaint('dock-boxes', STEEL, steelFlat, 8, 4), IN), dress: containers } },
