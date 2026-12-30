@@ -33,6 +33,7 @@ import { hasFixedSizes } from '../parts/sizes.js';
 import { listGames } from '../game/GameProject.js';
 import { openMusicRoom } from './MusicRoom.js';
 import { openMovesMenu } from './moves/MovesMenu.js';
+import { openWeaponsMenu } from './weapons/WeaponsMenu.js';
 import { openWardrobeMenu } from './wardrobe/WardrobeMenu.js';
 import { openGameBoard, makeLevelAGame } from './game/GameBoard.js';
 
@@ -58,11 +59,11 @@ const CAT_TIPS = {
   enemies: 'Most enemies can be stomped. Give them some flat ground to walk on.',
   contraptions: 'Switches and doors on the same channel letter are linked. Moving parts show their path when selected.',
   obstacles: 'Hazards hurt the hero, so leave a safe path (and maybe a heart).',
-  vehicles: 'Walk up to it and press E to ride. Flying craft take off with Jump.',
-  gear: 'Weapons & tools: the hero picks them up and can carry 4 in hand plus 1 on the back. Give a starting loadout in Level settings.',
+  vehicles: 'Walk up to it and press {action} to ride. Flying craft take off with Jump.',
+  gear: 'Weapons & tools: the hero picks them up and can carry three: one in each hand and one on the back. Two if one of them takes both hands. Level settings has starting gear and the Weapons window.',
   spells: 'Spell cards add a spell to the hero\'s deck (up to 5). Picking up a duplicate levels it up.',
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
-  mounts: 'Walk up and press E to ride. Mounts have their own jumps and abilities.',
+  mounts: 'Walk up and press {action} to ride. Mounts have their own jumps and abilities.',
   characters: 'Every level needs Lad: he begins where he stands. Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
   logic: 'Gates, timers, sensors, cutscene cameras and enemy waves. Wire them up with channel letters: an output channel drives every input on the same letter.',
   templates: 'Places a whole group at once. Press R to rotate before placing; one Ctrl+Z removes the whole group.',
@@ -288,7 +289,7 @@ export class EditorUI {
       locked ? h('p', { class: 'tb-info-lock', html: icon('lock', 14) + `Locked: collect <b>${li.left || li.need}</b> more ${esc(li.fr?.label ?? '')} token${(li.left || li.need) === 1 ? '' : 's'} (${li.have}/${li.need})` }) : h('p', {}, d.description || ''),
       h('div', { class: 'tb-info-meta' }, fr ? h('span', { class: 'tb-chip tb-chip-fr', style: { '--fr': hex(fr.color) } }, glyph(fr) + ' ' + fr.label) : null,
         h('span', { class: 'tb-chip' }, `${s[0]} × ${s[2]} m`), d.max ? h('span', { class: 'tb-chip' }, `max ${d.max}`) : null,
-        d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.isTemplate ? h('span', { class: 'tb-chip' }, `${d.parts.length} parts`) : null,
+        (d.scaleMode && d.scaleMode !== 'none') || d.measures ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.isTemplate ? h('span', { class: 'tb-chip' }, `${d.parts.length} parts`) : null,
         locked ? h('button', { class: 'tb-chip tb-chip-btn', onclick: () => { this.stickyInfo = null; this.toggleUnlockAll(); }, html: icon('unlock', 12) + 'Unlock everything' }) : null,
         h('button', { class: 'tb-chip tb-chip-btn', onclick: () => this.openPartInfo(d), html: icon('qmark', 12) + 'More' })));
   }
@@ -627,7 +628,7 @@ export class EditorUI {
     const frd = (!d.isTemplate || d.isStamp) && getFranchise(d.franchise); const lockedD = isLocked(d);
     const chips = [frd ? h('span', { class: 'tb-chip tb-chip-fr', style: { '--fr': hex(frd.color) } }, glyph(frd) + ' ' + frd.label) : null, lockedD ? h('span', { class: 'tb-chip', html: icon('lock', 12) + `Locked: ${lockInfo(d).left || lockInfo(d).need} more tokens` }) : null,
       h('span', { class: 'tb-chip', style: { background: cs.bg, color: cs.color } }, catLabel), h('span', { class: 'tb-chip' }, `${+s[0].toFixed(1)} × ${+s[2].toFixed(1)} m, ${+s[1].toFixed(1)} m tall`),
-      d.scaleMode && d.scaleMode !== 'none' ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.max ? h('span', { class: 'tb-chip' }, `max ${d.max} per level`) : null,
+      (d.scaleMode && d.scaleMode !== 'none') || d.measures ? h('span', { class: 'tb-chip' }, hasFixedSizes(d) ? 'S / Normal / L / XL' : 'resizable') : null, d.max ? h('span', { class: 'tb-chip' }, `max ${d.max} per level`) : null,
       inLevel ? h('span', { class: 'tb-chip' }, `${inLevel} in this level`) : null];
     const parts = d.isTemplate ? Object.entries(d.parts.reduce((o, p) => { o[p.type] = (o[p.type] || 0) + 1; return o; }, {})).map(([t, n]) => `${n} × ${ed.def(t)?.label ?? t}`) : null;
     const fav = ed.favs.has(d.id);
@@ -639,11 +640,11 @@ export class EditorUI {
           this.modal.close();ed.cancelGesture();ed.autosave.flush();if(ed.preview?.on)ed.setPreview(false);
           ed.deps.onPlay?.({level:trial.level});
         }},h('span',{html:icon('play',16)}),selected?'Try selected part':'Try this part'),
-        h('p',{},trial.help+' Test on a separate floor. Backspace returns to your level.')):null,
+        h('p',{html:descHTML(trial.help)+' Test on a separate floor. Backspace returns to your level.'})):null,
         d.userStamp ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Name'), h('input', { class: 'tb-text tb-stamp-rename', type: 'text', maxlength: 40, value: d.label })) : null,
         parts ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Contains'), h('p', {}, parts.join(', '))) : null,
         props.length ? h('div', { class: 'tb-pi-sec' }, h('b', {}, 'Settings you can change'), h('p', {}, props.join(' • '))) : null,
-        CAT_TIPS[d.category] ? h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + esc(CAT_TIPS[d.category]) + '</div>' }) : null),
+        CAT_TIPS[d.category] ? h('div', { class: 'tb-tipcard', html: icon('sparkle', 18) + '<div>' + descHTML(CAT_TIPS[d.category]) + '</div>' }) : null),
       foot: [d.userStamp ? h('button', { class: 'tb-act danger', onclick: (e) => { const b = e.currentTarget; if (!b.dataset.armed) { b.dataset.armed = '1'; b.lastChild.textContent = 'Click again to delete'; return; } ed.deleteStamp(d.id); this.modal.close(); this.toast('Deleted stamp “' + d.label + '”', '', 1600); } }, h('span', { html: icon('trash', 18) }), h('span', {}, 'Delete stamp')) : null,
         d.userStamp ? h('button', { class: 'tb-act', onclick: () => { const nm = this.modal.cur?.back.querySelector('.tb-stamp-rename'); if (nm) { ed.renameStamp(d.id, nm.value); this.modal.close(); this.toast('Renamed', 'good', 1000); } } }, h('span', { html: icon('pencil', 18) }), 'Rename') : null,
         h('button', { class: 'tb-act', onclick: () => { ed.toggleFav(d.id); this.modal.close(); } }, h('span', { html: icon(fav ? 'starFill' : 'starOutline', 18) }), fav ? 'Unfavourite' : 'Favourite'),
@@ -731,7 +732,17 @@ export class EditorUI {
 
   // ---------------- modals ----------------
   openNew() {
-    const ed = this.ed; const n = ed.store.parts.length; const hasSample = (ed.sampleLevel?.parts?.length ?? 0) > 0;
+    const ed = this.ed, board = window.__tbGameBoard, g = board?.editingLevel?.() ? board.currentGame() : null;
+    if (g) { // a level of a game is open: another one in that game, or one of its own
+      const add = () => { const id = board.addLevel({ beside: board.editingLevel() }); this.modal.close(); if (id) board.editLevel(id); };
+      const own = () => { board.closeGame(); board.closeGameBoard?.(); ed.replaceLevel({ version: 1, name: 'My Level', settings: { sky: 'day', killY: -30, timeLimit: 0 }, parts: [] }, 'New level'); this.modal.close(); this.toast('Fresh start! Your game is saved', 'good'); };
+      this.modal.show({ title: '+ Level', iconName: 'newfile', color: '#ff9a2e', size: 'small',
+        body: h('div', { class: 'tb-confirm' }, h('p', {}, `Add it to “${g.title}” and doors there can lead to it. A level of its own connects to no other level until you turn it into a game.`)),
+        foot: [h('button', { class: 'tb-act', onclick: () => this.modal.close() }, 'Cancel'), h('button', { class: 'tb-act', onclick: own }, 'On its own'),
+          h('button', { class: 'tb-act primary', autofocus: true, onclick: add }, h('span', { html: icon('plus', 18) }), 'In this game')] });
+      return;
+    }
+    const n = ed.store.parts.length; const hasSample = (ed.sampleLevel?.parts?.length ?? 0) > 0;
     this.modal.show({ title: 'Start something new?', iconName: 'newfile', color: '#ff9a2e', size: 'small',
       body: h('div', { class: 'tb-confirm' }, h('div', { class: 'tb-big-ico', html: icon('warn', 34) }),
         h('p', { html: n ? `This clears the <b>${n} part${n === 1 ? '' : 's'}</b> in “${esc(ed.store.getLevel().name)}”.<br>Save it first if you want to keep it. You can also undo with ${kbdHtml('Ctrl Z')}.` : 'Your current level is empty.' })),
@@ -860,7 +871,8 @@ const shellMethods = {
     const C = (id, group, label, icon, run, o = {}) => registerCommand({ id, group, label, icon, run, builtin: true, ...o });
     let o = 0; const ord = () => (o += 1);
     // File
-    C('file.new', 'File', 'New level', 'newfile', () => ui.openNew(), { order: ord(), tip: 'Start an empty level (Ctrl+Z brings the old one back)', keywords: 'blank fresh clear start' });
+    C('file.new', 'File', '+ Level', 'newfile', () => ui.openNew(), { order: ord(), tip: 'Start an empty level, in the open game or on its own', keywords: 'new level add blank fresh clear start' });
+    C('file.newGame', 'File', '+ Game', 'game', () => openGameBoard(ed, { view: 'library' }), { order: ord(), tip: 'Start a game: levels that connect, with worlds, saves and an ending', keywords: 'new game add start' });
     C('file.open', 'File', 'Open a saved level…', 'folder', () => ui.openLoad(), { order: ord(), keywords: 'load slot saves' });
     C('file.save', 'File', 'Save to a slot…', 'save', () => ui.openSave(), { order: ord(), keys: 'Ctrl S' });
     C('file.share', 'File', 'Share / export this level…', 'share', () => ui.openShare('export'), { order: ord(), tip: 'A code or link to send to a friend, or a .toybox file', keywords: 'export link send code file download save backup' });
@@ -940,6 +952,7 @@ const shellMethods = {
     C('sky.skybox', 'Level', 'Open skybox editor', 'land', () => ui.ed.openSkybox(), { order: ord(), keywords: 'sky scenery hills clouds background horizon' });
     C('music.room', 'Level', 'Music Room', 'music', () => openMusicRoom(ui.ed), { order: ord(), keywords: 'song tune soundtrack melody compose instrument' });
     C('wardrobe.menu', 'Level', "Lad's wardrobe", 'costume', () => openWardrobeMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'clothes outfit costume hat class weapon dress wear' });
+    C('weapons.menu', 'Level', 'Weapons', 'gear', () => openWeaponsMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'gear carry own durability uses break wear out heavy buff effect inventory loadout dying' });
     C('moves.menu', 'Level', "Lad's moves", 'motion', () => openMovesMenu(ui.ed, { scope: 'level' }), { order: ord(), keywords: 'moveset jump run spin punch crouch abilities follow-ups ruler' });
     C('level.deathZones', 'Level', 'Death zones', 'volume', () => ui.ed.setTool('deathzones'), { order: ord(), keywords: 'fall floor walls ceiling kill bottom pit' });
     C('help.sheet', 'Help', 'Help & shortcuts', 'help', () => ui.openHelp(), { order: ord(), keys: '? / F1', keywords: 'keys cheat sheet controls hotkeys' });

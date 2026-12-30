@@ -16,6 +16,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 1. Before you start
 
+- [ ] Build and test it for mouse and keyboard. Do not design or test for phones or tablets. An Xbox controller is a nice extra, not a requirement now. *(w: "The game right now should be for mouse and keyboard only... we should not be trying to include phones or tablets")* [by eye]
 - [ ] It has one clear reason to exist. A variation of an existing piece is an option on that piece, not a second piece. [by eye]
 - [ ] It lives in a **toyset** (`src/toypacks/`; the code folder keeps its older name). Nothing in the engine refers to it by id where a role or trait would do. [by eye]
 - [ ] Legacy and successor stay strictly apart. Legacy pieces, styles and options appear only with "Show legacy library" on. Old ids stay registered so old levels load. [check: v2_palette, by eye]
@@ -53,6 +54,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] w sees it in the gallery beside its old model and Lad, with every movement, size and version. *(ours)* [by eye]
 - [ ] One main idea, and every part has a job. Nothing thinner than about 8 cm. *(ours)* [by eye]
 - [ ] A **spell** is picked up as a **parchment scroll**, legacy ones still to come included. Use `defineSpellScroll(id)`, never a model of its own. Its rune is flat brushwork in one colour of ink, drawn in `DRAWN` in `_spells_ink.js`; its school picks the ink and the light in `TONE`. The scroll itself stays the same for every spell. The rune is made of shapes lying on the paper, never paint in its texture, and no stroke is under 11 of the rune's 100 units, so it stays crisp in Handheld. *(w: "the rune is just a flat drawing on the scroll", "lightly worn is good", "part of the model, not a texture on the paper")* [check: scrolls, by eye]
+  The paper is one thin surface with no thickness, drawn from both sides. *(w: "Spell scroll's paper shouldn't have width")* [check: scrolls]
 - [ ] A **spell** answers aim and attack straight after it is picked up, with no number key first: it casts, or it shows why not. [check: run_punch]
 - [ ] Letters and numbers are plain sans serif. A 1 is a single straight bar. [by eye]
 - [ ] **Signs show no legible text.** A sign, board or name plate shows a squiggle whatever the maker wrote, and Lad reads the words with the interact key (`readInfo` with `read: 'always'`). *(w, of the Signpost: "it will not have legible text on it from now on; it will be more like just a squiggle and will have to be interacted with")* [check: signs]
@@ -87,6 +89,8 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 4. Solidity and bounce
 
+- [ ] A ground pound breaks every breakable piece the player lands on. Landing across the seam between two breaks both. Mark new breakable pieces `breakable` and handle the `pound` hit in `onHit` so the test can try them in pairs. [check: poundPair]
+- [ ] At any size or angle, Lad and Lass can run into and along a seam with a slope, hill or another piece without shaking. They slide along the wall or stand and push, and can turn away. A kart held against the piece comes to rest without twitching. Add new land shapes to the crease test. [check: creases, by eye]
 - [ ] It is **solid**, with a hitbox that resembles what you see. Being able to walk through something is a deliberate choice, not a leftover. This includes karts and mounts before Lad gets on. [check: solid]
 - [ ] No visible part that looks solid lets Lad through, and no invisible solid sticks out. [check: solid]
 - [ ] A road or track laid on the ground stays above it, at banked corners too. *(ours)* [check: tracks]
@@ -96,6 +100,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A kart held against any side of the piece stays still. The check tries the tunnel, planetoid and loop, so test new curved pieces by hand. *(ours)* [check: putBack, by eye]
 - [ ] Lad never comes to rest where a piece is too steep to stand on: he slides, on every piece and at every size. A curved piece is one smooth solid, not slices, and the solid follows what you see. *(w: "general fix not bandaid")* [check: footing, bentSolid]
 - [ ] If it bounces Lad (enemies, townsfolk, karts, mounts, springs, soft things), a **ground pound gives a higher bounce**. [check: bounce, ride_bounce]
+- [ ] If a ground pound or stomp is safe against one enemy, it must also be safe against a tight group of the same enemy. Armour and spikes must still hurt in a mixed group. [check: poundCrowd]
 - [ ] Bouncing off a kart, mount, vehicle or anything else Lad can ride looks like bouncing off an NPC: no dust, landing thud, pound ring or shake. The piece's own reaction is the feedback. [check: ride_bounce]
 - [ ] A loose object with a flat top that looks solid can be stood on and does not bounce Lad (`stand: true`). *(ours)* [check: crate_stand, by eye]
 - [ ] A loose box-shaped piece stays exactly as placed when stacked, and rides a moving platform with its stack. *(ours)* [check: crate_stand, by eye]
@@ -114,7 +119,20 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 ## 5. Planets and gravity
 
 - [ ] Decide whether it can be a planet. Only plain solid land can. Anything bouncy, one-way, climbable or otherwise special cannot. [check: planet, planets]
-- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (the Arch, Tunnel, Half-pipe and Loop are the exceptions, each with its own fields; buildings never), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] In detail: it can only if it is land, solid on all sides, one connected part and still, with no opening or interior (the Pipe and the Loop are the exceptions, each with its own fields; buildings never), and has no bouncy, one-way, climbable, hazard, water or conveyor surface. It then gets a simple inner shape (point, line, box, cone, ring, disc or path) that pulls toward its nearest point, sized from the piece. [check: planet, planets]
+- [ ] When a stretch or a setting gives the same shape, use one piece and keep older pieces working in saved levels. [by eye]
+- [ ] Sliders and size arrows change only the measure they name. Stretching a piece leaves its thickness alone. [check: landSizes, by eye]
+- [ ] Check the shape and finish from the smallest size to the size of a valley. [check: landSizes, by eye]
+- [ ] Where it makes sense, let the maker choose which faces have grass. A planet has grass on every face or none. [by eye]
+- [ ] New land shapes join the others at any angle. Check for seams in the grass and light, gaps, spikes and flicker. [check: landMeld, landJoints, landEdges, landFeet, pipeJoins, terrainJoins]
+- [ ] False land joins by default, so its edges keep the secret. [check: falseLand]
+- [ ] Land that moves, appears or disappears independently stays separate. A whole group that does it together may join. [check: terrainJoins]
+- [ ] Gravity follows the entire shape at every setting and size. [check: pieceGravity]
+- [ ] Every gravity field offers Kart-only, off by default. With it on, the field pulls only a kart being driven and its driver. When they part, both fall under ordinary gravity. [check: kartOnly]
+- [ ] On a planet every face pulls, including the short ends. [check: loop, planets]
+- [ ] A Loop carries the hero around its inside as soon as it is placed. The maker can uncouple that gravity. [check: loop]
+- [ ] Lad stands steadily at the foot of steep land and can run up each ramp to the ground it meets. [check: landWalk]
+- [ ] Reuse land geometry between editing and play. Trim hidden triangles while preserving the visible shape and finish. [check: landThin, by eye]
 - [ ] Compare the visible model with the solid shape at 1x and 8x. Where the gap passes 0.25 m, a made-for-it hitbox takes over from that size. A planet's hitbox is rounded by the same amount as its pull. [check: planet]
 - [ ] A piece that can float has a visible, solid underside. [check: solid, by eye]
 - [ ] If it can, it has its **own arrangement of gravity fields** made for its shape, which scales and moves with it. [check: planets]
@@ -135,9 +153,12 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A curved piece is ridden on its true curve: no clicks in the lean, no bobbing. Add it to `smoothRide.test.mjs`. *(w: "choppy, like it's changing its angle by degrees")* [check: smoothRide]
 - [ ] A piece he can go over the lip of, from outside to inside, holds him both ways, on foot and in a kart. *(w)* Try it by hand with `lipCross.mjs` too. [check: curvedDrive, tunnelDrive, by eye]
 - [ ] Villagers stand on it when it is a planet. *(ours)* [check: villagersOnPlanets]
+- [ ] The solid shape follows what is drawn, also where one layer, such as earth, lies deeper than another, such as grass, and also when the piece is a planet. *(ours)* [check: gravityTurn2d]
+- [ ] A camera never jumps when gravity turns: it carries its speed over. Lad turns in one even roll that ends as he lands, facing the way he goes. *(w)* [check: gravityTurn2d]
 
 ## 6. Size and names
 
+- [ ] Put dimensions in metres under Placement and name them in `def.measures` (`src/parts/measures.js`). Size (3) shows arrows only for dimensions the piece has. A Climbing Net has width and height but no depth. The outline follows the piece as it changes size. [check: measures, pieceRules, by eye]
 - [ ] Enemies, characters and creature rides come in **fixed sizes: S, normal, L and XL**, not on a slider. The name changes with the size: Tiny Wobbler, Wobbler, Big Wobbler, Huge Wobbler. A new creature gets this by itself; `fixedSizes: true` or `false` in its definition overrides it. [check: sizes]
 - [ ] Check it at all four sizes: body, attacks, how it is beaten, and whether Lad can still reach what he needs to. *(ours)* [check: works, by eye]
 - [ ] Decide whether small or large needs its own behaviour or look. If so, it goes in `def.sizes`. [by eye]
@@ -168,6 +189,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] It can be part of a group, and movement or appearance set on the group applies to it as part of the group. [by eye]
 - [ ] Defaults suit most people. An automatic nicety is on, with a short, plain opt-out. [by eye]
 - [ ] Every choice in a settings list has a value and a name to read, and the list starts on one of them. *(ours)* [check: choices]
+- [ ] A piece that leads somewhere declares `doorway` and uses the shared “Leads to” section. Offer Nowhere, This area, Another area or Another level in the same game. Keep old links working. [check: doors]
 
 ## 8. Systems it belongs to
 
@@ -195,10 +217,11 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A new part of the interface does not reuse a class name that the play screen looks for (such as `m2` or `r2`), or displays step aside for something that is not there. *(ours)* [by eye]
 - [ ] Every screen is laid out for 640 x 360 units, fits in that, and keeps one size from its first frame. What loads late has its place kept. [check: screenRoom]
 - [ ] Anything drawn on the play screen or in a menu uses the shared finish: no shadow, rounded box, gradient or typeface of its own. [check: finish]
+- [ ] In game menus, Q chooses, E goes to the previous tab or page and R goes to the next. Show keys from the bindings with `hintHTML`, `menuKbd` or `glyph` so hints match the controls. [check: v1_controls, playKeys]
 - [ ] A play display follows Settings > HUD size, inside the main play screen or beside it. *(ours)* [check: handheldUi]
 - [ ] The system a piece needs, and every new display, has a row in `src/game/systemsList.js`. Switched off, the piece stays as scenery. *(ours)* [check: systems, works, by eye]
 - [ ] Something to find always comes with a way to use it: if a setting would hide that way, it gives way and the editor says so. *(ours)* [check: wardrobe]
-- [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. As a plain piece it still does plain things: Lad can press E to sit, and whether a bed can be slept in is a setting. [check: furniture]
+- [ ] Furniture is one set shared by the editor and the home system, with nothing missing from either. Lad can press Q to sit on a chair placed as a plain piece. A bed has a setting for whether Lad can sleep in it. [check: furniture]
 - [ ] If Lad could sit, lie or read on it, it says so with `seat`, `bed` or `books`, not special code. Look at him using it from the side. *(ours)* [check: furniture, by eye]
 - [ ] If Lad can carry it, check it small and large: both mittens touch it, it stays out of his face and never goes into a wall. Long round things lie across his chest. *(ours)* [check: carry, by eye]
 - [ ] If Lad wears it on his head or face, it is fitted through `headFit` (`src/play/player/ladkit.js`). Look at it on Lad from the front, side and back. *(ours)* [by eye]
@@ -206,9 +229,9 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A garment is only itself: a skirt is just a skirt, armour just the armour, and nothing of another garment is built into it. What it leaves bare goes in `leaves` ('legs', 'arms', 'body'), and the body with its one fixed base (`BASE` in `wardrobe/parts.js`) shows there. *(w: "the skirt being just a skirt and not also the pants and socks")* [check: lass]
 - [ ] A garment is looked at together with every other garment it can be worn with. A loose top sets `over`, so trousers and straps stay under it. *(ours)* [check: lad_wear, by eye]
 - [ ] A top that hangs is looked at over a skirt, standing and running. *(ours)* [check: lass, by eye]
-- [ ] Clothes that hang below the hips open for the legs on both heroes. Look at them running, frame by frame, on the `motion` sheet of `dev/wardrobe`. *(ours)* [check: lad_wear, by eye]
-- [ ] Cloth over a folded leg never wraps it like a trouser leg, and no boot or knee comes through a skirt or coat. Film every new skirt, dress or coat in the scenes of `dev/lad/scenes.mjs`, from the front and from behind. *(ours)* [check: lad_wear, lass, by eye]
-- [ ] A long top is looked at crawling, crouching, pounding and on a swing, from behind too: nothing worn under it shows. *(ours)* [check: lad_wear, by eye]
+- [ ] On Lad and Lass, hanging cloth lifts over a raised knee without splitting, then settles as the leg comes down. Check crouching, crawling and standing back up. Compare a run, slide, jump and kick frame by frame on the `motion` sheet of `dev/wardrobe`. [check: lass, lad_wear, drape, by eye]
+- [ ] Cloth over a folded leg never wraps it like a trouser leg. A boot or knee showing through for a moment is ordinary game clothing, not a fault; clear graphical wrongness is. Film every new skirt, dress or coat in the scenes of `dev/lad/scenes.mjs`, from the front and from behind. *(ours)* [check: lad_wear, lass, by eye]
+- [ ] Look at long tops from behind as well as in front while crawling, crouching, ground pounding and on a swing. Nothing worn underneath should show through the fabric. Try the smock, robe and coat over shorts as the cloth lifts. [check: lad_wear, by eye]
 - [ ] A hat, old or new, leaves both of Lad's eyes free, unless it is a helmet that covers the whole face. *(ours)* [check: lad_wear]
 - [ ] No hair, ear or forehead comes through a hat, on any head, from any side. Look at Lass's longer hair from all four sides. *(ours, from w's note on the Baker)* [check: hat_fit]
 - [ ] Every new or remade garment, hat or suit is looked at on both Lad and Lass, standing and running. *(ours)* [check: lass, by eye]
@@ -223,26 +246,37 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] If it can be read, its text, look and whether it is readable are the maker's choice. [check: furniture, by eye]
 - [ ] Papers, notes and open books on a piece are blank unless the maker writes on them. *(ours, from w's notes on the Lectern and the Noticeboard)* [by eye]
 - [ ] Anything that changes what Lad can do (hearts, movement, moves, stats) goes through `ctx.effects` (`src/play/effects.js`) with its own source name, or `game.addHeart()` for a heart container he keeps. Taking it away gives back exactly what it gave. *(ours)* [check: effects, by eye]
+- [ ] Use `player.hurt` for damage and `game.heal` for healing. Pass damage in ordinary hits and healing in hearts. In points mode each unit converts to one ordinary hit’s worth of points. Use `game.healthText()` for on-screen amounts. [check: health, healthBrowser, by eye]
+- [ ] In all three health displays, Lad and Lass look tired while alive with one ordinary hit or less left. They recover above that amount. Skip this pose when their full health is only one hit. [check: idles]
 - [ ] Anything timed in play counts game time, never `setTimeout` or the wall clock, so pausing or sleep does not use it up. *(ours)* [check: timers, by eye]
 - [ ] Anything that moves by itself uses the `dt` it is given or `ctx.time`, never a clock of its own, so that it slows down with the world in the Zoom Boots. The hero's own timing uses `ctx.heroTime`. *(ours)* [check: zoomBoots, by eye]
 - [ ] Whatever the piece makes, it frees: playing a level ten times leaves no extra shapes or textures. *(ours)* [check: longrun, by eye]
+- [ ] When the interface paints a picture once on a canvas and keeps it for later, pass the canvas to `keepCanvas` in `src/gfx/keepPictures.js` so the picture survives a graphics reset. Canvas textures are saved automatically. Check that the picture returns after a reset. [check: cardReset, by eye]
 - [ ] Shaders never multiply the running time by a value that can change. Add the movement up frame by frame. *(ours)* [by eye]
 - [ ] Code the title screen uses does not import from the meadow, editor or play chunks; `dev/qa/w3_chunks.mjs` checks it. *(ours)* [check: w3_chunks]
-- [ ] Sound goes through `sfx` or the music engine, never its own AudioContext. Code that keeps audio nodes listens to `onRenew`. *(ours)* [check: audio]
+- [ ] Sound goes through `sfx` or the music engine. Only `src/audio` creates an AudioContext or audio nodes. Route live sounds through `play` in `src/audio/player.js` with a key that includes everything that affects the sound so it can be reused. Code that keeps audio nodes listens to `onRenew`. Test long sessions in Firefox and Chromium. *(ours)* [check: audio, longrunAudio, playerSound, longrunFirefox]
+- [ ] Give each new instrument or drum kit a plain name, an entry in the Music Room and a measured level in `src/audio/levels.js`. Check tuning and listen for clicks at the start and end of notes. For recordings, use CC0 sources, keep the source details and encode at 128 kbps. *(ours)* [check: musicVoices, musicLevels]
 - [ ] A sign over a piece shows only where its key works: the sign and the key ask the same function. For rides that is `rideInReach()`. *(ours)* [check: rideSign]
 - [ ] Every setting of the player is in Settings, once. Other menus open it (`app.openSettings`) and hold no switch or level of their own. *(w: Options and Settings held the same things twice)* [check: oneSettings]
+- [ ] In a 2D view, anything Lad can use within 2 m of depth works whichever way he faces. *(w)* [check: paths2d]
+- [ ] Anything that can be given movement can follow the bend of the 2D path it stands on. *(w: "not just for platforms, but for anything to which movement can be applied")* [check: paths2d]
 
 ## 9. Moves, attacks and animation
 
+- [ ] Watch Lad and Lass crouch and crawl with knees pointing forward and boots tucked back. Check the lower profile, cloth over raised knees, the return from a sweep and the push-off into a backflip. The charged sky kick keeps its full arc. [by eye]
+- [ ] Every disc weapon uses `grip: 'disc'` and reports its motion through `tell` in `src/systems/discus.js`. Lad and Lass share the hold, throw, tracking and catch. The disc leaves the hand on the press. The arm follows through in the direction of the throw while the legs keep moving. Watch both heroes follow the disc and catch it. [check: discus, weaponsHeld, by eye]
 - [ ] Anything that adds or changes a move of Lad's works with the moves menu: it can be switched on or off, and adjusted, at every level the menu supports. [check: moves_menu, moveset]
 - [ ] An air move asks `player.canFollow(next, standardAnswer)` and is listed in `FOLLOW_NEXT` / `FOLLOW_FROM`. A new move has a label, group and how-to in `src/play/player/moveset.js` and a show in `src/editor/moves/stage.js`. A move taught by a rule uses `setMove(name, on, { rule: true })`. *(ours)* [check: moveset, by eye]
 - [ ] Picking something up is never a downgrade. Holding a weapon does not take away the spin. [check: spin31, by eye]
+- [ ] For each new or remade weapon, set `hands` to 1 or 2 in its record. Add the weapon to the matching hand-count test in `dev/qa/successor/loadout.test.mjs`. [check: loadout]
+- [ ] On Lad and Lass, show the spare weapon in the free hand and the stowed weapon on the back. Leave room for back gear. Switching to the mallet while running keeps the pose intact. [check: weaponsHeld, by eye]
 - [ ] What Lad carries is hugged in front of his chest, with both mittens touching it. Never overhead. At a wall the load touches first and he stops behind it; over steps, up slopes and on a mount he lifts it higher, still in front. [check: carry]
 - [ ] A ride Lad hangs from has a line in `src/play/player/ridegrips.js` saying where his hands go, and they reach it at every size. With his arms full, one hand holds on and the other hugs the load. [check: carry]
 - [ ] A ride whose shape the usual collision columns can't follow brings its own `rideBoxes`. One with no place for a horn or wheels sets `noGarage`. One with its own controls names them in `rideHint()`. *(ours)* [by eye]
 - [ ] Anything meant to be climbed on foot, such as stairs and ramps, also works with something in Lad's arms. *(ours)* [check: carry]
 - [ ] A piece that hides the hero inside it hides what he carries as well (`hidePlayer`, or a hold with `hide`). The check covers the cannon and the hiding barrel. *(ours)* [check: carry, by eye]
 - [ ] A weapon's picture in the gear strip shows its shape at a glance, not end on. Turn it with `picture` in its record. *(ours)* [by eye]
+- [ ] Every weapon has a page under Attacks in the pause menu. Reuse the words and pictures for shared moves from `src/systems/weaponMoves.js`. Put unique moves in the weapon’s `attacks` record with a picture for each in `movePictures.js`. Show them alongside the shared moves without a separate heading or marker. Keep each line to a few words. [check: weaponAttacks, by eye]
 - [ ] An attack looks like an attack, and **its effect shows its reach**: the swoosh covers what it hits. [check: run_punch, by eye]
 - [ ] An effect happens where the thing it belongs to happens, and suits the piece at every size: leaves fly where the coin comes out, on a large tree too. [check: trees, by eye]
 - [ ] An effect that turns or repeats moves in small steps, under about 40 degrees a frame at 60 frames a second. Faster than that, the eye sees several copies. *(ours, from w's note that the spin's slashes looked multiplied; the check covers the spin)* [check: run_punch, by eye]
@@ -257,10 +291,14 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 - [ ] A weapon is looked at in both heroes' hands: aiming, swimming, riding, climbing and in first person. Its moving parts and picked colours show in each. *(ours)* [check: weaponsHeld, by eye]
 - [ ] An idle does not start at once: the hero stands still first, with long pauses between idles. Lad and Lass have the same number. *(w)* [check: idles]
 - [ ] A hand travels from one place to the next on a path; it never jumps or passes through the body. *(ours; the check covers the idles only)* [check: idles, by eye]
+- [ ] Anything that hangs from the hips (skirt, dress, gown, kilt, coat, robe) uses the cloth rig in `drape.js` and gets no fixes of its own. No pose may test for a garment; fix the rig for all of them. Judge it on jank and on the cloth staying one piece, never on how far it rides up. *(w: "future clothing items can simply be modeled and added without bespoke checks and fixes for each of them")* [check: drape, by eye]
+- [ ] A foe can be hit, knocked over, picked up and thrown like the others, or its hand-over says why not (too big, a boss). *(ours)* [check: fight, by eye]
+- [ ] A new attack draws its reach in "Show hitboxes" (`seeHit`), and the reach drawn is the reach used. *(ours)* [by eye]
 
 ## 10. Dying and coming back
 
 - [ ] By default, dying puts **everything back to how it was when the checkpoint was reached**. If the piece can be collected, beaten, broken, opened, moved or switched, test it: change it after a checkpoint, die, and look; then change it before the checkpoint, die, and look. [check: rewind.sweep, rewind]
+- [ ] Assign each new, moved or remade piece to the right group under “When the hero dies”. List it in `comeBack.test.mjs` and set `diesAs` if `kindOf` would pick the wrong group. Try both “Come back” and “Stay”. [check: comeBack, comeBack.sweep]
 - [ ] Run `node dev/qa/rewind.sweep.mjs --only=<id>`. State kept in closures or module tables needs `ctx.rewind.add` or `rewindTable`; lasting records use `rewindKeep` (see `src/play/rewind.js`). *(ours)* [check: rewind.sweep]
 - [ ] Anything that can fall or leave the level asks `world.killY` or `world.deathZones`, never `settings.killY`. A new move or ride that carries Lad down on purpose is not a long fall: add it to `CARRIED`, or report it as grounded or wet. *(ours)* [check: falling, deathZones]
 - [ ] Maker-only zone pieces do not count toward the level's bounds (`countsAsPiece`). A piece that reaches beyond its size says so through `sizeFor`/`baseFor`, or an `offset` prop. *(ours)* [check: deathZones, by eye]
@@ -289,5 +327,6 @@ Not rules yet. The first comes from the settings report, which w has not ruled o
 - [ ] Nothing else changed. If you were asked for one thing about a look, everything else stays as it was. [by eye]
 - [ ] It was looked at in the real game and editor, at normal play distance. *(ours)* [by eye]
 - [ ] It was tried resized, stretched, turned, grouped and moving; with Lad on foot and riding; and with enemies, where those apply. *(ours)* [check: works, pieceEditor, by eye]
-- [ ] `node dev/qa/successor/gate.mjs` shows no new failure. *(ours)* [by eye]
+- [ ] For an experiment on a playground or test page, run only the quick checks for the change being tried. Once w approves it for the game, run the full checks once on GitHub as part of the merge. [by eye]
+- [ ] For a game merge, `node dev/qa/successor/gate.mjs` shows no new failure. *(ours)* [by eye]
 - [ ] The hand-over names the branch, what changed, what was tested, what was **not** tested, and any new general rule for this list. *(ours)* [by eye]
