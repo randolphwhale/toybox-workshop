@@ -62,7 +62,7 @@ function bluefire({ runs, blocks }) {
 const cut = (o) => chipped({ joints: 1.25, depth: 0.3, wide: 0.42, wobble: 0.24, rise: 1.15, often: 0.6, ...o });
 export default {
   id: 'hellBrimstone', label: 'Hell: brimstone', words: { cover: 'Sulphur', earth: 'Rock' }, design: { cover: CRUST, earth: { v1: ROCK, v2: ROCK } },
-  shape: { overhang: 0.2, capT: 0.46, capR: 0.4, capBevel: 0.2, bodyR: 0.24, bodyBevel: 0.09 }, lipShade: 0.72, sideTop: 1.08, sideBottom: 0.8, blades: false, curved: { flat: false },
+  shape: { overhang: 0.17, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.24, bodyBevel: 0.09 }, lipShade: 0.72, sideTop: 1.08, sideBottom: 0.8, blades: false, curved: { flat: false },
   cover: { paint: flatPaint(CRUST), patch: 6, tint: { warm: [1.04, 0.98, 0.9], cool: [0.97, 1, 1], soft: [0.2, 0.8] }, material: { paint: CRYSTAL, finish: infernal({ warm: 0.5, hot: false }) } },
   sides: { ...oneWall(ROCK, null), crisp: {}, tint: { warm: [1.08, 1, 0.96], cool: [0.86, 0.9, 1.06], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: '#33101c', material: { flat: true, finish: infernal({ warm: 0.7, hot: false }) } },
   vary: { label: 'Rock',

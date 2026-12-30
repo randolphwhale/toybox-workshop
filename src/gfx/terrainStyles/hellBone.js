@@ -4,7 +4,7 @@
 import { rng } from '../terrainPaint.js';
 import { batchMesh, beside, blend, clamp, colour, curve, edgeSpots, flatPaint, frame, infernal, newBatch, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, tube, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
 
-const FLOOR = '#eadbbb', EARTH = '#6a4687', DARK = '#53396f', OVER = 0.24;
+const FLOOR = '#eadbbb', EARTH = '#6a4687', DARK = '#53396f', OVER = 0.17;
 function trodden() { // 9 m: long bones and knuckles lying every way, trodden flat into violet dust
   const R = rng(531), list = []; for (let n = 0; n < 6000 && list.length < 100; n++) { const big = list.length < 30, s = { x: R(), y: R(), t: R() * Math.PI, l: big ? 0.066 + 0.03 * R() : 0, w: big ? 0.0165 + 0.004 * R() : 0.008 + 0.012 * R(), k: R() }, gapTo = (o) => { let d = 9; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) d = Math.min(d, Math.hypot((((s.x + Math.cos(s.t) * s.l * i - o.x - Math.cos(o.t) * o.l * j) % 1) + 1.5) % 1 - 0.5, (((s.y + Math.sin(s.t) * s.l * i - o.y - Math.sin(o.t) * o.l * j) % 1) + 1.5) % 1 - 0.5)); return d; }; if (list.every((o) => gapTo(o) > (s.w + o.w) * (big ? 1.7 : 1.32))) list.push(s); }
   const N = 16, bins = Array.from({ length: N * N }, () => []); list.forEach((s) => { const seen = new Set(), r = s.l + s.w * 2.6; for (let a = -r; a <= r + 1e-9; a += r / 6) for (let b = -r; b <= r + 1e-9; b += r / 6) seen.add((Math.floor((s.x + a + 2) * N) % N) + N * (Math.floor((s.y + b + 2) * N) % N)); seen.forEach((q) => bins[q].push(s)); });
@@ -49,7 +49,7 @@ function skulls({ runs, blocks }) {
 }
 export default {
   id: 'hellBone', label: 'Hell: boneyard', words: { cover: 'Bones', earth: 'Earth' }, design: { cover: FLOOR, earth: { v1: DARK, v2: EARTH } },
-  shape: { overhang: OVER, capT: 0.42, capR: 0.42, capBevel: 0.19, bodyR: 0.28, bodyBevel: 0.16 }, lipShade: 0.72, sideTop: 1.1, sideBottom: 0.78, blades: false, curved: {},
+  shape: { overhang: OVER, capT: 0.42, capR: 0.36, capBevel: 0.17, bodyR: 0.22, bodyBevel: 0.13 }, lipShade: 0.72, sideTop: 1.1, sideBottom: 0.78, blades: false, curved: {},
   cover: { paint: flatPaint(FLOOR), patch: 7, tint: { warm: [1.03, 1, 0.95], cool: [0.95, 0.92, 1], soft: [0.2, 0.8] }, material: { paint: overlay('helltrodden', trodden, 9, FLOOR, 'ground', 0.97), finish: infernal({ warm: 0.6, hot: false }) } },
   sides: { tint: { warm: [1.1, 1, 0.98], cool: [0.86, 0.9, 1.04], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: '#241433', material: { finish: infernal({ warm: 0.5, hot: false }) } },
   vary: { label: 'Bones',
