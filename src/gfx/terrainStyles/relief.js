@@ -7,13 +7,15 @@
 // along, up: [spacing] or a function (lo, hi) -> coordinates of the grid lines it needs that way; up left out = one line every 0.5 m
 // mean: the usual depth. A block's corners lie back by just that much, so they stay whole and neither stick out nor crumble
 // carve(net, prims, much): much under 1 = shallower, for a block that is bent round afterwards
+// joined: true = a wall made of joined blocks is as deep as the whole they make, not as the thin box a part of it may be cut into; and it comes back out to its
+// outline where it meets the ground in front of it, so that nothing of that ground shows at its foot. foot: how far under the ground's top its earth ends (the cover's thickness)
 // reach: how far in from the edge a flat top gives way with it (more than the deepest depth)
 const every = (s) => (lo, hi) => { const o = []; for (let i = Math.ceil(lo / s); i * s <= hi; i++) o.push(i * s); return o; }, asLines = (v) => (typeof v === 'function' ? v : every(v));
 // a corner that starts or ends at some height (a window's, say) comes in gradually over these steps
 const LEVELS = [0, -0.25, 0.25, -0.5, 0.5];
 // The surface has its points halfway between grid lines. crease(x): a point exactly at x, where the slope changes. gap(x): one just before and one just after, where the depth jumps
 export const crease = (x) => [x - 0.02, x + 0.02], gap = (x) => [x - 0.04, x, x + 0.04];
-export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, slide = null, ...rest }) {
+export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, slide = null, joined = false, foot = 0.4, ...rest }) {
   const across = asLines(along), high = asLines(up);
   return {
     ...rest,
@@ -22,7 +24,8 @@ export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, 
       const { pos, nor, prim } = net, n = prim.length, e = 0.01, move = new Float32Array(n * 3); net.shade = new Float32Array(n).fill(1);
       const inside = (i, p, q, h) => prims.some((P, k) => k !== i && P.a === prims[i].a && h > P.lo[P.a] && h < P.hi[P.a] && P.edge(p, q) < -0.03);
       // a small block has shallow relief, or little would be left of it
-      const small = prims.map((P) => { const [u, w] = [(P.a + 1) % 3, (P.a + 2) % 3], s = Math.min(P.hi[u] - P.lo[u], P.hi[w] - P.lo[w]); return { k: Math.min(1, Math.max(0.12, (s - 0.6) / 3)), far: Math.min(reach, s * 0.42) }; });
+      const small = prims.map((P) => { const [u, w] = [(P.a + 1) % 3, (P.a + 2) % 3], s = Math.min(P.hi[u] - P.lo[u], P.hi[w] - P.lo[w]); if (joined && !P.s) { const wide = [u, w].map((x) => { const y = x === u ? w : u; let [lo, hi] = [P.lo[x], P.hi[x]]; for (let n = 0; n < 3; n++) for (const Q of prims) if (Q.lo[x] < hi + 0.6 && Q.hi[x] > lo - 0.6 && Q.lo[y] < P.hi[y] - 0.1 && Q.hi[y] > P.lo[y] + 0.1 && Q.lo[P.a] < P.hi[P.a] - 0.1 && Q.hi[P.a] > P.lo[P.a] + 0.1) { lo = Math.min(lo, Q.lo[x]); hi = Math.max(hi, Q.hi[x]); } return hi - lo; }), all = Math.min(...wide); if (all > s + 0.1) return { k: Math.min(1, Math.max(0.12, (all - 0.6) / 3), s / 0.55), far: Math.min(reach, s * 0.95) }; }
+        return { k: Math.min(1, Math.max(0.12, (s - 0.6) / 3)), far: Math.min(reach, s * 0.42) }; });
       // and the corners of a block stay whole. A corner where the wall runs on into the next block is none
       const real = new Map(), corner = (i, c, h) => { const key = i * 4 + c + '|' + Math.round(h * 4); let o = real.get(key); if (o === undefined) { const P = prims[i], a = P.a, e = Math.min(0.3, (P.hi[a] - P.lo[a]) / 2); h = Math.max(P.lo[a] + e, Math.min(P.hi[a] - e, Math.round(h * 4) / 4)); const u = (P.a + 1) % 3, w = (P.a + 2) % 3, su = c & 1 ? 1 : -1, sw = c & 2 ? 1 : -1, p = su > 0 ? P.hi[u] : P.lo[u], q = sw > 0 ? P.hi[w] : P.lo[w]; real.set(key, o = !inside(i, p + su * 0.08, q - sw * 0.12, h) && !inside(i, p - su * 0.12, q + sw * 0.08, h) && [p, q]); } return o; };
       const whole = (i, p, q, h) => { let m = 1; for (let c = 0; c < 4; c++) { const o = corner(i, c, h); if (!o) continue; const d = Math.max(Math.abs(p - o[0]), Math.abs(q - o[1])); if (d < 0.75) { const f = Math.max(0, (d - 0.2) / 0.55); m = Math.min(m, f * f * (3 - 2 * f)); } } return m; };
@@ -42,13 +45,15 @@ export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, 
         const busy = prims.some((Q) => [Q.lo[y], Q.hi[y]].some((e) => e > a - 0.75 && e < b + 0.75) && Q.lo[x] < edge + 0.15 && Q.hi[x] > edge - 0.15 && h > Q.lo[P.a] - 0.8 && h < Q.hi[P.a] + 0.8); c = 0;
         if (!busy) for (const q of cols.get(wall(i, s, sg)) || []) if (q / 1000 > a + 0.05 && q / 1000 < b - 0.05 && (!c || Math.abs(q / 1000 - (a + b) / 2) < Math.abs(c - (a + b) / 2))) c = q / 1000; cells.set(key, c); return c; };
       const slid = (i, s, sg, h, t) => { const [e, a, b] = slide(t, h, s), c = pivot(i, s, sg, h, a, b); return !c ? t : t < c ? a + (t - a) / (c - a) * (e - a) : b - (b - t) / (b - c) * (b - e); };
+      const feet = new Map(), risen = (i, s, sg, edge, t, h) => { const key = [i, s, sg, Math.round(t * 20), Math.round(h * 40)].join(); let f = feet.get(key); if (f === undefined) { f = 1; for (let g = 0.02; g < foot + 0.42; g += 0.08) { const out = edge + sg * 0.3; if (s ? inside(i, t, out, h - g) : inside(i, out, t, h - g)) { const x = Math.min(1, Math.max(0, (g - foot) / 0.4)); f = x * x * (3 - 2 * x); break; } } feet.set(key, f); } return f; };
       // (in1: the height just inside the block, or, at the foot of a wall, just above the ground it stands on)
       for (let v = 0; v < n; v++) {
         const i = prim[v], P = prims[i]; if (P.s) continue; const a = P.a, ax = [(a + 1) % 3, (a + 2) % 3], c = ax.map((x) => pos[v * 3 + x]), h = pos[v * 3 + a], tilt = nor[v * 3 + a], own = tilt > 0 ? h > P.hi[a] - 0.35 : h < P.lo[a] + 0.35, in1 = Math.abs(tilt) > 0.3 ? h + Math.sign(tilt) * (own ? -0.12 : 0.06) : h, { k: thin, far } = small[i]; let tone = 1, face = 0;
         for (const s of [0, 1]) { const x = ax[s], t = c[1 - s]; for (const sg of [-1, 1]) { const edge = sg > 0 ? P.hi[x] : P.lo[x], dist = (edge - c[s]) * sg; if (dist >= far) continue;
           const out = edge + sg * 0.06; if (s ? inside(i, t, out, in1) : inside(i, out, t, in1)) continue; // another block carries on here
           const free = freed(i, s, c, in1, far);
-          const k = Math.min(1, 1 - (dist - 0.03) / far), go = slide ? slid(i, s, sg, h, t) : t, o = depth(go, h, s, P), [d, dark] = typeof o === 'number' ? [o, 1] : o; move[v * 3 + ax[1 - s]] += (go - t) * k; move[v * 3 + x] -= sg * (mean + (d - mean) * free * much) * thin * k;
+          const rise = joined ? risen(i, s, sg, edge, t, h) : 1;
+          const k = Math.min(1, 1 - (dist - 0.03) / far), go = slide ? slid(i, s, sg, h, t) : t, o = depth(go, h, s, P), [d, dark] = typeof o === 'number' ? [o, 1] : o; move[v * 3 + ax[1 - s]] += (go - t) * k; move[v * 3 + x] -= sg * (mean + (d - mean) * free * much) * thin * k * rise;
           const f = Math.max(0, nor[v * 3 + x] * sg); if (f > face) { face = f; tone = 1 + (dark - 1) * f * (0.3 + 0.7 * free * thin); } } }
         net.shade[v] = tone;
       }
