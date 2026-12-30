@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { rng, canvas, canvasTexture, softField, soften } from '../terrainPaint.js';
 import { terrainMaterial } from '../terrainMaterial.js';
 import { Shapes, groundMaterial, edges } from './bogKit.js';
+import { sweep } from './edges.js';
 import { stamp } from './forestKit.js';
 import { flatPaint, overlay, wallFor, TAU } from './desertKit.js';
-import { rimAlong, walls, Boards } from './hauntKit.js';
+import { landEdges, rimAlong, straights, walls, Boards } from './hauntKit.js';
 
 const WINE = '#96495a', PAINT = '#7d9a94', PAPER = '#d3bf95', grey = (k) => [k, k, k];
 
@@ -42,17 +43,17 @@ let goldMat = null; const gold = () => { if (!goldMat) { goldMat = terrainMateri
 
 // A twisted cord along the edge and a fringe under it, a few threads short in places
 function fringe(list, K) {
-  const S = new Shapes(), total = list.reduce((n, e) => n + e.end - e.start, 0), cell = Math.max(0.15, total / 460);
+  const S = new Shapes(), total = list.reduce((n, e) => n + e.end - e.start, 0), cell = Math.max(0.16, total / 380);
   for (const e of list) { const y = e.lip + 0.045, steps = [], add = (a, b, most) => { const n = Math.max(1, Math.ceil((b - a) / most)); for (let i = 0; i < n; i++) steps.push(a + (b - a) * i / n); }; add(e.start, e.a, 0.12); add(e.a, e.b, 6); add(e.b, e.end, 0.12); steps.push(e.end);
-    S.add(steps.map((s) => Array.from({ length: 6 }, (_, i) => { const q = i / 6 * TAU; return e.rim(s, -0.02 + Math.cos(q) * 0.05, y + Math.sin(q) * 0.05); })), steps.map(() => grey(1.1)));
-    rimAlong(e, cell, 17, (s, R) => { const thin = Math.sin(s * 0.9 + e.line % 5) * Math.cos(s * 0.37 + 2); if (thin > 0.82 && R() < 0.75) return; const L = Math.min(e.drop * 0.5, 0.25 + 0.06 * R()), w = cell * 0.42, sway = (R() - 0.5) * 0.05, row = [[0, 0.55, 0.035, 0.86], [0.09, 0.5, 0.032, 0.78], [0.15, 0.8, 0.042, 1.0], [L, 1.05, 0.036, 1.12]];
-      S.add(row.map(([d, f, h]) => Array.from({ length: 5 }, (_, i) => { const q = i / 5 * TAU; return e.rim(s + sway * d / L + Math.cos(q) * w * f, -0.045 + Math.sin(q) * h, y - 0.02 - d); })), row.map((q) => grey(q[3] * (0.94 + 0.12 * R())))); }); }
+    S.add(steps.map((s) => Array.from({ length: 5 }, (_, i) => { const q = i / 5 * TAU; return e.rim(s, -0.02 + Math.cos(q) * 0.05, y + Math.sin(q) * 0.05); })), steps.map(() => grey(1.1)));
+    rimAlong(e, cell, 17, (s, R) => { const thin = Math.sin(s * 0.9 + e.line % 5) * Math.cos(s * 0.37 + 2); if (thin > 0.82 && R() < 0.75) return; const L = Math.min(e.drop * 0.5, 0.25 + 0.06 * R()), w = cell * 0.42, sway = (R() - 0.5) * 0.05, row = [[0, 0.55, 0.035, 0.86], [0.1, 0.5, 0.032, 0.78], [L, 1.05, 0.036, 1.12]];
+      S.add(row.map(([d, f, h]) => Array.from({ length: 3 }, (_, i) => { const q = (i / 3 + 0.25) * TAU; return e.rim(s + sway * d / L + Math.cos(q) * w * f, -0.045 + Math.sin(q) * h, y - 0.02 - d); })), row.map((q) => grey(q[3] * (0.94 + 0.12 * R())))); }); }
   return S.mesh(gold(), 'fringe');
 }
 // Panelling: skirting, rails and stiles, with raised fields between them. The bays are shared out evenly over each wall
-function panels(blocks, lipT, material) {
+function panels(list, material) {
   const B = new Boards(1.6), D = 0.05;
-  for (const w of walls(blocks, lipT)) { const W = w.s1 - w.s0, H = w.y1 - w.y0; if (W < 0.5 || H < 0.4) continue; const e = 0.02, s0 = w.s0 - e, s1 = w.s1 + e, skirt = w.foot && H > 1.15 ? 0.3 : 0.12, y0 = w.y0 + skirt, top = Math.min(0.16, H * 0.16), y1 = w.y1 - top;
+  for (const w of list) { const W = w.s1 - w.s0, H = w.y1 - w.y0; if (W < 0.5 || H < 0.4) continue; const e = 0.02, s0 = w.s0 - e, s1 = w.s1 + e, skirt = w.foot && H > 1.15 ? 0.3 : 0.12, y0 = w.y0 + skirt, top = Math.min(0.16, H * 0.16), y1 = w.y1 - top;
     if (w.foot && H > 1.15) { B.add(w, [s0 - 0.05, s1 + 0.05, w.y0 - 0.04, w.y0 + skirt - 0.05], [-0.2, D + 0.07], 0.03, 0.94, { grain: 'x', off: w.line % 7 / 7 }); B.add(w, [s0 - 0.02, s1 + 0.02, w.y0 + skirt - 0.07, w.y0 + skirt + 0.02], [-0.2, D + 0.035], 0.03, 1.04, { grain: 'x' }); } else B.add(w, [s0, s1, w.y0 - (w.foot ? 0.04 : 0), y0], [-0.2, D], 0.018, 0.96, { grain: 'x' });
     B.add(w, [s0, s1, y1, w.y1 + (w.lip ? 0.1 : 0.012)], [-0.2, D], 0.018, 1, { grain: 'x', off: 0.3 });
     const h = y1 - y0, rows = h > 2.5 ? [0.85, ...Array(Math.max(1, Math.round((h - 0.85) / 1.9))).fill(0)] : [0], rest = (h - (rows[0] || 0)) / rows.filter((r) => !r).length, n = Math.max(1, Math.round(W / 1.35)), bay = W / n, st = Math.min(0.17, bay * 0.2); let y = y0;
@@ -66,9 +67,9 @@ function panels(blocks, lipT, material) {
 // Papered walls: skirting, a rail under the ceiling, and strips of paper that have let go at the top and rolled forward
 const PLASTER = [0.45, 0.36, 0.32], BACK = [1.02, 0.94, 0.8], FRONT = [0.83, 0.71, 0.5];
 let peelMat = null; const peeled = () => { if (!peelMat) { peelMat = terrainMaterial({ color: '#d9c9a6', amp: 0.4, warm: [1.04, 1.01, 0.96], cool: [0.92, 0.94, 0.98], shade: [1, 1, 1] }); peelMat.emissive.set('#241f16'); } return peelMat; };
-function papered(blocks, lipT) {
+function papered(list) {
   const B = new Boards(1.6), S = new Shapes(); let left = 26;
-  for (const w of walls(blocks, lipT)) { const W = w.s1 - w.s0, H = w.y1 - w.y0; if (W < 0.5 || H < 0.5) continue; const s0 = w.s0 - 0.015, s1 = w.s1 + 0.015, tall = H > 1.3;
+  for (const w of list) { const W = w.s1 - w.s0, H = w.y1 - w.y0; if (W < 0.5 || H < 0.5) continue; const s0 = w.s0 - 0.015, s1 = w.s1 + 0.015, tall = H > 1.3;
     if (w.foot) { const k = tall ? 0.34 : 0.18; B.add(w, [s0 - 0.05, s1 + 0.05, w.y0 - 0.04, w.y0 + k - 0.08], [-0.2, 0.07], 0.025, 0.95, { grain: 'x', off: w.line % 5 / 5 }); B.add(w, [s0 - 0.02, s1 + 0.02, w.y0 + k - 0.1, w.y0 + k], [-0.2, 0.045], 0.03, 1.08, { grain: 'x' }); }
     const rail = w.head && tall ? w.y1 - 0.12 : null; if (rail) B.add(w, [s0 - 0.02, s1 + 0.02, rail - 0.05, rail + (w.lip ? 0.26 : 0.132)], [-0.2, 0.055], 0.03, 1.02, { grain: 'x', off: 0.4 });
     if (!rail || H < 1.7) continue;
@@ -82,6 +83,13 @@ function papered(blocks, lipT) {
   return [B.mesh(trim(), 'skirting'), S.mesh(peeled(), 'peeling')].filter(Boolean);
 }
 
+// Slopes, rings, paths and drawn land: the cord and fringe, and a skirting that follows the wall round every bend
+function skirted(list, K, seed, material) {
+  const B = { pos: [], nor: [], col: [], idx: [] }, o = K.overhang; for (const e of list) sweep(B, e, [[-o - 0.2, -0.04], [-o - 0.2, 0.3], [-o + 0.035, 0.3], [-o + 0.06, 0.26], [-o + 0.09, 0.22], [-o + 0.09, -0.04]], [1, 1, 1], { foot: true });
+  const out = [fringe(landEdges(list, K, seed), K)]; if (B.idx.length) { const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', B.pos], ['normal', B.nor], ['color', B.col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: B.pos.length / 3 }, (_, i) => [(B.pos[i * 3] + B.pos[i * 3 + 2]) / 1.6, B.pos[i * 3 + 1] / 1.6]).flat(), 2)); g.setIndex(B.idx); const m = new THREE.Mesh(g, material); m.name = 'skirting'; m.castShadow = m.receiveShadow = true; out.push(m); }
+  return out.filter(Boolean);
+}
+
 export default {
   id: 'hauntManor', label: 'Haunting: Old Manor', words: { cover: 'Carpet', earth: 'Walls' },
   design: { cover: WINE, earth: { v1: PAPER, v2: PAINT } }, shape: { overhang: 0.17, capT: 0.36, capR: 0.34, capBevel: 0.16, bodyR: 0.12, bodyBevel: 0.09 },
@@ -90,6 +98,6 @@ export default {
   sides: { tint, glow: 0x1b2523, grain: () => canvas(256, 256, (g, S) => { g.fillStyle = '#808080'; g.fillRect(0, 0, S, S); softField(g, S, 117, 30, 20, 50, ['#8e8b86', '#73716e'], '40'); soften(g, S, S, 2); }), material: { shade: [0.95, 0.92, 0.92] },
     v1: { paint: () => canvas(8, 8, (g) => { g.fillStyle = PAPER; g.fillRect(0, 0, 8, 8); }), plain: () => canvas(8, 8, (g) => { g.fillStyle = PAPER; g.fillRect(0, 0, 8, 8); }) }, v2: { paint: wood, layers: [[40, 0, '#5d7672']], crisp: null } },
   vary: { label: 'Walls',
-    v2: { label: 'Panelled', dress: ({ runs, blocks, K, seed, shift }) => [panels(blocks, K.capT, joinery(shift.earth)), fringe(edges(runs, K, seed, 0.35), K)].filter(Boolean) },
-    v1: { label: 'Papered', sides: { ...PAPERED, glow: 0x2a2418 }, dress: ({ runs, blocks, K, seed }) => [...papered(blocks, K.capT), fringe(edges(runs, K, seed, 0.35), K)].filter(Boolean) } },
+    v2: { label: 'Panelled', landDress: ({ edges: list, K, seed, shift }) => [panels(straights(list, K), joinery(shift.earth)), ...skirted(list, K, seed, joinery(shift.earth))].filter(Boolean), dress: ({ runs, blocks, K, seed, shift }) => [panels(walls(blocks, K.capT), joinery(shift.earth)), fringe(edges(runs, K, seed, 0.35), K)].filter(Boolean) },
+    v1: { label: 'Papered', sides: { ...PAPERED, glow: 0x2a2418 }, landDress: ({ edges: list, K, seed }) => [...papered(straights(list, K)), ...skirted(list, K, seed, trim())], dress: ({ runs, blocks, K, seed }) => [...papered(walls(blocks, K.capT)), fringe(edges(runs, K, seed, 0.35), K)].filter(Boolean) } },
 };

@@ -6,7 +6,7 @@ import { terrainMaterial } from '../terrainMaterial.js';
 import { Shapes, groundMaterial, edges, smooth } from './bogKit.js';
 import { soft, TAU } from './desertKit.js';
 import { wallSpots } from './desertKit.js';
-import { combed, rimAlong } from './hauntKit.js';
+import { combed, landEdges, landSpots, rimAlong } from './hauntKit.js';
 
 const PALE = '#a9c6b4', SOIL = '#746a7c', TILE = 9;
 const TINT = { warm: [1.1, 1.06, 0.98], cool: [0.8, 0.92, 1.0], soft: [0.2, 0.8] };
@@ -35,8 +35,8 @@ const grey = (k) => [k, k, k];
 // Locks of long grass hanging from under the round of the edge. They all sweep the same way along the wall, longer and shorter in slow waves. Two rows, the
 // back one darker, so that they close up like hair instead of standing side by side like teeth
 function locks(list, K, material) {
-  const S = new Shapes(), uv = [], total = list.reduce((n, e) => n + e.end - e.start, 0), cell = Math.max(0.17, total / 400);
-  for (const e of list) for (const back of [1, 0]) rimAlong(e, cell * (back ? 1.35 : 1), 3 + back, (s, R) => { const wave = 0.5 + 0.32 * Math.sin(s * 0.83 + e.line % 7) + 0.18 * Math.sin(s * 2.1 + 1), t = e.top - e.lip, L = Math.min(e.drop * 0.7, (0.07 + 0.72 * wave * wave) * (0.5 + 0.75 * R()) + (back ? 0.12 : 0.03)), w = (0.1 + 0.07 * R()) * (cell / 0.17) ** 0.7 * (back ? 1.3 : 1), sweep = (0.05 + 0.42 * L) * (0.6 + 0.7 * R()), k = (back ? 0.72 : 0.93) + 0.12 * R(), h0 = t * 0.5, first = S.nor.length, o0 = back ? -0.075 : 0;
+  const S = new Shapes(), uv = [], total = list.reduce((n, e) => n + e.end - e.start, 0), cell = Math.max(0.19, total / 300);
+  for (const e of list) for (const back of [1, 0]) rimAlong(e, cell * (back ? 1.35 : 1), 3 + back, (s, R) => { const wave = 0.5 + 0.32 * Math.sin(s * 0.83 + e.line % 7) + 0.18 * Math.sin(s * 2.1 + 1), t = e.top - e.lip, L = Math.min(e.drop * 0.7, (0.07 + 0.72 * wave * wave) * (0.5 + 0.75 * R()) + (back ? 0.12 : 0.03)), w = (0.1 + 0.07 * R()) * (cell / 0.17) ** 0.8 * (back ? 1.3 : 1), sweep = (0.05 + 0.42 * L) * (0.6 + 0.7 * R()), k = (back ? 0.72 : 0.93) + 0.12 * R(), h0 = t * 0.5, first = S.nor.length, o0 = back ? -0.075 : 0;
     // [down from the top, out from the lip's edge, half width, thickness, brightness]
     const row = [[h0, -0.03, 0.8, 0.02, 0.98], [t * 0.78, 0.0, 1, 0.032, 0.95], [t + L * 0.3, -0.02, 0.85, 0.034, 0.88], [t + L * 0.68, -0.055, 0.52, 0.028, 0.86]];
     const rings = row.map(([d, o, f, h]) => { const x = s + sweep * smooth((d - h0) / (t + L - h0)), m = f * w; return [e.rim(x - m, o + o0 - 0.035, e.top - d), e.rim(x, o + o0 + h, e.top - d), e.rim(x + m, o + o0 - 0.035, e.top - d)]; });
@@ -54,9 +54,9 @@ function tuft(B, { p, n, R }) {
   B.col.push(...S.col); for (const i of S.idx) B.idx.push(first + i);
 }
 // Burrows: a round mouth with a worn, heaped rim, dark inside, and the soil that was thrown out below it
-function burrows(blocks, material) {
-  const S = new Shapes(), N = 20, had = [], pair = (q) => { const twin = had.some((o) => o.a === q.a && o.sg === q.sg && Math.abs(o.at - q.at) < 0.1 && Math.abs(o.s - q.s) < 2.6 && Math.abs(o.y - q.y) < 0.7); if (!twin) had.push(q); return twin; }; // two side by side at one height would look like a pair of eyes
-  for (const { p, u, n, r, R } of wallSpots(blocks, { cell: [2.9, 2.2], chance: 0.6, r: [0.4, 0.7], top: 0.85, foot: 0.2, max: 20, skip: pair })) { const k = r / 1.5, turn = R() * TAU, at = (x, y, o) => p.map((c, i) => c + u[i] * x + n[i] * o + (i === 1 ? y : 0)), wob = (a) => 1 + 0.05 * Math.sin(a * 2 + turn) + 0.025 * Math.sin(a * 3 + turn * 2);
+function burrows(find, material) { // find: wallSpots() or landSpots() for this land
+  const S = new Shapes(), N = 20, had = [], pair = (q) => { const twin = had.some((o) => o.a === q.a && o.sg === q.sg && Math.abs(o.at - q.at) < 0.1 && Math.abs(o.s - q.s) < 3.6 && Math.abs(o.y - q.y) < 1.3); if (!twin) had.push(q); return twin; }; // two side by side at one height would look like a pair of eyes
+  for (const { p, u, n, r, R } of find({ cell: [2.9, 2.2], chance: 0.6, r: [0.4, 0.7], top: 0.85, foot: 0.2, max: 20, skip: pair })) { const k = r / 1.5, turn = R() * TAU, at = (x, y, o) => p.map((c, i) => c + u[i] * x + n[i] * o + (i === 1 ? y : 0)), wob = (a) => 1 + 0.05 * Math.sin(a * 2 + turn) + 0.025 * Math.sin(a * 3 + turn * 2);
     // [reach, how far it stands out, brightness]: a heap that swells softly out of the wall, a worn lip, then the dark
     const prof = [[1.5, -0.06, 0.92], [1.42, 0.0, 0.95], [1.26, 0.07, 1.03], [1.08, 0.125, 1.12], [0.95, 0.135, 1.1], [0.87, 0.1, 0.7], [0.82, 0.02, 0.26], [0.55, 0.014, 0.1]];
     S.add([...prof.map(([q, o]) => Array.from({ length: N }, (_, i) => { const a = i / N * TAU, foot = Math.max(0, -Math.sin(a)), far = q > 1 ? foot * (q - 1) * 0.9 : 0; return at(Math.cos(a) * q * k * wob(a), Math.sin(a) * (q + far) * k * 0.88 * wob(a), o * (0.75 + 0.75 * foot) * (0.6 + r)); })), [at(0, 0, 0.012)]], [...prof.map((q) => grey(q[2])), grey(0.07)]); }
@@ -72,5 +72,6 @@ export default {
     v1: { paint: () => dug(), plain: () => dug(true) },
     v2: { paint: layer, layers: [[1.35, 0, '#746a7c'], [1.0, 0.13, '#857a8c'], [1.6, 0.03, '#6a6073'], [1.15, 0.15, '#7d7284'], [1.45, 0.06, '#706678']] } },
   blades: { density: 0.17, max: 330, margin: 0.4, draw: tuft, material: ({ shift }) => grass(shift) },
-  dress: ({ runs, blocks, K, seed, shift, mode }) => { const list = edges(runs, K, seed, 0.2); return [locks(list, K, hair(shift.cover)), mode === 'v1' && burrows(blocks, earth(shift.earth))].filter(Boolean); },
+  landDress: ({ edges: list, K, seed, shift, mode }) => [locks(landEdges(list, K, seed), K, hair(shift.cover)), mode === 'v1' && burrows((o) => landSpots(list, K, o), earth(shift.earth))].filter(Boolean),
+  dress: ({ runs, blocks, K, seed, shift, mode }) => { const list = edges(runs, K, seed, 0.2); return [locks(list, K, hair(shift.cover)), mode === 'v1' && burrows((o) => wallSpots(blocks, o), earth(shift.earth))].filter(Boolean); },
 };

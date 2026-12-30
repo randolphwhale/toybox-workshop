@@ -3,6 +3,7 @@
 import { rng, canvas, softField, soften } from '../terrainPaint.js';
 import { terrainMaterial } from '../terrainMaterial.js';
 import { Shapes, groundMaterial, edges, smooth } from './bogKit.js';
+import { landEdges } from './hauntKit.js';
 import { hash, soft, picture, rgb, blend, TAU } from './desertKit.js';
 
 const PALE = '#d6cac4', STONE = '#75697a', grey = (k) => [k, k, k];
@@ -25,13 +26,13 @@ const cloth = groundMaterial((shift) => { const m = terrainMaterial({ color: '#d
 function hang(list, K, swags) {
   const S = new Shapes(), O = K.overhang, total = list.reduce((n, e) => n + e.end - e.start, 0), wide = Math.min(1.5, Math.max(1, total / 95));
   for (const e of list) {
-    const t = e.top - e.lip, full = e.drop, cols = [], F = 0.56 * wide, G = 2.5, near = (s) => Math.min(e.turns[0] ? s - e.start : 9, e.turns[1] ? e.end - s : 9), corner = swags ? Math.min(full * 0.34, 0.5) : Math.min(full * 0.74, 1.9);
+    let full = e.drop; const t = e.top - e.lip, cols = [], F = 0.56 * wide, G = 2.5, near = (s) => Math.min(e.turns[0] ? s - e.start : 9, e.turns[1] ? e.end - s : 9);
     if (!swags) { // folds of uneven width: a deep valley, a round crest
       for (let i = Math.floor(e.start / F) - 1; i * F < e.end; i++) { const R = rng(hash(e.line % 9973, 5, i)), R1 = rng(hash(e.line % 9973, 5, i + 1)), a = (i + 0.3 * (R() - 0.5)) * F, b = (i + 1 + 0.3 * (R1() - 0.5)) * F, high = 0.6 + 0.6 * R(); for (const [f, v] of [[0, 0], [0.22, 0.62], [0.48, 1], [0.76, 0.66]]) cols.push([a + (b - a) * f, v * high]); }
     } else for (let i = Math.floor(e.start / 0.16); i * 0.16 < e.end; i++) cols.push([i * 0.16, 0]);
     const list1 = cols.filter(([s]) => s > e.start + 0.05 && s < e.end - 0.05); list1.unshift([e.start, 0.55]); list1.push([e.end, 0.55]);
     const rings = [], shade = [];
-    for (const [s, v0] of list1) { const c = smooth(near(s) / 0.8), v = v0 * c + 0.55 * (1 - c); let L, row;
+    for (const [s, v0] of list1) { if (e.dropAt) full = Math.max(0.05, e.dropAt(s)); const corner = swags ? Math.min(full * 0.34, 0.5) : Math.min(full * 0.74, 1.9), c = smooth(near(s) / 0.8), v = v0 * c + 0.55 * (1 - c); let L, row;
       if (!swags) { const slow = 0.5 + 0.3 * Math.sin(s * 0.62 + e.line % 7) + 0.2 * Math.sin(s * 1.7 + 1); L = Math.min(1.35 + 1.5 * slow, full * (0.66 + 0.28 * slow)) * c + corner * (1 - c); L *= 0.93 + 0.07 * v;
         row = [0, 0.12, 0.35, 0.65, 0.92, 1].map((f, i) => { const amp = [0.02, 0.07, 0.13, 0.17, 0.19, 0.17][i]; return [t * 0.5 + (L + t * 0.5) * f, (i ? -0.115 + 0.05 * (1 - f) : -0.05) + amp * v, (0.56 + 0.56 * v) * (1.03 - 0.08 * f)]; });
       } else { const q = s / G - Math.floor(s / G), x = 2 * q - 1, sag = 1 - x * x, knot = Math.abs(x) ** 6; L = (0.16 + Math.min(full * 0.6, 0.85) * sag) * c + corner * (1 - c); if (L > full * 0.85) L = full * 0.85;
@@ -50,5 +51,6 @@ export default {
   sides: { tint: { warm: [1.06, 1.0, 0.98], cool: [0.88, 0.93, 1.0], freq: [1 / 7, 1 / 3, 1 / 7] }, glow: 0x1a171c, grain: cut, material: { shade: [1, 0.95, 0.85] },
     v1: { paint: () => bands(), plain: () => bands(true) },
     v2: { paint: layer, layers: [[1.25, 0, '#75697a'], [0.7, 0.1, '#837788'], [1.5, 0.03, '#6c6172'], [0.85, 0.12, '#7d7182'], [1.3, 0.05, '#706575']] } },
+  landDress: ({ edges: list, K, seed, shift, mode }) => hang(landEdges(list, K, seed), K, mode === 'v1').mesh(cloth(shift.cover), 'folds'),
   dress: ({ runs, K, seed, shift, mode }) => hang(edges(runs, K, seed, 0.35), K, mode === 'v1').mesh(cloth(shift.cover), 'folds'),
 };

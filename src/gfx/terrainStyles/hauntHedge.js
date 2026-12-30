@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { rng, canvas, canvasTexture, softField, soften } from '../terrainPaint.js';
 import { terrainMaterial } from '../terrainMaterial.js';
+import { landSpots, straights } from './hauntKit.js';
 import { Shapes, groundMaterial, plantMaterial, edges, along, lin, mixed } from './bogKit.js';
 import { css, level, paint, stamp } from './forestKit.js';
 import { cells, soft, picture, rgb, blend, smooth, flatPaint, overlay, wallSpots, TAU } from './desertKit.js';
@@ -42,8 +43,8 @@ function arches(list, K, blocks) {
   return S;
 }
 // Shoots that nobody has cut: a bent stem with pairs of leaves, and now and then a pale flower at the end
-function shoots(blocks, flowers) {
-  const S = new Shapes(), spots = wallSpots(blocks, { cell: [1.7, 1.35], chance: 0.6, r: [0.4, 0.45], top: 0.4, foot: 0.15, max: 34 });
+function shoots(find, flowers) {
+  const S = new Shapes(), spots = find({ cell: [1.7, 1.35], chance: 0.6, r: [0.4, 0.45], top: 0.4, foot: 0.15, max: 34 });
   for (const { p, u, n, R } of spots) { const L = 0.6 + 0.6 * R(), side = (R() - 0.5) * 1.1, rise = 0.55 + 0.45 * R(), at = (t) => { const o = L * t * (1 - 0.2 * t), y = L * (rise * t - 0.95 * t * t), x = L * side * t * t; return p.map((c, i) => c + n[i] * (o - 0.22) + u[i] * x + (i === 1 ? y : 0)); };
     S.tube([0, 0.3, 0.6, 1].map(at), [[0.04, grey(0.5)], [0.034, grey(0.56)], [0.026, grey(0.66)], [0, grey(0.7)]], 5);
     const count = Math.round(L / 0.062), spin = R() * TAU; for (let k = 2; k <= count; k++) { const t = k / count, c = at(t), e = at(Math.min(1.02, t + 0.05)), b = at(t - 0.05), f0 = e.map((v, i) => v - b[i]), fl = Math.hypot(...f0), f = f0.map((v) => v / fl), end = k === count, l = (0.25 + 0.08 * R()) * (1.1 - 0.35 * t), bright = 0.8 + 0.42 * t + 0.14 * R();
@@ -59,7 +60,8 @@ function roses(list) { const S = new Shapes(); for (const [p, n, u, R] of list) 
   const prof = [[0.35, -0.3, INNER, 0], [0.9, -0.05, PETAL, 0.2], [1.1, 0.16, PETAL, 0.24], [0.74, 0.3, mixed(PETAL, INNER, 0.55), 0.12], [0.7, 0.42, PETAL, 0.18], [0.42, 0.46, mixed(PETAL, INNER, 0.75), 0.1], [0.36, 0.6, PETAL, 0.14], [0.14, 0.5, HEART, 0]]; // three cups of petals, each turned a little against the last
   S.add([...prof.map(([q, o, , lobe], j) => Array.from({ length: N }, (_, i) => { const a = turn + i / N * TAU; return at(a, q * r * (1 + lobe * Math.cos(i / N * TAU * 5 + (j > 5 ? 0 : j > 3 ? Math.PI : 0))), o * r); })), [at(0, 0, 0.5 * r)]], [...prof.map((q) => q[2]), HEART]); } return S; }
 
-const BULGE = relief({ depth: (t, h, side) => { const k = 0.75 * drift(t * 0.62, h * 0.72, 5 + side) + 0.25 * drift(t * 1.4, h * 1.5, 9 + side), q = Math.min(1, Math.max(0, (k - 0.2) / 0.6)); return [0.62 * q, 0.62 + 0.52 * (1 - q)]; }, mean: 0.3, reach: 0.9, along: 0.36, up: 0.36 });
+const wild = (find, shift) => { const f = [], S = shoots(find, f); return [S.mesh(single(shift.earth), 'shoots'), roses(f).mesh(plantMaterial(), 'pale-roses')].filter(Boolean); };
+const BULGE = relief({ depth: (t, h, side) => { const k = 0.75 * drift(t * 0.62, h * 0.72, 5 + side) + 0.25 * drift(t * 1.4, h * 1.5, 9 + side), q = Math.min(1, Math.max(0, (k - 0.2) / 0.6)); return [0.62 * q, 0.62 + 0.52 * (1 - q)]; }, mean: 0.3, reach: 0.9, along: 0.5, up: 0.5 });
 export default {
   id: 'hauntHedge', label: 'Haunting: Hedge Maze', words: { cover: 'Cobbles', earth: 'Hedge' },
   design: { cover: KERB, earth: { v1: BOX, v2: BOX } }, shape: { overhang: 0.14, capT: 0.32, capR: 0.2, capBevel: 0.09, bodyR: 0.22, bodyBevel: 0.13 },
@@ -67,6 +69,6 @@ export default {
   cover: { paint: flatPaint(KERB), patch: 6, tint: { warm: [1.05, 1.01, 0.96], cool: [0.9, 0.94, 1.0], soft: [0.2, 0.8] }, material: { paint: MOSS } },
   sides: { tint, glow: 0x0c1f1a, grain: twigs, material: { shade: [0.95, 0.9, 0.9] },
     v1: { paint: box, plain: () => canvas(8, 8, (g) => { g.fillStyle = '#3b7a62'; g.fillRect(0, 0, 8, 8); }) }, v2: { paint: box, plain: () => canvas(8, 8, (g) => { g.fillStyle = '#3b7a62'; g.fillRect(0, 0, 8, 8); }), layers: [[1.9, 0, '#ffffff'], [0.34, 0.17, '#c4cfca'], [2.2, 0.02, '#fbfffc'], [0.36, 0.17, '#c4cfca']] } },
-  vary: { label: 'Hedge', v2: { label: 'Clipped', dress: ({ runs, blocks, K, seed, shift }) => onWall(arches(edges(runs, K, seed), K, blocks).mesh(leafy(shift.earth), 'blind-arches')) },
-    v1: { label: 'Overgrown', shape: { bandM: 4 }, sides: { v1: BULGE }, dress: ({ blocks, shift }) => { const f = [], S = shoots(blocks, f); return [S.mesh(single(shift.earth), 'shoots'), roses(f).mesh(plantMaterial(), 'pale-roses')].filter(Boolean); } } },
+  vary: { label: 'Hedge', v2: { label: 'Clipped', landDress: ({ edges: list, K, shift }) => onWall(arches(straights(list, K).map((w) => w.edge), K, []).mesh(leafy(shift.earth), 'blind-arches')), dress: ({ runs, blocks, K, seed, shift }) => onWall(arches(edges(runs, K, seed), K, blocks).mesh(leafy(shift.earth), 'blind-arches')) },
+    v1: { label: 'Overgrown', shape: { bandM: 4 }, sides: { v1: BULGE }, landDress: ({ edges: list, K, shift }) => wild((o) => landSpots(list, K, o), shift), dress: ({ blocks, shift }) => wild((o) => wallSpots(blocks, o), shift) } },
 };
