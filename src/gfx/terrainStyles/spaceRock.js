@@ -2,10 +2,10 @@
 //   Ore     slate-blue stone with veins of gold running through it, and nuggets standing out of the walls
 //   Rubble  a heap of round boulders that drifted together and stuck, with gravel lying on top
 import { batchMesh, colour, edgeSpots, flatPaint, newBatch, put, standing, TAU, wallSpots } from './desertKit.js';
-import { SPOTS as PITS, boulder, FACES, lump, paint, PX, shadeTint, SPOTS, TURNS, walls } from './spaceKit.js';
+import { toned, SPOTS as PITS, boulder, FACES, lump, paint, PX, shadeTint, SPOTS, TURNS, walls } from './spaceKit.js';
 import { chipped } from './chip.js';
 
-const TOP = '#93a3bf', SIDE = '#66749f', GOLD = '#ffc93f';
+const TOP = '#93a3bf', SIDE = '#7583b2', GOLD = '#ffc93f';
 const ORE = (id, size, gold) => paint('Ore' + id, PITS + FACES + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ ${PX}
   vec3 q = (p + 0.22 * vec3(tbN(p * 0.9), tbN(p * 0.9 + 7.0), tbN(p * 0.9 + 13.0))) / ${size}; vec4 f = tbFaces(q); float w = px / ${size}, k = 0.80 + 0.34 * f.y + 0.30 * f.z; vec2 pit = tbCrater(tbSpot(p, n, 1.9, 6.0, ${TURNS[2]}, 0.42), px);
@@ -22,7 +22,7 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ ${PX} vec3 L = normalize(vec3(-0.55, 0.75,
 function gravel({ runs, blocks, shift }) {
   const B = newBatch(), stone = ['#a9b3c6', '#8792ad', '#b9b3b4'].map((h) => colour(h, 1, shift.cover));
   const rock = ['#8b9bc4', '#7585b0', '#9aa3bb', '#a89aa2', '#6b7aa6'].map((h) => colour(h, 1, shift.earth));
-  for (const { p, n, R, r } of wallSpots(blocks, { cell: [0.74, 0.68], chance: 1, r: [0.17, 0.68], top: 0.48, foot: 0.03, max: 85 })) { const out = Math.min(0.3, r * 0.5), deep = Math.min(0.5, r); put(B, boulder((R() * 3) | 0, r > 0.34), standing(p.map((x, k) => x - n[k] * (deep - out)), n, [r * 1.14, deep, r * (1 + 0.16 * R())], R() * TAU), rock[(R() * 5) | 0]); }
+  for (const { p, n, R, r } of wallSpots(blocks, { cell: [0.74, 0.68], chance: 1, r: [0.17, 0.68], top: 0.48, foot: 0.03, max: 85 })) { const out = Math.min(0.3, r * 0.5), deep = Math.min(0.5, r); put(B, boulder((R() * 3) | 0, r > 0.34), standing(p.map((x, k) => x - n[k] * (deep - out)), n, [r * 1.14, deep, r * (1 + 0.16 * R())]), toned(rock[(R() * 5) | 0])); }
   for (const { p, out, along, R } of edgeSpots(runs, { every: 2.3, jitter: 0.42, chance: 0.66, ends: 0.7, kinds: ['free', 'wall'], max: 40 })) { const at = 0.4 + 0.7 * R(), m = 1 + ((R() * 3) | 0); for (let i = 0; i < m; i++) { const s = (i ? 0.09 : 0.17) + 0.09 * R(); put(B, boulder((R() * 3) | 0, false), standing(p.map((x, k) => x - out[k] * (at + (i % 2) * 0.12) + along[k] * i * 0.3 + (k === 1 ? s * 0.25 : 0)), [0, 1, 0], [s, s * 0.7, s * 0.85], R() * TAU), stone[(R() * 3) | 0]); } }
   return batchMesh(B);
 }
@@ -40,6 +40,6 @@ export default {
   cover: { paint: flatPaint(TOP), patch: 7, tint: { warm: [1.03, 1.01, 0.98], cool: [0.96, 0.97, 1.02], soft: [0.2, 0.8] }, material: { finish: shadeTint('Slate', [1.02, 0.97, 1.05]) } },
   sides: { tint: { warm: [1.03, 1, 0.98], cool: [0.95, 0.96, 1.03], freq: [1 / 7, 1 / 4, 1 / 7] }, glow: '#141a34', crisp: {}, material: { finish: shadeTint('Slate', [1.02, 0.97, 1.05]) } },
   vary: { label: 'Rock',
-    v2: { label: 'Ore', cover: { material: { paint: ORE('Top', '1.9', '0.64') }, ...cut }, sides: walls('v2', SIDE, ORE('Side', '1.25', '0.60'), rock), dress: nuggets },
-    v1: { label: 'Rubble', shape: { overhang: 0.14, capT: 0.4, capR: 0.5, capBevel: 0.18, bodyR: 0.45, bodyBevel: 0.2 }, cover: { material: { paint: GRAVEL } }, sides: walls('v1', '#7383ae', GRAVEL), dress: gravel } },
+    v2: { label: 'Ore', cover: { material: { paint: ORE('Top', '1.9', '0.70') }, ...cut }, sides: walls('v2', SIDE, ORE('Side', '1.25', '0.60'), rock), dress: nuggets },
+    v1: { label: 'Rubble', shape: { overhang: 0.14, capT: 0.4, capR: 0.5, capBevel: 0.18, bodyR: 0.45, bodyBevel: 0.2 }, cover: { material: { paint: GRAVEL } }, sides: walls('v1', '#7f8fba', GRAVEL), dress: gravel } },
 };

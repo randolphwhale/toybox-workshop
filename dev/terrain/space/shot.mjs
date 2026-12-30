@@ -1,0 +1,8 @@
+// node shot.mjs REPO SITE OUT k,k [sky] : a picture from behind Lad on each island
+import { createRequire } from 'module'; import fs from 'fs'; const [repo, site, out, ks, sky] = process.argv.slice(2), { serve } = await import(repo + '/dev/qa/lib.mjs'), { chromium } = createRequire('/')('playwright'); fs.mkdirSync(out, { recursive: true });
+const { url } = serve(site), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+await Promise.all(ks.split(',').map(async (k) => { const pg = await b.newPage({ viewport: { width: 1280, height: 720 } }); pg.setDefaultTimeout(120000); pg.on('pageerror', (e) => console.log('ERR', e.message)); pg.on('console', (m) => /THREE|shader|error/i.test(m.text()) && console.log('C', m.text().slice(0, 300)));
+  await pg.addInitScript(() => { Element.prototype.requestPointerLock = () => Promise.reject(new Error('no mouse')); }); await pg.goto(url); await pg.waitForFunction(() => { const q = document.querySelector('#start button'); return q && !q.disabled; });
+  if (sky) await pg.evaluate((s) => { const L = app.store.load.bind(app.store); app.store.load = (l) => { l.settings.sky = s; return L(l); }; }, sky);
+  await pg.click(`[data-k="${k}"]`); await pg.waitForFunction(() => app.world?.ctx.time > 2); await pg.screenshot({ path: `${out}/${k}${sky || ''}.jpg`, type: 'jpeg', quality: 92 });
+  console.log(k, await pg.evaluate(() => JSON.stringify([app.world.player.pos.toArray().map((x) => +x.toFixed(1)), app.renderer?.info?.render?.calls, app.renderer?.info?.render?.triangles]))); })); await b.close(); process.exit();

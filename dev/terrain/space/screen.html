@@ -1,0 +1,21 @@
+<style>
+#start{position:fixed;inset:0;z-index:99999;display:grid;place-content:safe center;justify-items:center;gap:18px;padding:20px;overflow:auto;background:#3b2f63 url(start.jpg) center/cover;color:#fff;text-align:center;font:600 17px/1.5 system-ui,sans-serif}
+#start>*{background:#33285ae6;border-radius:16px;padding:10px 20px;margin:0}
+#start h1{font-size:clamp(30px,6vw,46px);line-height:1.1}
+#start p{max-width:56ch}
+#start .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;background:none}
+#start button{font:800 18px system-ui,sans-serif;color:#2b2144;background:#f7e8b8;border:0;border-radius:14px;padding:12px 22px;min-height:48px;cursor:pointer}
+#start button:disabled{opacity:.6;cursor:default}#start button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+</style>
+<!--BODY-->
+<div id="start"><h1>Outer space terrain</h1>
+<p>Five kinds of ground around an island of meadow. On every island the left half and the right half show its two variants. Pick where to start; you can walk to the others. Press T to come back here.</p>
+<div class="row"></div>
+<p id="say">Loading…</p></div>
+<script>window.playground=true;
+<!--TAIL-->
+const screen=document.getElementById('start'),row=screen.querySelector('.row'),say=document.getElementById('say');
+level.where.forEach((w,k)=>{const b=document.createElement('button');b.disabled=true;b.dataset.k=k;b.textContent=w.name;row.append(b);b.onclick=()=>{const L=structuredClone(level),s=L.parts.find(p=>p.type==='start');s.pos=w.at;s.yaw=w.yaw;delete L.where;if(app.mode==='play')app.exitPlay();app.store.load(L);screen.style.display='none';app.enterPlay({})}});
+const wait=setInterval(()=>{if(!window.app?.editor?.ui||!app.store)return;clearInterval(wait);for(const b of row.children)b.disabled=false;say.textContent='Left: Craters, Ripples, Ore, Pods, Storms. Right: Seas, Pebbles, Rubble, Feelers, Belts.';},150);
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='t'&&app.mode==='play'){document.exitPointerLock?.();screen.style.display=''}});
+</script>

@@ -12,7 +12,7 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ ${PX}
   vec2 a = tbCrater(tbSpot(p, n, 4.6, 7.0, ${T[0]}, ${seas ? '0.55' : '0.85'}), px), b = tbCrater(tbSpot(p, n, 1.9, 3.0, ${T[1]}, 0.62), px), d = tbCrater(tbSpot(p, n, 0.8, 5.0, ${T[2]}, 0.5), px);
   b *= 1.0 - a.y * 0.6; float k = a.x * 0.24 + (b.x * 0.20 + d.x * 0.13) * (1.0 - 0.75 * in1), deep = max(a.y, 0.7 * b.y);
   c *= mix(vec3(1.0), vec3(0.93, 0.88, 0.90), deep * (1.0 - in1));
-  c *= mix(vec3(1.0), vec3(0.55, 0.58, 1.06), in1); c *= 1.0 + 0.10 * smoothstep(-0.05, -e, sea) * (1.0 - in1) - 0.10 * smoothstep(0.05, e, sea) * in1; // the shore is a low bank: lit above, shaded below
+  c *= mix(vec3(1.0), vec3(0.53, 0.57, 1.14), in1); c *= 1.0 + 0.10 * smoothstep(-0.05, -e, sea) * (1.0 - in1) - 0.10 * smoothstep(0.05, e, sea) * in1; // the shore is a low bank: lit above, shaded below
   return c * (1.0 + k * vec3(0.75, 0.95, 1.15)); }`);
 const WALL = (id, big) => paint('MoonWall' + id, SPOTS + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ ${PX} float up = 1.0 - smoothstep(0.7, 0.95, abs(n.y));
