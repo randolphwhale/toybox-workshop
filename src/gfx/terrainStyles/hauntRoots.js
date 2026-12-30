@@ -9,7 +9,7 @@ import { rimAlong } from './hauntKit.js';
 const MOSS = '#8a8f58', EARTH = '#78828c', ROOT = '#c0b1a0', grey = (k) => [k, k, k];
 
 function moss() { // soft cushions, one against the next
-  const at = cells(22, 22, 121, 0.95, 0.09), R = rng(122), T = Array.from({ length: 484 }, () => R()), fine = soft(170, 170, 123), mid = soft(52, 52, 124), a = rgb('#959a60'), b = rgb('#82874f'), lit = rgb('#a9ad6e'), dark = rgb('#6c7348');
+  const at = cells(22, 22, 121, 0.95, 0.09), R = rng(122), T = Array.from({ length: 484 }, () => R()), fine = soft(170, 170, 123), mid = soft(52, 52, 124), a = rgb('#8f945b'), b = rgb('#868b53'), lit = rgb('#a2a668'), dark = rgb('#727949');
   return picture(1024, 1024, (u, v) => { const wx = (mid(u, v) - 0.5) * 0.02, q = at(u + wx, v + (mid(u + 0.37, v) - 0.5) * 0.02), h = step(0.0, 0.42, q.edge); let c = blend(b, a, T[q.id]); c = blend(dark, c, 0.45 + 0.55 * h); c = blend(c, lit, Math.max(0, -(q.x + q.y)) * 0.5 * h); return c.map((x) => x * (0.94 + 0.12 * fine(u, v))); });
 }
 function packed(plain = false) { return canvas(plain ? 8 : 512, 1024, (g, S, H) => { const R = rng(127), tones = ['#78828c', '#6f7984', '#828c96', '#6a747f'], bands = []; let y = 0, last = -1; while (y < H) { const h = 50 + R() * 60; let c; do { c = (R() * 4) | 0; } while (c === last); last = c; bands.push([y, tones[c], R() * 6]); y += h; } const k = H / y; for (const [y0, c, p] of bands) { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= S; x += 8) g.lineTo(x, y0 * k + (plain ? 0 : Math.sin(x / S * TAU + p) * 7 + Math.sin(x / S * TAU * 2 + p * 2) * 4)); g.lineTo(S, H); g.fill(); } if (!plain) soften(g, S, H, 2.5); }); }
@@ -23,8 +23,9 @@ const RIDGE = /* glsl */`
 vec2 rootLine(vec3 q, vec3 p, float thick){ float d = tbN(q) - 0.5; vec3 X = dFdx(p), Y = dFdy(p); float a = dot(X, X), b = dot(X, Y), c = dot(Y, Y), dx = dFdx(d), dy = dFdy(d), k = max(a * c - b * b, 1e-12), g = sqrt(max(0.0, (c * dx * dx - 2.0 * b * dx * dy + a * dy * dy) / k));
   return vec2(d / max(g, 0.11), thick * smoothstep(0.40, 0.70, tbN(q * 0.7 + 31.0))); }
 vec3 rootLay(vec3 c, vec2 r, vec3 bark, float px){ float w = r.y, x = abs(r.x), s = clamp(r.x / max(w, 0.01), -1.0, 1.0), on = smoothstep(0.012, 0.03, w); c *= 1.0 - 0.36 * on * (1.0 - smoothstep(w * 0.9, w * 1.9 + px, x)); return mix(c, bark * (0.95 + 0.26 * s - 0.24 * s * s), on * (1.0 - smoothstep(w - px, w + px, x))); }
-vec3 rootsOver(vec3 c, vec3 q, vec3 p, vec3 bark, float thick){ q += 0.26 * vec3(tbN(q * 1.3 + 3.0), tbN(q * 1.3 + 13.0), tbN(q * 1.3 + 23.0)); float px = 0.5 * (length(dFdx(p)) + length(dFdy(p))) + 0.004;
-  c = rootLay(c, rootLine(q * 0.6 + 47.0, p, thick * 0.7), bark * 0.93, px); return rootLay(c, rootLine(q * 0.42 + 7.0, p, thick), bark, px); }
+vec3 askew(vec3 p){ return vec3(0.80 * p.x - 0.36 * p.y - 0.48 * p.z, 0.80 * p.y + 0.0 * p.x - 0.60 * p.z, 0.60 * p.x + 0.48 * p.y + 0.64 * p.z); } // the noise is built on a square grid: turned out of line with the land, and each layer another way, it never shows
+vec3 rootsOver(vec3 c, vec3 q, vec3 p, vec3 bark, float thick){ q = askew(q); q += 0.55 * vec3(tbN(q * 0.9 + 3.0), tbN(q * 0.9 + 13.0), tbN(q * 0.9 + 23.0)); float px = 0.5 * (length(dFdx(p)) + length(dFdy(p))) + 0.004;
+  c = rootLay(c, rootLine(askew(q.zxy) * 0.6 + 47.0, p, thick * 0.7), bark * 0.93, px); return rootLay(c, rootLine(q * 0.42 + 7.0, p, thick), bark, px); }
 `;
 const BARK = 'vec3(0.52, 0.42, 0.33)', TOP = { key: 'hauntRootTop', glsl: RIDGE + `vec3 tbPaint(vec3 p, vec3 n, vec3 c){ return rootsOver(c, p, p, ${BARK}, 0.12); }` };
 const SIDE = { key: 'hauntRootSide', glsl: RIDGE + `vec3 tbPaint(vec3 p, vec3 n, vec3 c){ vec3 r = rootsOver(c, p * vec3(1.35, 0.62, 1.35) + 5.0, p, ${BARK} * 0.62, 0.07); return mix(r, c, smoothstep(0.5, 0.8, abs(n.y))); }` };
@@ -38,7 +39,7 @@ function root(S, e, P, tone = 1, sides = 7) { const Q = curve(P), n = Q.length; 
 // Thick roots over the edge: out of the moss, along the ground, down over the lip, and a hand of toes that spreads and digs in
 function clutch(list, blocks, K) {
   const S = new Shapes(), eps = 0.02, over = (p) => blocks.some((b) => b.faces.includes('top') && Math.abs(b.hi[1] - p[1]) < 0.02 && p[0] > b.lo[0] + 0.25 && p[0] < b.hi[0] - 0.25 && p[2] > b.lo[2] + 0.25 && p[2] < b.hi[2] - 0.25) && !blocks.some((b) => b.hi[1] > p[1] + eps && b.lo[1] < p[1] + 0.5 && p[0] > b.lo[0] - 0.25 && p[0] < b.hi[0] + 0.25 && p[2] > b.lo[2] - 0.25 && p[2] < b.hi[2] + 0.25); let left = 44;
-  for (const e of list) along(e, 2.1, 0.42, 21, (s0, R) => { if (R() < 0.14 || left-- < 1) return; const o = K.overhang, big = Math.min(1, 0.5 + e.drop * 0.22), r = (0.13 + 0.09 * R()) * big, bend = (R() - 0.5) * 1.6, wob = R() * TAU, fall = Math.min(e.drop * (0.62 + 0.3 * R()), 2.9), deep = e.lip - fall;
+  for (const e of list) { const spots = []; along(e, 1.75, 0.42, 21, (s, R) => { if (R() < 0.62 + 0.42 * Math.sin(s * 0.55 + e.line % 7) && !spots.some(([q]) => Math.abs(q - s) < 0.8)) spots.push([s, R]); }); if (!spots.length && e.b - e.a > 1.2) spots.push([(e.a + e.b) / 2 + 0.2, rng(e.line)]); for (const [s0, R] of spots) { if (left-- < 1) break; const o = K.overhang, big = Math.min(1, 0.5 + e.drop * 0.22), r = (0.13 + 0.09 * R()) * big, bend = (R() - 0.5) * 1.6, wob = R() * TAU, fall = Math.min(e.drop * (0.62 + 0.3 * R()), 2.9), deep = e.lip - fall;
     // along the ground, going back from the edge as far as there is ground
     const back = []; for (let k = 1; k <= 5; k++) { const d = k * 0.42 * (0.85 + 0.3 * R()), s = s0 + bend * (d / 2.1) ** 1.4 + 0.1 * Math.sin(wob + k * 1.4); if (!over(e.pt(s, -d, e.top))) break; const f = 1 - k / 5.6; back.unshift([s, -d, e.top + r * (0.5 * f - 0.14) - (k === 5 ? r * 0.8 : 0), r * (0.35 + 0.65 * f)]); }
     if (back.length) back[0] = [back[0][0], back[0][1], e.top - 0.06, r * 0.3]; else back.push([s0, -0.2, e.top - 0.08, r * 0.6]);
@@ -46,7 +47,7 @@ function clutch(list, blocks, K) {
     const wall = fall > 0.6 ? [0.35, 0.65, 0.9].map(at) : []; root(S, e, [...back, ...knee, ...wall, [s0 + side * 1.05, -0.09, deep - 0.05, 0.02]]);
     if (fall > 0.75) for (const [sg, from, reach] of [[-1, 0.22, 0.62], [1, 0.42, 0.5], ...(R() < 0.55 ? [[-1, 0.6, 0.34]] : [])]) { const a = at(from), q = reach * (0.75 + 0.5 * R()), l = (fall - 0.3) * (0.95 - from) * (0.75 + 0.3 * R()), rr = a[3] * 0.72, put = (x, t, z) => [Math.min(e.b - 0.06, Math.max(e.a + 0.06, a[0] + sg * q * x)), z, a[2] - l * t, 0]; const P = [[a[0], a[1] * 0.6, a[2] + 0.12, rr], put(0.42, 0.18, rr * 0.35), put(0.82, 0.5, rr * 0.3), put(0.95, 0.82, rr * 0.2), put(1.12, 1.05, -0.07)]; [0, 0.92, 0.72, 0.46, 0.1].forEach((f, i) => { if (i) P[i][3] = rr * f; }); root(S, e, P, 0.95, 6); }
     // one more branch on the ground
-    if (back.length > 3) { const b = back[back.length - 2], sg = bend > 0 ? -1 : 1, P = [[b[0], b[1], b[2] - 0.01, b[3] * 0.7]]; for (let k = 1; k <= 3; k++) { const s = b[0] + sg * k * 0.3, d = b[1] - 0.12 - k * 0.2 * R(); if (!over(e.pt(s, d, e.top))) break; P.push([s, d, k === 3 ? e.top - 0.05 : e.top + 0.012, b[3] * (0.62 - 0.17 * k)]); } if (P.length > 2) { P[P.length - 1][2] = e.top - 0.06; root(S, e, P, 0.97, 6); } } });
+    if (back.length > 3) { const b = back[back.length - 2], sg = bend > 0 ? -1 : 1, P = [[b[0], b[1], b[2] - 0.01, b[3] * 0.7]]; for (let k = 1; k <= 3; k++) { const s = b[0] + sg * k * 0.3, d = b[1] - 0.12 - k * 0.2 * R(); if (!over(e.pt(s, d, e.top))) break; P.push([s, d, k === 3 ? e.top - 0.05 : e.top + 0.012, b[3] * (0.62 - 0.17 * k)]); } if (P.length > 2) { P[P.length - 1][2] = e.top - 0.06; root(S, e, P, 0.97, 6); } } } }
   return S;
 }
 // Thin roots hanging free under the lip, long and short in slow waves, some of them forked
@@ -61,7 +62,7 @@ function curtain(list, K) {
 
 export default {
   id: 'hauntRoots', label: 'Haunting: Gripping Roots', words: { cover: 'Moss', earth: 'Earth' },
-  design: { cover: MOSS, earth: { v1: EARTH, v2: EARTH } }, shape: { texM: 7, capT: 0.42, capR: 0.44, capBevel: 0.2, bodyR: 0.28, bodyBevel: 0.18 },
+  design: { cover: MOSS, earth: { v1: EARTH, v2: EARTH } }, shape: { texM: 7, capT: 0.42, capR: 0.44, capBevel: 0.2, bodyR: 0.22, bodyBevel: 0.13 },
   lipShade: 0.62, sideTop: 1.05, sideBottom: 0.8,
   cover: { paint: moss, patch: 5, tint: { warm: [1.12, 1.04, 0.92], cool: [0.82, 0.94, 1.0], soft: [0.2, 0.8] }, glow: 0x0c0c06, material: { paint: TOP } },
   sides: { tint: { warm: [1.07, 1.02, 0.98], cool: [0.86, 0.92, 1.0], freq: [1 / 7, 1 / 3, 1 / 7] }, glow: 0x14181d, grain: cut, material: { paint: SIDE, shade: [1, 0.95, 0.85] },

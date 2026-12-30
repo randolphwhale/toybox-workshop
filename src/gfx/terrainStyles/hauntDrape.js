@@ -15,7 +15,8 @@ function cut() { return canvas(512, 512, (g, S) => { g.fillStyle = '#808080'; g.
 
 // Soft creases in the cover: ridges of a slow noise, lit from one side as if they stood up. They stay where they are, and no two are alike
 const CREASE = { key: 'hauntCrease', glsl: /* glsl */`
-float creaseH(vec3 p){ vec3 q = p + 1.1 * vec3(tbN(p * 0.33 + 3.0), 0.5, tbN(p * 0.33 + 17.0)); float a = 1.0 - abs(2.0 * tbN(q * vec3(0.30, 0.30, 0.62)) - 1.0), b = 1.0 - abs(2.0 * tbN(q * vec3(0.95, 0.6, 0.55) + 29.0) - 1.0); return a * a * a * a * 0.62 + b * b * b * 0.24; }
+vec3 askew(vec3 p){ return vec3(0.80 * p.x - 0.36 * p.y - 0.48 * p.z, 0.80 * p.y - 0.60 * p.z, 0.60 * p.x + 0.48 * p.y + 0.64 * p.z); } // the noise is built on a square grid: turned out of line with the land it never shows
+float creaseH(vec3 p){ p = askew(p); vec3 q = p + 1.8 * vec3(tbN(p * 0.33 + 3.0), 0.5, tbN(p * 0.33 + 17.0)); float a = 1.0 - abs(2.0 * tbN(q * vec3(0.30, 0.30, 0.62)) - 1.0), b = 1.0 - abs(2.0 * tbN(askew(q.zxy) * vec3(0.85, 0.6, 0.55) + 29.0) - 1.0); return a * a * a * a * 0.62 + b * b * b * 0.24; }
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float up = smoothstep(0.55, 0.9, abs(n.y)), h = creaseH(p), d = h - creaseH(p + vec3(0.16, 0.0, 0.11)); vec3 lit = c * (1.0 + clamp(d * 1.25, -0.24, 0.13)); lit = mix(lit, lit * vec3(0.84, 0.80, 0.94), 0.6 * (1.0 - smoothstep(0.02, 0.3, h)) ); return mix(c, lit, 0.35 + 0.65 * up); }` };
 const cloth = groundMaterial((shift) => { const m = terrainMaterial({ color: '#d6cac4', shift, ...TINT, freq: [1 / 6, 1 / 6, 1 / 6], paint: CREASE, shade: [1.05, 1.05, 0.72] }); m.emissive.set('#1d191e'); return m; });
 
@@ -37,7 +38,7 @@ function hang(list, K, swags) {
         // curved folds: ridges that follow the sag, gathered close together where it is caught up
         row = [0, 0.16, 0.32, 0.48, 0.64, 0.82, 1].map((f, i) => { const ridge = [0, 1, 0.1, 1, 0.1, 1, 0.4][i], amp = 0.05 + 0.05 * sag; return [t * 0.5 + (L + t * 0.5) * f, (i ? -0.1 : -0.05) + amp * ridge * (i ? 1 : 0) + 0.09 * f * sag + 0.1 * knot * (i ? 1 : 0), 0.64 + 0.48 * ridge]; }); }
       const y1 = e.top - row[row.length - 1][0]; rings.push([...row.map(([d, o]) => e.rim(s, o, e.top - d)), e.rim(s, -O - 0.05, y1 + 0.03), e.rim(s, -O - 0.05, e.top - t * 0.5)]); shade.push([...row.map((r) => grey(r[2])), grey(0.5), grey(0.6)]); }
-    S.add(rings, shade); }
+    const first = S.nor.length / 3, m = rings[0].length; S.add(rings, shade); const last = first + (rings.length - 1) * m; for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) { S.nor[(first + i) * 3 + k] = S.nor[(first + m + i) * 3 + k]; S.nor[(last + i) * 3 + k] = S.nor[(last - m + i) * 3 + k]; } } // the closed ends don't catch the light: the next edge carries on there
   return S;
 }
 

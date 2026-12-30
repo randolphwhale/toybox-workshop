@@ -54,12 +54,12 @@ function panels(blocks, lipT, material) {
   const B = new Boards(1.6), D = 0.05;
   for (const w of walls(blocks, lipT)) { const W = w.s1 - w.s0, H = w.y1 - w.y0; if (W < 0.5 || H < 0.4) continue; const e = 0.02, s0 = w.s0 - e, s1 = w.s1 + e, skirt = w.foot && H > 1.15 ? 0.3 : 0.12, y0 = w.y0 + skirt, top = Math.min(0.16, H * 0.16), y1 = w.y1 - top;
     if (w.foot && H > 1.15) { B.add(w, [s0 - 0.05, s1 + 0.05, w.y0 - 0.04, w.y0 + skirt - 0.05], [-0.2, D + 0.07], 0.03, 0.94, { grain: 'x', off: w.line % 7 / 7 }); B.add(w, [s0 - 0.02, s1 + 0.02, w.y0 + skirt - 0.07, w.y0 + skirt + 0.02], [-0.2, D + 0.035], 0.03, 1.04, { grain: 'x' }); } else B.add(w, [s0, s1, w.y0 - (w.foot ? 0.04 : 0), y0], [-0.2, D], 0.018, 0.96, { grain: 'x' });
-    B.add(w, [s0, s1, y1, w.y1 + (w.lip ? 0.1 : 0)], [-0.2, D], 0.018, 1, { grain: 'x', off: 0.3 });
+    B.add(w, [s0, s1, y1, w.y1 + (w.lip ? 0.1 : 0.012)], [-0.2, D], 0.018, 1, { grain: 'x', off: 0.3 });
     const h = y1 - y0, rows = h > 2.5 ? [0.85, ...Array(Math.max(1, Math.round((h - 0.85) / 1.9))).fill(0)] : [0], rest = (h - (rows[0] || 0)) / rows.filter((r) => !r).length, n = Math.max(1, Math.round(W / 1.35)), bay = W / n, st = Math.min(0.17, bay * 0.2); let y = y0;
     for (let i = 0; i <= n; i++) { const m = w.s0 + i * bay, a = i === 0 ? s0 : m - st / 2, b = i === n ? s1 : m + st / 2; B.add(w, [a, i === 0 ? s0 + st * 0.8 : i === n ? s1 : b, y0 - 0.02, y1 + 0.02].map((v, k) => (i === n && k === 0 ? s1 - st * 0.8 : v)), [-0.2, D - 0.004], 0.018, 0.98 + 0.04 * (i & 1), { off: i * 0.31 }); }
     rows.forEach((r, j) => { const tall = r || rest, a = y, b = y + tall; y = b; if (j < rows.length - 1) B.add(w, [s0, s1, b - 0.08, b + 0.08], [-0.2, D], 0.018, 1, { grain: 'x', off: j * 0.4 });
       for (let i = 0; i < n; i++) { const R = rng((w.line * 31 + i * 7 + j * 101) | 0), q = R(), m = [w.s0 + i * bay + st / 2 + 0.07 + (i ? 0 : st * 0.3), w.s0 + (i + 1) * bay - st / 2 - 0.07 - (i === n - 1 ? st * 0.3 : 0), a + (j ? 0.08 : 0) + 0.07, b - (j < rows.length - 1 ? 0.08 : 0) - 0.07]; if (m[1] - m[0] < 0.25 || m[3] - m[2] < 0.2) continue;
-        if (q < 0.07 && n > 2) { B.add(w, m.map((v, k) => v + (k & 1 ? 0.05 : -0.05)), [-0.2, 0.004], 0.002, 0.14); continue; } // gone: only the dark behind it
+        if (q < 0.045 && n > 2) { B.add(w, m.map((v, k) => v + (k & 1 ? 0.05 : -0.05)), [-0.2, 0.004], 0.002, 0.14); continue; } // gone: only the dark behind it
         B.add(w, m, [-0.2, D + 0.012], Math.min(0.085, (m[1] - m[0]) * 0.18, (m[3] - m[2]) * 0.2), 0.97 + 0.08 * R(), { turn: q > 0.95 && tall < (m[1] - m[0]) * 2.2 ? (R() < 0.5 ? -1 : 1) * 0.045 : 0, off: R() }); } }); }
   return B.mesh(material, 'panelling');
 }
@@ -70,7 +70,7 @@ function papered(blocks, lipT) {
   const B = new Boards(1.6), S = new Shapes(); let left = 26;
   for (const w of walls(blocks, lipT)) { const W = w.s1 - w.s0, H = w.y1 - w.y0; if (W < 0.5 || H < 0.5) continue; const s0 = w.s0 - 0.015, s1 = w.s1 + 0.015, tall = H > 1.3;
     if (w.foot) { const k = tall ? 0.34 : 0.18; B.add(w, [s0 - 0.05, s1 + 0.05, w.y0 - 0.04, w.y0 + k - 0.08], [-0.2, 0.07], 0.025, 0.95, { grain: 'x', off: w.line % 5 / 5 }); B.add(w, [s0 - 0.02, s1 + 0.02, w.y0 + k - 0.1, w.y0 + k], [-0.2, 0.045], 0.03, 1.08, { grain: 'x' }); }
-    const rail = w.head && tall ? w.y1 - 0.12 : null; if (rail) B.add(w, [s0 - 0.02, s1 + 0.02, rail - 0.05, rail + (w.lip ? 0.26 : 0.1)], [-0.2, 0.055], 0.03, 1.02, { grain: 'x', off: 0.4 });
+    const rail = w.head && tall ? w.y1 - 0.12 : null; if (rail) B.add(w, [s0 - 0.02, s1 + 0.02, rail - 0.05, rail + (w.lip ? 0.26 : 0.132)], [-0.2, 0.055], 0.03, 1.02, { grain: 'x', off: 0.4 });
     if (!rail || H < 1.7) continue;
     const every = 1.6, hi = rail - 0.05; for (let i = Math.floor(w.s0 / every); i * every < w.s1; i++) { const R = rng((w.line * 17 + i * 131) | 0), m = (i + 0.3 + 0.4 * R()) * every; if (R() > 0.42 || m < w.s0 + 0.5 || m > w.s1 - 0.5 || left-- < 1) continue; const half = 0.24 + 0.2 * R(), L = Math.min(H - 0.8, 0.45 + 0.95 * R()), lean = (R() - 0.5) * 0.3;
       // the bare plaster it has left behind, with a torn foot

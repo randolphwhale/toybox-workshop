@@ -28,7 +28,8 @@ export function walls(blocks, lipT) {
         const mid = (S[i] + S[i1 + 1]) / 2, y0 = Y[j], y1 = Y[j1 + 1], lip = blocks.some((b) => b.faces.includes('top') && Math.abs(b.hi[1] - y1) < eps && !solid(...pt(mid, -0.03, y1 + 0.03)) && [mid].every((s) => s > b.lo[k] && s < b.hi[k] && at - sg * 0.03 > b.lo[a] && at - sg * 0.03 < b.hi[a])), sill = blocks.some((b) => b.faces.includes('bottom') && Math.abs(b.lo[1] - y0) < eps);
         // clear of the cover of lower ground that this wall stands on
         const u = [0, 0, 0], n = [0, 0, 0]; u[k] = 1; n[a] = sg; let foot = true, head = true; for (let x = i; x <= i1; x++) { if (all.has(id(x, j - 1))) foot = false; if (all.has(id(x, j1 + 1))) head = false; }
-        out.push({ s0: S[i], s1: S[i1 + 1], y0: y0 + (sill ? lipT : 0), y1: y1 - (lip ? lipT : 0), n, u, pt, foot, head, lip, line: hash(a, sg, at, y1) % 99991 }); } } }
+        const beside = (e, d) => (blocks.some((b) => b.faces.includes(a === 2 ? (d < 0 ? 'left' : 'right') : d < 0 ? 'back' : 'front') && Math.abs((d < 0 ? b.lo[k] : b.hi[k]) - e) < eps && y0 < b.hi[1] - eps && y1 > b.lo[1] + eps && at - sg * 0.03 > b.lo[a] && at - sg * 0.03 < b.hi[a]) ? lipT : 0); // the side round the corner is covered: stop at the cover's edge
+        out.push({ s0: S[i] + beside(S[i], -1), s1: S[i1 + 1] - beside(S[i1 + 1], 1), y0: y0 + (sill ? lipT : 0), y1: y1 - (lip ? lipT : 0), n, u, pt, foot, head, lip, line: hash(a, sg, at, y1) % 99991 }); } } }
   return out;
 }
 // Boards: flat pieces of joinery with a slanted rim. add(wall, [s0, s1, y0, y1], [out behind, out in front], bevel, brightness or colour, { turn, grain: 'x' | 'y' })

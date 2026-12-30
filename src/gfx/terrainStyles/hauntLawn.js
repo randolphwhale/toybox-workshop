@@ -65,7 +65,7 @@ function burrows(blocks, material) {
 
 export default {
   id: 'hauntLawn', label: 'Haunting: Pale Lawn', words: { cover: 'Grass', earth: 'Soil' }, vary: { label: 'Soil', v2: { label: 'Settled' }, v1: { label: 'Burrows' } },
-  design: { cover: PALE, earth: { v1: SOIL, v2: SOIL } }, shape: { texM: TILE, capR: 0.42, capBevel: 0.19, bodyR: 0.3, bodyBevel: 0.2 },
+  design: { cover: PALE, earth: { v1: SOIL, v2: SOIL } }, shape: { texM: TILE, capR: 0.42, capBevel: 0.19, bodyR: 0.22, bodyBevel: 0.13 },
   lipShade: 0.62, sideTop: 1.05, sideBottom: 0.8,
   cover: { paint: lawn, patch: 5, tint: TINT, material: { sheen: 0.5 } },
   sides: { tint: { warm: [1.08, 1.0, 1.0], cool: [0.86, 0.92, 1.0], freq: [1 / 7, 1 / 3, 1 / 7] }, glow: 0x1c181f, grain: crumb, material: { shade: [1, 0.95, 0.8] },
