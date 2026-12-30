@@ -20,15 +20,20 @@ export const PRESSED = { key: 'pressed', bump: true, glsl: 'vec2 tbBump = vec2(0
 export const RUN = 'float tbRun(vec3 p, vec3 n){ return p.x + p.z; }\n';
 // 1 where a block turns a corner: marks that run along the wall make way there, since they come back the other way on the next side
 export const TURN = 'float tbTurn_(vec3 n){ return smoothstep(0.26, 0.42, min(abs(n.x), abs(n.z))); }\n';
-export const RING = (n) => `float tbRun(vec3 p, vec3 n){ return (atan(p.x, p.z) / 6.28318531 + 0.5) * ${n.toFixed(1)}; }\n`;
+// Land of other shapes has both: round walls (they face away from the middle) go round the middle, flat walls at any turn go straight along
+export const RING = (n) => `float tbRun(vec3 p, vec3 n){ vec2 m = n.xz / max(0.001, length(n.xz)), a = abs(m); float bend = length(fwidth(n)) / max(1e-5, length(fwidth(p))), out_ = abs(dot(m, p.xz)) / max(0.001, length(p.xz));
+  if (min(a.x, a.y) < 0.003 || bend >= 1.0) return p.x + p.z; return bend > 0.012 || out_ > 0.996 ? (atan(p.x, p.z) / 6.28318531 + 0.5) * ${n.toFixed(1)} : dot(p.xz, vec2(m.y, -m.x)); }\n`;
 
 // The height a layer is read at. A face cut flat, up or down, shows the layer just inside it, never the one that would begin there
-export const LEVEL = 'float tbLevel(vec3 p, vec3 n){ return p.y - 0.06 * n.y * smoothstep(0.6, 0.9, abs(n.y)); }\n';
+// (a block's foot goes on 6 cm into the ground: that bit belongs to the layer above it)
+export const LEVEL = 'float tbLevel(vec3 p, vec3 n){ float y = p.y - 0.06 * n.y * smoothstep(0.6, 0.9, abs(n.y)); return y > -0.1 && y < 0.02 ? 0.02 : y; }\n';
 
+// 1 where the surface bends (a rounded edge), 0 on a flat face or a broad hill: a slope is not one long edge
+export const EDGE = 'float tbEdge(vec3 p, vec3 n){ return smoothstep(0.3, 1.3, length(fwidth(n)) / max(1e-5, length(fwidth(p)))); }\n';
 // Gloss: a soft bright line along every rounded edge that faces the sky, the same from everywhere, and a little sky at a slant
-export const gloss = (key, { line = 0.35, sky = 0.25, warm = 'vec3(1.0)', tint = 'vec3(0.75, 0.90, 1.0)' } = {}) => ({ key: 'gloss' + key, glsl: /* glsl */`
+export const gloss = (key, { line = 0.35, sky = 0.25, warm = 'vec3(1.0)', tint = 'vec3(0.75, 0.90, 1.0)' } = {}) => ({ key: 'gloss' + key, glsl: EDGE + /* glsl */`
 vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float k = min(1.0, dot(lit, vec3(0.3, 0.59, 0.11)) / max(0.03, dot(c, vec3(0.3, 0.59, 0.11)))), f = 1.0 - facing; f *= f;
-  lit *= mix(${warm}, vec3(1.0), smoothstep(0.35, 0.95, k)); float e = smoothstep(0.38, 0.62, n.y) * smoothstep(0.93, 0.74, n.y);
+  lit *= mix(${warm}, vec3(1.0), smoothstep(0.35, 0.95, k)); float e = smoothstep(0.38, 0.62, n.y) * smoothstep(0.93, 0.74, n.y) * tbEdge(p, n);
   return lit + vec3(1.0, 0.98, 0.95) * e * ${line.toFixed(2)} * k * k + ${tint} * f * f * ${sky.toFixed(2)} * k; }` });
 // Shade that keeps its colour: food is never grey
 export const warmShade = (key, tint) => ({ key: 'sweet' + key, glsl: /* glsl */`
@@ -41,19 +46,20 @@ export function poured({ runs, K, seed, materials }, { base = 0.1, cell = 0.95, 
   for (const e of edges(runs, K, seed, room)) {
     const t = e.top - e.lip, from = e.top - t * 0.5, B = Math.min(base, e.drop * 0.45), cols = [], tidy = Math.min(0.08, B * 0.5); let last = e.start - (e.turns[0] ? 0 : 0.08);
     cols.push([last, B]); if (e.turns[0]) cols.push([(e.start + e.a) / 2, B], [Math.max(e.a, e.start + 0.02), B]);
-    const drops = []; along(e, cell, 0.12, salt, (s, R) => { if (even) { const n = Math.max(1, Math.round((e.b - e.a) / cell)), i = Math.round((s - e.a) / (e.b - e.a) * n - 0.5); s = e.a + (i + 0.5) * (e.b - e.a) / n; if (drops.some((d) => Math.abs(d[0] - s) < 0.05)) return; } const w = wide[0] + (wide[1] - wide[0]) * R(), q = R(), l = Math.min(e.drop * 0.86, B + long[0] + (long[1] - long[0]) * q * q); if (R() > chance || s - w * 1.46 < e.a - 0.01 || s + w * 1.46 > e.b + 0.01 || l - B < w * 0.6 || (drops.length && s - w * 1.45 < drops[drops.length - 1][0] + drops[drops.length - 1][1] * 1.45)) return; drops.push([s, w, l]); });
+    const drops = [], drop = (s, R) => { const w = wide[0] + (wide[1] - wide[0]) * R(), q = R(), l = Math.min(e.drop * 0.86, B + long[0] + (long[1] - long[0]) * q * q); if (R() > chance || s - w * 1.46 < e.a - 0.01 || s + w * 1.46 > e.b + 0.01 || l - B < w * 0.6 || (drops.length && s - w * 1.45 < drops[drops.length - 1][0] + drops[drops.length - 1][1] * 1.45)) return; drops.push([s, w, l]); };
+    if (even) { const n = Math.max(1, Math.floor((e.b - e.a) / cell + 0.02)); for (let i = 0; i < n; i++) drop(e.a + (i + 0.5) * (e.b - e.a) / n, rng(i * 97 + salt)); } else along(e, cell, 0.12, salt, drop);
     drops.forEach(([s, w, l], i) => { const straight = Math.max(B, l - w); // a round end, straight sides, and a soft hollow where it leaves the hem
       if (i) { const [a, b] = drops[i - 1], m = (a + b * 1.45 + s - w * 1.45) / 2; if (s - w * 1.45 - a - b * 1.45 > 0.05) cols.push([m, B - tidy]); }
-      cols.push([s - w * 1.45, B], [s - w * 1.08, B + (straight - B) * 0.35], [s - w, straight + w * 0.05], [s - w * 0.84, straight + w * 0.55], [s - w * 0.45, straight + w * 0.89], [s, l], [s + w * 0.45, straight + w * 0.89], [s + w * 0.84, straight + w * 0.55], [s + w, straight + w * 0.05], [s + w * 1.08, B + (straight - B) * 0.35], [s + w * 1.45, B]); });
+      cols.push([s - w * 1.45, B], [s - w, straight + w * 0.05], [s - w * 0.84, straight + w * 0.55], [s - w * 0.45, straight + w * 0.89], [s, l], [s + w * 0.45, straight + w * 0.89], [s + w * 0.84, straight + w * 0.55], [s + w, straight + w * 0.05], [s + w * 1.45, B]); });
     const stop = e.end + (e.turns[1] ? 0 : 0.08); if (e.turns[1]) cols.push([Math.min(e.b, e.end - 0.02), B], [(e.b + e.end) / 2, B]); cols.push([stop, B]);
     const line = cols.sort((a, b) => a[0] - b[0]).filter((c, i, a) => !i || c[0] - a[i - 1][0] > 0.008 || i === a.length - 1), edge = line.map(([s, L]) => [s, e.lip - L]);
     const off = (s, y, j) => { let m = 1; for (let i = Math.max(0, j - 5); i < Math.min(edge.length - 1, j + 5); i++) { const [a, b] = edge[i], u = edge[i + 1][0] - a, v = edge[i + 1][1] - b, k = Math.min(1, Math.max(0, ((s - a) * u + (y - b) * v) / (u * u + v * v || 1))); m = Math.min(m, Math.hypot(s - a - u * k, y - b - v * k)); } return m; }; // distance to the hem
-    const wall = -K.overhang, first = S.pos.length / 3, rows = [0.12, 0.42, 0.7, 0.88, 1];
+    const wall = -K.overhang, first = S.pos.length / 3, rows = [0.2, 0.62, 0.86, 1];
     const rings = line.map(([s, L], j) => { const low = e.lip - L, at = (y, o) => { const f = Math.max(0, from - y), p = e.rim(s, o, y), q = e.rim(s, o + 1, y); uv.push((p[0] + (q[0] - p[0]) * f) / K.texM, (p[2] + (q[2] - p[2]) * f) / K.texM); return p; };
       const ring = [at(from + 0.05, wall - 0.12), at(from + 0.02, -0.008)];
       for (const r of rows) { const y = from + (low - from) * r, d = Math.min(1, off(s, y, j) / 0.13); ring.push(at(y, r === 1 ? wall + 0.02 : wall + thick * Math.sqrt(1 - (1 - d) ** 2) * (1 + 0.14 * smooth(e.lip - B, low, y) * (L > B + 0.1 ? 1 : 0)))); }
       ring.push(at(low + 0.03, wall - 0.12)); return ring; });
-    const shade = line.map(([, L]) => [0.8, 0.9, 0.9, 0.9, 0.92, 0.95, 0.8, 0.7].map((c, i) => { const k = i === 5 && L > B + 0.1 ? 1.06 : c; return [k, k, k]; }));
+    const shade = line.map(([, L]) => [0.8, 0.9, 0.9, 0.91, 0.95, 0.8, 0.7].map((c, i) => { const k = i === 4 && L > B + 0.1 ? 1.06 : c; return [k, k, k]; }));
     S.add(rings, shade);
     // the light runs on from the cover's rim into the skirt
     line.forEach(([s], j) => { const p = e.rim(s, 0, 0), q = e.rim(s, 1, 0), n = rings[0].length; for (const i of [1, 2]) { const v = (first + j * n + i) * 3; S.nor[v] = q[0] - p[0]; S.nor[v + 1] = 0; S.nor[v + 2] = q[2] - p[2]; } });

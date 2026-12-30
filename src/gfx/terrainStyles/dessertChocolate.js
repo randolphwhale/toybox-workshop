@@ -21,7 +21,7 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ return c * (0.97 + 0.06 * tbH(vec3(floor((
 const ROUND = { key: 'chocRound', glsl: RING(18) + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float side = 1.0 - smoothstep(0.80, 0.95, abs(n.y)), x = tbRun(p, n), wide = 1.0 / max(0.001, 6.28318531 * length(p.xz) / 18.0); vec2 e = vec2((0.5 - abs(fract(x) - 0.5)) / wide, 0.5 - abs(fract(p.y) - 0.5)); float d = min(e.x, e.y), px = length(fwidth(p));
   tbPress(side * smoothstep(0.3, 0.05, px) * 0.09 * smoothstep(0.03, 0.18 + px * 0.5, d)); return c * (1.0 - 0.4 * side * (1.0 - smoothstep(0.02, 0.06 + px, d)) * min(1.0, 0.1 / px)); }` };
-const edge = (x, period) => { const f = x - Math.floor(x / period) * period; return Math.min(f, period - f); }, lines = (p) => every(p, [0.03, 0.09, 0.2, 0.26, p - 0.26, p - 0.2, p - 0.09, p - 0.03]);
+const edge = (x, period) => { const f = x - Math.floor(x / period) * period; return Math.min(f, period - f); }, lines = (p) => every(p, [0.03, 0.22, 0.27, p - 0.27, p - 0.22, p - 0.03]);
 const slabs = relief({ reach: 0.45, mean: 0.02, along: lines(SW), up: lines(SH), depth: (t, h) => { const d = Math.min(edge(t, SW), edge(h, SH)), u = Math.min(1, Math.max(0, (d - 0.03) / 0.19)); return [0.19 * (1 - u), 0.72 + 0.32 * Math.min(1, u + 0.25)]; } });
 
 // Wafer: sheets pressed with a fine square grid, and smooth hazelnut cream between them
@@ -45,6 +45,6 @@ export default {
     v2: { paint: () => cloudy('#f6f2ee', ['#ffffff', '#e6dcd4'], { a: '48', blur: 4 }), layers: [[999, 0, MILK]], material: { paint: SLABS, finish: GLOSS, shade: [0.7, 0.9, 1] }, ...slabs },
     v1: { paint: () => cloudy(WAFER, ['#f8cd8a', '#e2a85c'], { a: '40' }), plain: null, material: { ink: PRESSED, paint: SHEETS(RUN), finish: gloss('Wafer', { line: 0, sky: 0.05, warm: 'vec3(1.12, 0.96, 0.8)' }), shade: [0.7, 0.9, 1.1] }, ...stack },
   },
-  vary: { label: 'Bar', v2: { label: 'Tablet', shape: { overhang: 0.1, capR: 0.3 }, cover: { paint: silk, material: { ink: PRESSED, paint: PIECES } }, curved: { paint: null }, sides: { curved: { ink: PRESSED, paint: ROUND } } },
+  vary: { label: 'Bar', v2: { label: 'Tablet', shape: { overhang: 0.12, capR: 0.3, capBevel: 0.15 }, cover: { paint: silk, material: { ink: PRESSED, paint: PIECES } }, curved: { paint: null }, sides: { curved: { ink: PRESSED, paint: ROUND } } },
     v1: { label: 'Wafer', sides: { curved: { paint: SHEETS(RING(24)) } }, dress: (q) => poured(q, { base: 0.14, cell: 1.0, long: [0.2, 1.0], wide: [0.14, 0.24], salt: 7, name: 'poured-chocolate' }) } },
 };

@@ -31,7 +31,7 @@ const COOL = warmShade('Mint', 'vec3(0.92, 1.06, 1.04)'), WARM = warmShade('Waff
 export default {
   id: 'dessertIce', label: 'Dessert: Ice Cream', words: { cover: 'Ice cream', earth: 'Waffle' },
   design: { cover: MINT, earth: { v1: '#ff9fb4', v2: WAFFLE } },
-  shape: { overhang: 0.2, capT: 0.5, capR: 0.5, capBevel: 0.24, bodyR: 0.4, bodyBevel: 0.12 },
+  shape: { overhang: 0.17, capT: 0.46, capR: 0.5, capBevel: 0.2, bodyR: 0.4, bodyBevel: 0.12 },
   lipShade: 0.8, sideTop: 1.04, sideBottom: 0.86,
   cover: { paint: scooped, patch: 5, tint: { warm: [1.03, 1.0, 0.96], cool: [0.94, 0.98, 1.0], soft: [0.2, 0.8] }, glow: 0x0f2a20, material: { paint: CHUNKS, finish: COOL, shade: [1, 0.6, 0.7] } },
   sides: {
@@ -39,6 +39,6 @@ export default {
     v2: { paint: () => cloudy('#ffffff', ['#ffffff', '#f0dcc0'], { a: '40' }), layers: [[999, 0, WAFFLE]], material: { ink: PRESSED, paint: DIAMONDS(RUN, ''), finish: WARM, shade: [0.7, 0.9, 1.1] } },
     v1: { paint: () => cloudy(CREAM, ['#fff8e4', '#fbe6be'], { a: '40' }), plain: null, material: { ink: PRESSED, paint: FLAVOUR, finish: warmShade('Scoop', 'vec3(1.08, 0.95, 0.95)'), shade: [0.7, 1, 0.9] }, ...scoops },
   },
-  dress: (q) => poured(q, { base: 0.17, cell: 0.46, long: [0.1, 0.27], wide: [0.13, 0.155], thick: 0.27, even: true, chance: 1, name: 'scooped-edge' }),
+  dress: (q) => poured(q, { base: 0.17, cell: 0.62, long: [0.13, 0.32], wide: [0.17, 0.2], thick: 0.27, even: true, chance: 1, name: 'scooped-edge' }),
   vary: { label: 'Sides', v2: { label: 'Waffle', sides: { curved: { paint: DIAMONDS(RING(24), '* 0.94') } } }, v1: { label: 'Flavours' } },
 };

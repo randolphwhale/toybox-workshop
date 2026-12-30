@@ -47,7 +47,7 @@ const sprinkles = stand((S, R) => { const n = 3 + (R() * 3 | 0); for (let i = 0;
 export default {
   id: 'dessertCake', label: 'Dessert: Layer Cake', words: { cover: 'Icing', earth: 'Cake' },
   design: { cover: ICING, earth: { v1: ROSE, v2: SPONGE } },
-  shape: { overhang: 0.14, capT: 0.4, capR: 0.42, capBevel: 0.19, bodyR: 0.34, bodyBevel: 0.12 },
+  shape: { overhang: 0.15, capT: 0.4, capR: 0.42, capBevel: 0.18, bodyR: 0.34, bodyBevel: 0.12 },
   lipShade: 0.8, sideTop: 1.04, sideBottom: 0.86,
   cover: { paint: buttercream, patch: 5.5, tint: { warm: [1.02, 1.03, 1.0], cool: [0.98, 0.93, 0.97], soft: [0.2, 0.8] }, glow: 0x3a1420, material: { finish: BLUSH, shade: [0.3, 0.8, 0.6] } },
   sides: {
