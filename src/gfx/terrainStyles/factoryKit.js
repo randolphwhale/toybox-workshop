@@ -53,6 +53,13 @@ export class Shop extends B.Kit {
   // a square post on an outer corner of the wall, once for both walls that meet there
   post(x, z, h, y0, y1, c, o = {}) { const id = [x, z, y0, y1].map((v) => v.toFixed(2)).join(); if (!(this.done ||= new Set()).has(id)) { this.done.add(id); const F = (s, y, d) => [x + s, d, z + y]; this.plate(F, [[-h, -h], [h, -h], [h, h], [-h, h]], y0, y1, c, { bevel: 0.03, side: 1, foot: 0.8, edge: 1.12, ...o }); } }
 }
+// The wall stands back `inset` metres behind what is in front of it. Fill it out again where nothing is: beside a side that carries cover, and on a block too small for it
+export function fillOut(K, q, inset, c) { const z = fit(q), i = z < 1 ? inset * z * 0.75 : inset, E = 0.45; for (const b of q.body) { const on = (f, a, at) => q.stretches.some((s) => s.f === f && Math.abs(s.c - at) < E && s.cells.some((k) => { const [y0, y1, s0, s1] = a ? [k.q0, k.q1, k.p0, k.p1] : [k.p0, k.p1, k.q0, k.q1], o = 2 - a; return y0 < b.hi[1] - 0.05 && y1 > b.lo[1] + 0.05 && s0 < b.hi[o] - 0.05 && s1 > b.lo[o] + 0.05; }));
+  const cov = [on('left', 0, b.lo[0]), on('right', 0, b.hi[0]), on('back', 2, b.lo[2]), on('front', 2, b.hi[2])]; if (z >= 1 && !cov.some(Boolean)) continue; const [x0, x1, z0, z1] = [b.lo[0] + (cov[0] ? 0.003 : i), b.hi[0] - (cov[1] ? 0.003 : i), b.lo[2] + (cov[2] ? 0.003 : i), b.hi[2] - (cov[3] ? 0.003 : i)];
+  if (x1 - x0 > 0.1 && z1 - z0 > 0.1) K.plate((s, t, h) => [s, h, t], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], b.lo[1] + 0.006, b.hi[1] - 0.006, c, { side: 1, foot: 0.8, bevel: 0 }); } }
+// Bare ground: a kerb closes the top of everything that stands in front of the wall, level with the ground. -> the walls below it
+export function kerbed(K, list, inset, c) { return list.map((w) => { if (!w.top || w.H < 0.12) return w; const h = Math.min(0.13, w.H * 0.3), OUT = 0.07; for (const [on, s] of [[w.ca, w.a], [w.cb, w.b]]) if (on) { const [x, z] = cornerAt(w, s, inset / 2); K.post(x, z, inset / 2 + OUT, w.y1 - h, w.y1 - 0.004, c); }
+  K.box(w.F, w.ca ? w.a + inset : w.a, w.cb ? w.b - inset : w.b, w.y1 - h, w.y1 - 0.004, -inset - 0.06, OUT, c); return { ...w, y1: w.y1 - h, H: w.H - h, top: false, bare: true }; }); }
 // Behind an open frame the wall stands back `inset` metres. This closes the corner between the two, so that no sky shows past the post
 export const closeCorner = (K, w, s, near, inset, y0, y1, c) => { const h = (inset + 0.06 - near) / 2; if (h < 0.02) return; const [x, z] = cornerAt(w, s, near + h); K.post(x, z, h, y0, y1, c, { bevel: 0.005, edge: 1 }); };
 export const circle = (s, y, r, seg = 12, turn = 0) => Array.from({ length: seg }, (_, i) => { const t = turn + i / seg * TAU; return [s + Math.cos(t) * r, y + Math.sin(t) * r]; });
@@ -61,7 +68,7 @@ export const arch = (s, y0, w, h, seg = 8) => [[s - w, y0], [s + w, y0], ...Arra
 export const mesh = (N1, t1, at, N2) => { const a = ((at - t1) * N1 / TAU % 1 + 1) % 1; return at + Math.PI - (0.5 - a) * TAU / N2; };
 
 // The open walls, each with F(s, y, d): s metres along, y height, d out of the wall's plane. a..b, y0..y1, ca / cb: an outer corner there. into: how far it runs up into the cover
-export const wallsOf = (q, into = 0.05) => B.walls(q, into).map((w) => ({ ...w, L: w.b - w.a, H: w.y1 - w.y0, F: (s, y, d) => { const p = [0, y, 0]; p[w.k] = s; p[w.o] = w.plane + w.sg * d; return p; }, R: chance(w.a, w.plane, w.k * 3 + w.sg, w.y0) }));
+export const wallsOf = (q, into = 0.05) => B.walls(q, into).map((w) => ({ ...w, y0: w.y0 + 0.012 /* clear of the wall's own underside */ })).map((w) => ({ ...w, H: w.y1 - w.y0, F: (s, y, d) => { const p = [0, y, 0]; p[w.k] = s; p[w.o] = w.plane + w.sg * d; return p; }, R: chance(w.a, w.plane, w.k * 3 + w.sg, w.y0) }));
 // Even bays of about `size` metres, -> [[from, to, number, chance], ...]
 export const bays = (a, b, size, ...seed) => { const n = Math.max(1, Math.round((b - a) / size)); return Array.from({ length: n }, (_, i) => { const f = a + (b - a) * i / n, t = a + (b - a) * (i + 1) / n; return [f, t, i, chance((f + t) / 2, ...seed)]; }); };
 
@@ -73,8 +80,8 @@ export const parts = (K, G = null) => [K.mesh(paintedMaterial(), 'works'), G && 
 
 // ---- sides and paintings ----
 // One of the two choices: a plain colour with a painting laid over it, and another painting (round) for land without models in front of it
-export const sidesFor = (hex, paintIt, round = paintIt, inset = 0) => ({ inset, v1: { paint: flatPaint(hex, 4), plain: flatPaint(hex), material: { paint: paintIt } }, v2: { paint: flatPaint(hex), plain: flatPaint(hex), layers: [[60, inset, '#ffffff']], material: { paint: paintIt } } });
-export const both = (mode, hex, paintIt, round = paintIt, inset = 0) => ({ ...sidesFor(hex, paintIt, round, inset), crisp: { paint: round.round(mode === 'v1' ? 16 : 4) } });
+export const sidesFor = (hex, paintIt, inset = 0) => ({ inset, v1: { paint: flatPaint(hex, 4), plain: flatPaint(hex), material: { paint: paintIt } }, v2: { paint: flatPaint(hex), plain: flatPaint(hex), layers: [[60, inset, '#ffffff']], material: { paint: paintIt } } });
+export const both = (mode, hex, paintIt, round = paintIt, inset = 0) => { const paint = round.round(mode === 'v1' ? 16 : 4); return { ...sidesFor(hex, paintIt, inset), crisp: { paint }, curved: { paint } }; };
 // A painting w x h metres, `px` points to the metre, that repeats: draw(g, put) in metres, y down; put(x, y, r, f) draws f(X, Y) again over the borders it crosses
 export const drawn = (w, h, px, draw) => () => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); const g = c.getContext('2d'); g.scale(c.width / w, c.height / h);
   draw(g, (x, y, r, f) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) if (x + ox > -r && x + ox < w + r && y + oy > -r && y + oy < h + r) f(x + ox, y + oy); }, rng(w * 97 + h * 31), w, h); return c; };

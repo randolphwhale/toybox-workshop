@@ -23,8 +23,8 @@ function frameOf(K, w, c, dark, z, size) { // the casing round the openings: cor
 }
 function inlay(K, q, cols) { for (const { F: P, R } of F.floorSpots(q, { g: 2, m: 1.25, share: 0.16, at: 0 })) { const c = tone(cols[R() * cols.length | 0]); K.cog(P, 0, 0, 16, 0.12, R() * 6, -0.02, 0.012, c, { deep: c.map((v) => v * 0.55), spokes: 0 }); K.disc(P, 0, 0, 0.62, 0, 0.018, tone('#fff3d8'), { seg: 20, bevel: 0.006 }); K.disc(P, 0, 0, 0.5, 0, 0.022, c, { seg: 20, bevel: 0.006 }); } }
 function cogs(q) {
-  const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone(PLUM, e), T = ['#efb441', '#dd8450', '#f8e6c2', '#efb441'].map((x) => tone(x)), dark = tone('#5a2f4c', e);
-  for (const w of F.wallsOf(q, 0)) for (const [s0, s1, y0, y1, R] of frameOf(K, w, c, dark, z, 2.7)) { const W = s1 - s0, H = y1 - y0, small = Math.min(W, H); if (small < 0.3) continue;
+  const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone(PLUM, e), T = ['#efb441', '#dd8450', '#f8e6c2', '#efb441'].map((x) => tone(x)), dark = tone('#5a2f4c', e); F.fillOut(K, q, IN + 0.12, dark);
+  for (const w of F.kerbed(K, F.wallsOf(q, 0), IN, c)) for (const [s0, s1, y0, y1, R] of frameOf(K, w, c, dark, z, 2.7)) { const W = s1 - s0, H = y1 - y0, small = Math.min(W, H); if (small < 0.3) continue;
     // a train of cogs that fits the opening: each one meshes with one before it, and none touches another
     const M = Math.min(0.105, small * 0.085), placed = [], room = (s, y, r) => Math.min(s - s0, s1 - s, y - y0, y1 - y) + 0.16 * z >= r + M * 0.8, free = (s, y, r, but) => placed.every((o) => o === but || Math.hypot(o.s - s, o.y - y) > o.r + r + M * 2);
     const N0 = Math.max(8, Math.min(20, Math.floor((small / 2 + 0.06) * 2 / M) - 1)), r0 = N0 * M / 2, one = { s: W > H * 1.2 ? s0 + r0 + (W * 0.5 - r0) * R() * 0.7 : (s0 + s1) / 2, y: H > W * 1.2 ? y0 + r0 + 0.02 : (y0 + y1) / 2, N: N0, r: r0, t: R() * 6 }; placed.push(one);
@@ -34,8 +34,8 @@ function cogs(q) {
   inlay(K, q, ['#efb441', '#dd8450']); return F.parts(K);
 }
 function pistons(q) {
-  const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone(TEAL, e), dark = tone('#1f5a60', e), steel = tone('#f3ead6'), brass = tone('#efb441'), red = tone('#e0563c'), copper = tone('#dd8450');
-  for (const w of F.wallsOf(q, 0)) for (const [s0, s1, y0, y1, R, i] of frameOf(K, w, c, dark, z, 2.4)) { const W = s1 - s0, H = y1 - y0, P = w.F, up = [0, 1, 0], out = [0, 0, 0]; out[w.o] = w.sg; if (Math.min(W, H) < 0.3) continue;
+  const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone(TEAL, e), dark = tone('#1f5a60', e), steel = tone('#f3ead6'), brass = tone('#efb441'), red = tone('#e0563c'), copper = tone('#dd8450'); F.fillOut(K, q, IN + 0.12, dark);
+  for (const w of F.kerbed(K, F.wallsOf(q, 0), IN, c)) for (const [s0, s1, y0, y1, R, i] of frameOf(K, w, c, dark, z, 2.4)) { const W = s1 - s0, H = y1 - y0, P = w.F, up = [0, 1, 0], out = [0, 0, 0]; out[w.o] = w.sg; if (Math.min(W, H) < 0.3) continue;
     if (i % 3 === 2 && H > 1 && W > 1) { const r = Math.min(W, H) / 2 - 0.1, s = (s0 + s1) / 2, y = (y0 + y1) / 2; F.wheel(K, P, s, y, r, -0.28, -0.1, red, { dark, hub: brass, spokes: 6, turn: R() * 6 }); const t = R() * 6, x = s + Math.cos(t) * r * 0.56, v = y + Math.sin(t) * r * 0.56; K.bar(P, [x, v], [s + (s1 - s) * 0.7 * (R() < 0.5 ? 1 : -1), y0 - 0.12], 0.13, -0.08, 0.01, steel); K.disc(P, x, v, 0.11, -0.1, 0.05, brass, { seg: 10 }); continue; }
     const n = Math.max(1, Math.round(W / 0.74)), p = W / n, r = Math.min(0.27, p * 0.4), h = H * 0.4, d = -0.18; for (let m = 0; m < n; m++) { const s = s0 + (m + 0.5) * p, lift = 0.5 + 0.5 * Math.sin((m + i * 3) * 2.1), y = y0 + h + 0.06 + (H - h - Math.min(0.34, H * 0.18) - 0.12) * lift, k = Math.min(0.34, H * 0.18);
       K.lathe(P(s, y0, d), up, [[0, r * 1.12, 1], [h * 0.14, r * 1.12, 1], [h * 0.14, r, 1], [h * 0.8, r, 1], [h * 0.8, r * 1.12, 1], [h * 0.95, r * 1.12, 1], [h, r * 0.8, 1]], m % 2 ? copper : brass, { seg: 10, out, shine: 0.8 }); K.lathe(P(s, y0 + h * 0.9, d), up, [[0, r * 0.36, 1], [H - h * 0.9, r * 0.36, 1]], steel, { seg: 6, out, shine: 0.8 }); K.lathe(P(s, y, d), up, [[0, r * 0.86, 1], [k * 0.14, r, 1], [k * 0.86, r, 1], [k, r * 0.86, 1]], red, { seg: 10, out, shine: 0.8 }); } }

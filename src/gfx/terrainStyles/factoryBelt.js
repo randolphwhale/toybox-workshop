@@ -21,8 +21,8 @@ function running(K, w, belt, roller, hub, rail) {
   const th = Math.min(0.13, H * 0.18); K.box(P, A, C, low - th, low, -IN, 0.045, belt); return low - th;
 }
 function machine(q) {
-  const K = new F.Shop(), G = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone(CORAL, e), deep = tone('#d4614a', e), cream = tone('#fbead0'), gold = tone('#f0a834'), belt = tone('#5d6489', q.shift.cover), dark = tone('#4b3a52'), sea = tone('#43a596'), lit = tone('#ffc64a');
-  for (const w of F.wallsOf(q, 0.0)) { const { F: P, a, b, y0 } = w, hi = running(K, w, belt, gold, dark, dark); if (hi - y0 < 0.12) continue; const pw = 0.18 * z ** 0.5, OUT = 0.08;
+  const K = new F.Shop(), G = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone(CORAL, e), deep = tone('#d4614a', e), cream = tone('#fbead0'), gold = tone('#f0a834'), belt = tone('#5d6489', q.shift.cover), dark = tone('#4b3a52'), sea = tone('#43a596'), lit = tone('#ffc64a'); F.fillOut(K, q, IN, deep);
+  for (const w of F.kerbed(K, F.wallsOf(q, 0), IN, deep)) { const { F: P, a, b, y0 } = w, hi = running(K, w, belt, gold, dark, dark); if (hi - y0 < 0.12) continue; const pw = 0.18 * z ** 0.5, OUT = 0.08;
     for (const [on, s] of [[w.ca, a], [w.cb, b]]) if (on) { const [x, zz] = F.cornerAt(w, s, pw - OUT); K.post(x, zz, pw, y0, hi - 0.01, c); }
     const A = w.ca ? a + 2 * pw - OUT : a, C = w.cb ? b - 2 * pw + OUT : b, H = hi - y0; if (C - A < 0.12) continue; K.box(P, A - 0.02, C + 0.02, y0, hi - 0.01, -IN - 0.05, -0.02, deep, { bevel: 0.01 }); if (H < 0.6) continue;
     const foot = Math.min(0.22, H * 0.16); K.box(P, A - 0.02, C + 0.02, y0, y0 + foot, -0.1, 0.07, dark); const lo = y0 + foot, floors = Math.max(1, Math.round((hi - lo) / 2.1)), fh = (hi - lo) / floors;
@@ -37,8 +37,8 @@ function machine(q) {
 }
 const PARCEL = [['#e0563c', '#fbead0'], ['#43a596', '#ffc64a'], ['#e8b06a', '#e0563c'], ['#f7bd4a', '#4b86b5'], ['#c878a8', '#fbead0']].map((q) => q.map((c) => tone(c)));
 function trestle(q) {
-  const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone('#5fb597', e), deep = tone('#479a80', e), cream = tone('#fbead0'), red = tone('#e0563c'), belt = tone('#d9952e', q.shift.cover), gold = tone('#f7bd4a'), back = tone('#31635a', e);
-  for (const w of F.wallsOf(q, 0.0)) { const { F: P, a, b, y0 } = w, hi = running(K, w, belt, red, cream, c); if (hi - y0 < 0.12) continue; const pw = 0.15 * z ** 0.5, OUT = 0.08, H = hi - y0;
+  const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone('#5fb597', e), deep = tone('#479a80', e), cream = tone('#fbead0'), red = tone('#e0563c'), belt = tone('#d9952e', q.shift.cover), gold = tone('#f7bd4a'), back = tone('#31635a', e); F.fillOut(K, q, IN, back);
+  for (const w of F.kerbed(K, F.wallsOf(q, 0), IN, c)) { const { F: P, a, b, y0 } = w, hi = running(K, w, belt, red, cream, c); if (hi - y0 < 0.12) continue; const pw = 0.15 * z ** 0.5, OUT = 0.08, H = hi - y0;
     for (const [on, s] of [[w.ca, a], [w.cb, b]]) if (on) { const [x, zz] = F.cornerAt(w, s, pw - OUT); K.post(x, zz, pw, y0, hi - 0.01, c); F.closeCorner(K, w, s, 2 * pw - OUT - 0.02, IN, y0 + 0.01, hi - 0.02, back); if (H > 0.8) K.post(x, zz, pw + 0.05, y0, y0 + 0.14, deep); }
     const A = w.ca ? a + 2 * pw - OUT : a, C = w.cb ? b - 2 * pw + OUT : b; if (C - A < 0.12) continue; const t0 = Math.min(0.16, H * 0.25); K.box(P, A - 0.02, C + 0.02, hi - t0, hi - 0.01, -IN, 0.05, c); K.box(P, A - 0.02, C + 0.02, y0, y0 + t0 * 0.8, -IN, 0.05, c); if (H < 0.75) continue;
     const lo = y0 + t0 * 0.8, top = hi - t0, floors = Math.max(1, Math.round((top - lo) / 2.2)), fh = (top - lo) / floors, B = F.bays(A, C, 2.2, w.plane, w.k); for (const [f, , i] of B) if (i) K.box(P, f - 0.09, f + 0.09, lo - 0.02, top + 0.02, -IN, 0.045, c);
