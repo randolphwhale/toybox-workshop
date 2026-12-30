@@ -23,7 +23,7 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ ${PX} float h = (p.y + 0.08) / ${HIGH.toFi
   return c * k / vec3(0.922, 0.474, 0.184); }`);
 export default {
   id: 'spaceGiant', label: 'Space: striped giant', words: { cover: 'Bands', earth: 'Bands' }, design: { cover: TOP, earth: { v1: SIDE, v2: SIDE } },
-  shape: { overhang: 0.14, capT: 0.5, capR: 0.6, capBevel: 0.24, bodyR: 0.5, bodyBevel: 0.22 }, lipShade: 0.78, sideTop: 1.06, sideBottom: 0.88, curved: {},
+  shape: { overhang: 0.2, capT: 0.5, capR: 0.55, capBevel: 0.23, bodyR: 0.5, bodyBevel: 0.22 }, lipShade: 0.78, sideTop: 1.06, sideBottom: 0.88, curved: {},
   cover: { paint: flatPaint(TOP), patch: 8, tint: { warm: [1.02, 1, 0.97], cool: [0.98, 0.98, 1.0], soft: [0.2, 0.8] }, material: { finish: shadeTint('Giant', [1.2, 0.95, 0.8]) } },
   sides: { tint: { warm: [1.02, 1, 0.98], cool: [0.98, 0.98, 1.01], freq: [1 / 7, 1 / 4, 1 / 7] }, glow: '#3a2412', crisp: {}, material: { finish: shadeTint('Giant', [1.2, 0.95, 0.8]) } },
   vary: { label: 'Weather',
