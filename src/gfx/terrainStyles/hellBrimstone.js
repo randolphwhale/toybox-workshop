@@ -2,7 +2,7 @@
 //   crystals  clusters of blunt sulphur crystals burst out of the wall and stand along the edge.
 //   bluefire  sulphur burns blue: the seams of the rock glow, and low blue flames lick out of them.
 import { rng } from '../terrainPaint.js';
-import { batchMesh, blend, cells, clamp, colour, edgeSpots, flatPaint, infernal, lampMesh, marks, newBatch, oneWall, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
+import { batchMesh, blend, cells, clamp, colour, edgeSpots, flatPaint, infernal, lampMesh, marks, newBatch, onLand, oneWall, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
 import { chipped } from './chip.js';
 
 const CRUST = '#ffd22e', ROCK = '#9a3145';
@@ -12,7 +12,7 @@ const facets = (n, seed, pick, soften = 1) => { const at = cells(n, n, seed, 0.9
 // Sulphur grown in plates, each one flat face with its own tilt and yellow. Where it broke off, whole plates together, the crimson rock lies
 // bare. Worked out in the shader, so that no hill ever shows the same patch twice.
 const CRYSTAL = marks('hellPlates', /* glsl */`
-vec3 hellMark(vec3 p, vec3 n, vec3 c){
+vec3 hellMark(vec3 p, vec3 n, vec3 c, vec3 own){
   vec3 w = abs(n); vec2 s = (w.y >= max(w.x, w.z) - 0.02 ? p.xz : w.x > w.z ? p.zy + 31.0 : p.xy + 67.0); s += 0.3 * (vec2(tbN(vec3(s * 0.7, 3.0)), tbN(vec3(s * 0.7, 23.0))) - 0.5); s *= 1.25;
   vec2 i = floor(s), f = s - i, a = vec2(0.0), b = vec2(0.0), ia = i; float d1 = 99.0, d2 = 99.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), q = i + g; float h = tbH(vec3(q, 5.0)); vec2 r = g + 0.04 + 0.92 * vec2(h, fract(h * 57.31)) - f; float d = dot(r, r); if (d < d1) { d2 = d1; b = a; d1 = d; a = r; ia = q; } else if (d < d2) { d2 = d; b = r; } }
@@ -23,13 +23,13 @@ vec3 hellMark(vec3 p, vec3 n, vec3 c){
   vec3 o = k > 0.0 ? mix(mid, hi, min(1.0, k)) : mix(mid, lo, min(1.0, -k)); o = mix(o, line, 0.6 * (1.0 - smoothstep(0.012, 0.04 + px, edge)) * min(1.0, 0.12 / max(px, 0.001)));
   o *= c / vec3(1.0, 0.645, 0.027);
 #ifndef TB_TRI
-  o = mix(c, o, smoothstep(0.45, 0.85, w.y)); // the lip shows the crust's own thickness
+  o = mix(c, o, smoothstep(0.45, 0.85, abs(own.y))); // the lip shows the crust's own thickness
 #endif
   return o; }`);
 const stone = () => { const P = [ROCK, '#bb4a5c', '#6f2039', '#c8606a'].map(rgb); return picture(1024, 1024, facets(9, 331, () => P, 0.62)); }; // 8 m
 // Seams between the big stones inside the rock. They run on round every corner, swell and thin out.
 const SEAMS = marks('hellBlue', /* glsl */`
-vec3 hellMark(vec3 p, vec3 n, vec3 c){
+vec3 hellMark(vec3 p, vec3 n, vec3 c, vec3 own){
   vec3 s = p * vec3(0.42, 0.34, 0.42) + 0.22 * (vec3(tbN(p * 0.9), tbN(p * 0.9 + 19.0), tbN(p * 0.9 + 47.0)) - 0.5), i = floor(s), f = s - i, a = vec3(0.0), b = vec3(0.0); float d1 = 99.0, d2 = 99.0;
   for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 g = vec3(float(x), float(y), float(z)), q = i + g, r = g + 0.1 + 0.8 * fract(tbH(q + 3.0) * vec3(1.0, 57.31, 113.7)) - f; float d = dot(r, r); if (d < d1) { d2 = d1; b = a; d1 = d; a = r; } else if (d < d2) { d2 = d; b = r; } }
   vec3 m = normalize(b - a); float across = length(m - n * dot(m, n)), d = dot(0.5 * (a + b), m) / 0.38 / max(0.35, across), px = length(fwidth(p)) * 0.6, rich = smoothstep(0.2, 0.42, tbN(p * 0.27 + 11.0)) * smoothstep(0.35, 0.6, across);
@@ -66,6 +66,6 @@ export default {
   cover: { paint: flatPaint(CRUST), patch: 6, tint: { warm: [1.04, 0.98, 0.9], cool: [0.97, 1, 1], soft: [0.2, 0.8] }, material: { paint: CRYSTAL, finish: infernal({ warm: 0.5, hot: false }) } },
   sides: { ...oneWall(ROCK, null), crisp: {}, tint: { warm: [1.08, 1, 0.96], cool: [0.86, 0.9, 1.06], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: '#33101c', material: { flat: true, finish: infernal({ warm: 0.7, hot: false }) } },
   vary: { label: 'Rock',
-    v2: { label: 'Crystals', sides: { ...cut({}), ...wallFor('v2', ROCK, overlay('hellstone', stone, 8, ROCK, 'wall')) }, dress: crystals },
-    v1: { label: 'Blue fire', sides: { ...cut({ joints: 1.6, rise: 1.5 }), v1: { material: { paint: SEAMS, finish: infernal({ warm: 0.6, glow: 1.25 }) } } }, dress: bluefire } },
+    v2: { label: 'Crystals', sides: { ...cut({}), ...wallFor('v2', ROCK, overlay('hellstone', stone, 8, ROCK, 'wall')) }, ...onLand(crystals) },
+    v1: { label: 'Blue fire', sides: { ...cut({ joints: 1.6, rise: 1.5 }), v1: { material: { paint: SEAMS, finish: infernal({ warm: 0.6, glow: 1.25 }) } } }, ...onLand(bluefire) } },
 };

@@ -1,7 +1,7 @@
 // Hell, burning field: the meadow as it grows down there. Crimson grass that never stops smouldering, on bruised plum earth.
 //   briars  thorned stems as thick as an arm climb the wall and hook over the edge, with buds that glow.
 //   embers  the grass hangs far over the edge in long tongues, and burns at the tips.
-import { batchMesh, beside, blend, clamp, colour, curve, edgeSpots, flatPaint, frame, glowing, infernal, lampMesh, marks, newBatch, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, tube, turned, UP, wallFor, THREE } from './hellKit.js';
+import { batchMesh, beside, blend, clamp, colour, curve, edgeSpots, flatPaint, frame, glowing, infernal, lampMesh, marks, newBatch, onLand, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, tube, turned, UP, wallFor, THREE } from './hellKit.js';
 import { grassTop } from './meadow.js';
 import { terrainMaterial } from '../terrainMaterial.js';
 
@@ -9,7 +9,7 @@ const GRASS = '#a82540', EARTH = '#7a4a78', OVER = 0.17;
 const field = () => grassTop({ base: GRASS, warm: '#ff6a3c', cool: '#7c1a50', n: 22000, w: [0.9, 1.45], l: [6, 13], a: 0.26, light: 0.2, spread: 0.88, blur: 0.5 });
 // Where the grass smoulders: slow patches glow at the roots
 const SMOULDER = marks('hellSmoulder', /* glsl */`
-vec3 hellMark(vec3 p, vec3 n, vec3 c){ float a = 0.6 * tbN(p * 0.33 + 5.0) + 0.4 * tbN(p * 0.9 + 21.0), patchy = smoothstep(0.52, 0.80, a), strand = smoothstep(0.10, 0.34, c.r * 0.35 + c.g);
+vec3 hellMark(vec3 p, vec3 n, vec3 c, vec3 own){ float a = 0.6 * tbN(p * 0.33 + 5.0) + 0.4 * tbN(p * 0.9 + 21.0), patchy = smoothstep(0.52, 0.80, a), strand = smoothstep(0.10, 0.34, c.r * 0.35 + c.g);
   float k = patchy * (0.12 + 0.88 * strand); tbHot = clamp(0.75 * k, 0.0, 1.0); return mix(c, vec3(1.0, 0.27, 0.05), 0.5 * k); }`);
 function plum() { // 8 m: soft level beds, broken by roots
   const a = soft(5, 9, 701), b = soft(14, 20, 702), w = soft(5, 5, 703), r1 = soft(9, 4, 704), r2 = soft(15, 6, 705), where = soft(5, 4, 706), base = rgb(EARTH), l = rgb('#a4688f'), d = rgb('#52305c');
@@ -22,9 +22,9 @@ const bud = () => template('hellbud', () => turned([[0, -0.6], [0.45, -0.45], [0
 const leafcup = () => template('hellcup', () => turned([[0, -0.75], [0.35, -0.72], [0.66, -0.2], [0.62, 0.1], [0.5, 0], [0, -0.2]], 9, { bend: (x, y, z) => [x, y + (y > 0 ? 0.2 * Math.cos(Math.atan2(z, x) * 3) : 0), z] }));
 function briars({ runs }) {
   const B = newBatch(), G = newBatch(); let left = 60;
-  for (const { p, out, R, run } of edgeSpots(runs, { every: 1.9, jitter: 0.28, chance: 1, ends: 0.4, max: 60 })) { if (run.drop < 0.6 || left-- <= 0) continue; const u = beside(out), along = u[0] ? 0 : 2, sg = u[along], lo = run.from[along] + run.round[0] * 0.6 + 0.25, hi = run.to[along] - run.round[1] * 0.6 - 0.25, H = run.drop, thick = 0.11 + 0.07 * Math.min(1, H / 4) + 0.03 * R(), way = R() < 0.5 ? -1 : 1, swing = (0.5 + 0.5 * R()) * Math.min(1.3, 0.4 + H * 0.28), ph = R() * 1.5;
-    const foot = p[along] * sg, pt = (s, y, z) => { let a = p[along] + s * sg; a = clamp(a, lo, hi); const q = step(p, [out, z]); q[along] = a; q[1] = y; return q; };
-    const lip = run.lip, top = run.top, pts = curve(Math.max(8, Math.round(H * 3.2)), (t) => pt(way * swing * Math.sin(t * (2.6 + H * 0.35) + ph), lip - H + t * (H - 0.06) - (t ? 0 : 0.1), -OVER + thick * 0.55 + 0.05 * Math.sin(t * 9))); const end = way * swing * Math.sin(2.6 + H * 0.35 + ph);
+  for (const { p, out, R, run, w, near } of edgeSpots(runs, { every: 1.9, jitter: 0.28, chance: 1, ends: 0.4, max: 60 })) { if (run.drop < 0.6 || left-- <= 0) continue; const u = beside(out), land = !run.from, along = Math.abs(u[0]) > 0.5 ? 0 : 2, sg = land ? 1 : u[along], lo = land ? -w * 0.42 : run.from[along] + run.round[0] * 0.6 + 0.25, hi = land ? w * 0.42 : run.to[along] - run.round[1] * 0.6 - 0.25, H = run.drop, thick = 0.11 + 0.07 * Math.min(1, H / 4) + 0.03 * R(), way = R() < 0.5 ? -1 : 1, swing = (0.5 + 0.5 * R()) * Math.min(1.3, 0.4 + H * 0.28), ph = R() * 1.5;
+    const lip = run.lip, top = run.top, pt = (s, y, z) => { if (land) { const e = near(clamp(s, lo, hi)), k = clamp((y - lip + H) / H, 0, 1), q = step(e.p, [e.out, z]); q[1] = y + k * (e.p[1] - top); return q; } let a = p[along] + s * sg; a = clamp(a, lo, hi); const q = step(p, [out, z]); q[along] = a; q[1] = y; return q; };
+    const pts = curve(Math.max(8, Math.round(H * 3.2)), (t) => pt(way * swing * Math.sin(t * (2.6 + H * 0.35) + ph), lip - H + t * (H - 0.06) - (t ? 0 : 0.1), -OVER + thick * 0.55 + 0.05 * Math.sin(t * 9))); const end = way * swing * Math.sin(2.6 + H * 0.35 + ph);
     pts.push(pt(end + 0.05 * way, lip + 0.06, thick * 0.7), pt(end + 0.12 * way, top + 0.02, thick * 0.55), pt(end + 0.22 * way, top + 0.17, -0.22), pt(end + 0.33 * way, top + 0.1, -0.5), pt(end + 0.36 * way, top - 0.03, -0.66));
     const n = pts.length, g = tube(pts, (t) => thick * (1.12 - 0.5 * t), { seg: 7, up: out }); put(B, g, new THREE.Matrix4(), (x, y) => (y > top - 0.05 ? S2 : S1));
     for (let i = 1; i < n - 1; i++) { const q = pts[i], a = R() * 2 - 1, side = i % 2 ? 1 : -1, d = [u[0] * side + out[0] * 0.75, 0.25 + 0.3 * a, u[2] * side + out[2] * 0.75], l = Math.hypot(...d), e = d.map((x) => x / l), k = thick * (1.7 + 0.6 * R()); put(B, thorn(), standing(step(q, [e, thick * 0.55]), e, [k * 0.75, k, k * 0.75], R() * 6), (x, y) => (y > 0.45 ? T1 : T2)); }
@@ -50,5 +50,5 @@ export default {
   cover: { paint: field, patch: 4.5, tint: { warm: [1.12, 1.06, 0.9], cool: [0.86, 0.8, 1.1], soft: [0.2, 0.8] }, material: { paint: SMOULDER, finish: infernal({ warm: 0.6, glow: 1.2 }), shade: [0.75, 0.9, 1] } },
   sides: { tint: { warm: [1.08, 1, 0.98], cool: [0.86, 0.9, 1.02], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: '#2a1530', material: { finish: infernal({ warm: 0.5, hot: false }) } },
   blades: { density: 0.2, max: 260, margin: 0.35, draw: tuft, material: () => tips() },
-  vary: { label: 'Edge', v2: { label: 'Briars', sides: wallFor('v2', EARTH, wall), dress: briars }, v1: { label: 'Embers', sides: wallFor('v1', EARTH, wall), dress: embers } },
+  vary: { label: 'Edge', v2: { label: 'Briars', sides: wallFor('v2', EARTH, wall), ...onLand(briars) }, v1: { label: 'Embers', sides: wallFor('v1', EARTH, wall), ...onLand(embers) } },
 };

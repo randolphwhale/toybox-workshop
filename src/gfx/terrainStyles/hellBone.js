@@ -2,7 +2,7 @@
 //   ribs    huge ribs grow out of the foot of the wall and hold the floor up like the beams of a hall.
 //   skulls  the wall is stacked from skulls, row on row, with the ends of long bones packed between.
 import { rng } from '../terrainPaint.js';
-import { batchMesh, beside, blend, clamp, colour, curve, edgeSpots, flatPaint, frame, infernal, newBatch, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, tube, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
+import { batchMesh, beside, blend, clamp, colour, curve, edgeSpots, flatPaint, frame, infernal, newBatch, onLand, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, tube, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
 
 const FLOOR = '#eadbbb', EARTH = '#6a4687', DARK = '#53396f', OVER = 0.17;
 function trodden() { // 9 m: long bones and knuckles lying every way, trodden flat into violet dust
@@ -53,6 +53,6 @@ export default {
   cover: { paint: flatPaint(FLOOR), patch: 7, tint: { warm: [1.03, 1, 0.95], cool: [0.95, 0.92, 1], soft: [0.2, 0.8] }, material: { paint: overlay('helltrodden', trodden, 9, FLOOR, 'ground', 0.97), finish: infernal({ warm: 0.6, hot: false }) } },
   sides: { tint: { warm: [1.1, 1, 0.98], cool: [0.86, 0.9, 1.04], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: '#241433', material: { finish: infernal({ warm: 0.5, hot: false }) } },
   vary: { label: 'Bones',
-    v2: { label: 'Ribs', sides: wallFor('v2', EARTH, overlay('hellbruise', bruise(EARTH, 511), 8, EARTH, 'wall')), dress: ribs },
-    v1: { label: 'Skulls', sides: wallFor('v1', DARK, overlay('hellbruise2', bruise(DARK, 521), 8, DARK, 'wall')), dress: skulls } },
+    v2: { label: 'Ribs', sides: wallFor('v2', EARTH, overlay('hellbruise', bruise(EARTH, 511), 8, EARTH, 'wall')), ...onLand(ribs) },
+    v1: { label: 'Skulls', sides: wallFor('v1', DARK, overlay('hellbruise2', bruise(DARK, 521), 8, DARK, 'wall')), ...onLand(skulls) } },
 };

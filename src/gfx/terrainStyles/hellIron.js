@@ -1,7 +1,7 @@
 // Hell, iron city: the walls of the city below. Black iron plates, riveted, with a floor of dark red tiles in an iron frame.
 //   chains   heavy chains hang from hooks along the edge, and spikes stand out of the plates.
 //   windows  tall pointed windows with fire behind the bars.
-import { batchMesh, beside, blend, burning, clamp, colour, curve, edgeSpots, flatPaint, frame, infernal, lampMesh, newBatch, overlay, picture, put, rgb, slab, smooth, soft, standing, step, TAU, template, tube, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
+import { batchMesh, beside, blend, burning, clamp, colour, curve, edgeSpots, flatPaint, frame, infernal, lampMesh, newBatch, onLand, overlay, picture, put, rgb, slab, smooth, soft, standing, step, TAU, template, tube, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
 
 const TILE = '#b0333f', IRON = '#575068', OVER = 0.16;
 function floor() { // 8 m: tiles set in diamonds, a heavy iron strap with rivets every 4 m
@@ -28,8 +28,8 @@ function chains({ runs, blocks, shift }) {
   const B = newBatch(), c1 = colour(I1, 1, shift.earth), c2 = colour(I2, 1, shift.earth), c3 = colour(TIP, 1, shift.earth), brass = colour('#c9843c'), brass2 = colour('#e8b05a');
   const hooks = edgeSpots(runs, { every: 2.3, jitter: 0, chance: 1, ends: 0.3, max: 110 }).filter((q) => q.run.drop > 0.5);
   hooks.forEach((h, i) => { const u = beside(h.out), q = step(h.p, [h.out, -0.03]); q[1] = (h.run.top + h.run.lip) / 2; put(B, ring(), frame(q, u, UP, [0.3, 0.36, 0.16]).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), c2); put(B, thornIron(), frame(step(q, [h.out, 0.04]), u, UP, 0.82), (x, y) => (y > 0.42 ? c3 : c1));
-    const next = hooks[i + 1]; if (!next || next.run !== h.run) return; const q2 = step(next.p, [next.out, 0.05]), a = step(h.p, [h.out, 0.05]); a[1] = q2[1] = q[1] - 0.1; const span = Math.hypot(q2[0] - a[0], q2[2] - a[2]), sag = Math.min(h.run.drop * 0.6, 0.75), len = span * 1.22, n = Math.max(4, Math.round(len / 0.34));
-    const at = (t) => { const s = 4 * t * (1 - t); return [a[0] + (q2[0] - a[0]) * t, a[1] - sag * s, a[2] + (q2[2] - a[2]) * t]; };
+    const next = hooks[i + 1]; if (!next || (h.side ? next.side !== h.side || next.i !== h.i + 1 : next.run !== h.run)) return; const q2 = step(next.p, [next.out, 0.05]), a = step(h.p, [h.out, 0.05]); a[1] = q[1] - 0.1; q2[1] = (next.run.top + next.run.lip) / 2 - 0.1; const cross = next.out[0] - h.out[0], away = next.out[2] - h.out[2], bow = 0.125 * Math.hypot(q2[0] - a[0], q2[2] - a[2]) * Math.hypot(cross, away) * Math.sign(cross * (q2[0] - a[0]) + away * (q2[2] - a[2])), mid = [h.out[0] + next.out[0], h.out[2] + next.out[2]].map((x) => x / 2); /* round a curve the chain keeps off the wall */ const span = Math.hypot(q2[0] - a[0], q2[2] - a[2]), sag = Math.min(h.run.drop * 0.6, 0.75), len = span * 1.22, n = Math.max(4, Math.round(len / 0.34));
+    const at = (t) => { const s = 4 * t * (1 - t); return [a[0] + (q2[0] - a[0]) * t + mid[0] * bow * s, a[1] + (q2[1] - a[1]) * t - sag * s, a[2] + (q2[2] - a[2]) * t + mid[1] * bow * s]; };
     for (let k = 0; k <= n; k++) { const t = (k + 0.0) / n, o = at(t), p1 = at(Math.min(1, t + 0.02)), p0 = at(Math.max(0, t - 0.02)), d = p1.map((x, j) => x - p0[j]), l = Math.hypot(...d), e = d.map((x) => x / l), w = h.out, side = [w[1] * e[2] - w[2] * e[1], w[2] * e[0] - w[0] * e[2], w[0] * e[1] - w[1] * e[0]]; put(B, link(), (k % 2 ? frame(o, w, e, 0.29) : frame(o, side, e, 0.29)), k % 2 ? c1 : c2); } });
   for (const { p, n, r, R } of wallSpots(blocks, { cell: [2, 1.6], chance: 0.62, r: [0.3, 0.4], top: 1.25, foot: 0.1, max: 34 })) { const k = r * (1.5 + 0.4 * R()); put(B, spike(), standing(p, n, [k * 0.85, k * 1.1, k * 0.85], 0.4), (x, y) => (y > 0.55 ? c3 : y > 0.13 ? c2 : y > 0.05 ? brass2 : brass)); }
   return batchMesh(B);
@@ -51,6 +51,6 @@ export default {
   cover: { paint: flatPaint(TILE), patch: 7, tint: { warm: [1.06, 1, 0.96], cool: [0.9, 0.9, 1], soft: [0.2, 0.8] }, material: { paint: overlay('hellfloor', floor, 8, TILE, 'ground', 0.9), finish: infernal({ warm: 0.7, hot: false }) } },
   sides: { tint: { warm: [1.1, 1, 0.96], cool: [0.88, 0.92, 1.02], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: '#1d1826', material: { finish: infernal({ warm: 0.5, wet: 0.1, hot: false }) } },
   vary: { label: 'Walls',
-    v2: { label: 'Chains', sides: wallFor('v2', IRON, overlay('hellplates', plates, 8, IRON, 'wall')), dress: chains },
-    v1: { label: 'Windows', sides: wallFor('v1', IRON, overlay('hellplates', plates, 8, IRON, 'wall')), dress: windows } },
+    v2: { label: 'Chains', sides: wallFor('v2', IRON, overlay('hellplates', plates, 8, IRON, 'wall')), ...onLand(chains) },
+    v1: { label: 'Windows', sides: wallFor('v1', IRON, overlay('hellplates', plates, 8, IRON, 'wall')), ...onLand(windows) } },
 };

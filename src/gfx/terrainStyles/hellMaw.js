@@ -1,7 +1,7 @@
 // Hell, maw: the land is alive. A broad wet tongue on top, with fat lips hanging over crimson gums.
 //   fangs  the gums lie in heavy folds, teeth hang under the lip and more push up from the foot.
 //   eyes   smooth hide, veined, and it looks back.
-import { batchMesh, beside, blend, cells, clamp, colour, edgeSpots, flatPaint, frame, infernal, newBatch, oneWall, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
+import { batchMesh, beside, blend, cells, clamp, colour, edgeSpots, flatPaint, frame, infernal, newBatch, onLand, oneWall, overlay, picture, put, rgb, smooth, soft, standing, step, TAU, template, turned, UP, wallFor, wallSpots, THREE } from './hellKit.js';
 
 const TONGUE = '#e8697c', GUM = '#a52a48', HIDE = '#8f2a55';
 function tongue() { // 6 m, covered in soft round buds, big ones among small
@@ -60,6 +60,6 @@ export default {
   cover: { paint: flatPaint(TONGUE), patch: 5, tint: { warm: [1.06, 1.02, 0.96], cool: [0.93, 0.86, 0.95], soft: [0.2, 0.8] }, material: { paint: overlay('helltongue', tongue, 6, TONGUE, 'ground', 1), finish: wet(0.22) } },
   sides: { tint: { warm: [1.08, 1, 0.96], cool: [0.88, 0.86, 1], freq: [1 / 6, 1 / 3, 1 / 6] }, glow: '#3a0e1c', material: { finish: wet(0.16) } },
   vary: { label: 'Flesh',
-    v2: { label: 'Fangs', sides: { ...wallFor('v2', GUM, overlay('hellgums', gums, 6, GUM, 'wall')), v2: { ...oneWall(GUM, overlay('hellgums', gums, 6, GUM, 'wall')).v2, layers: [[1.55, 0, '#ffffff'], [1.05, 0.11, '#efd6de'], [1.95, 0.03, '#fff4f4'], [1.25, 0.13, '#ead0da'], [1.75, 0.05, '#ffffff']] } }, dress: fangs },
-    v1: { label: 'Eyes', sides: wallFor('v1', HIDE, overlay('hellhide', hide, 8, HIDE, 'wall')), dress: eyes } },
+    v2: { label: 'Fangs', sides: { ...wallFor('v2', GUM, overlay('hellgums', gums, 6, GUM, 'wall')), v2: { ...oneWall(GUM, overlay('hellgums', gums, 6, GUM, 'wall')).v2, layers: [[1.55, 0, '#ffffff'], [1.05, 0.11, '#efd6de'], [1.95, 0.03, '#fff4f4'], [1.25, 0.13, '#ead0da'], [1.75, 0.05, '#ffffff']] } }, ...onLand(fangs) },
+    v1: { label: 'Eyes', sides: wallFor('v1', HIDE, overlay('hellhide', hide, 8, HIDE, 'wall')), ...onLand(eyes) } },
 };
