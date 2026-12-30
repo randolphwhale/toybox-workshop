@@ -3,6 +3,9 @@
 //       player-owned hits get hitstop + shake + hit sound + slash burst automatically unless juice:false
 //       calls e.onHit(hit) on actors in the arc (not the owner), adds knockback (hit.knock m/s) to survivors, optionally
 //       reflects enemy projectiles (reflect) and hits non-actor entities with onHit (statics: bricks, switches, crates).
+//   strikeSolids(origin, yaw, {reach, half | side, height, kind, hit, owner, exclude}) -> Entity[]   what a swing of the player's does to
+//       solid pieces that say `hitSurface` (Bricks): they are hit where the swing meets their surface, not by their middle, so a
+//       large or turned one counts from end to end, one behind another is safe until the next swing, and so is the floor.
 //   fire(projId, {from, dir, owner, speedMul, damageMul, hit}) -> Entity|null      spawns a defineProjectile part
 //   explode(pos, r, hit)   onHit on actors + props in r (+ hurts the player unless hit.owner is the player)
 //   aimRay() -> {origin, dir, point, entity, dist, normal, collider, camOrigin, camDir, assisted}  F3: the ONE aim service
@@ -34,14 +37,17 @@
 //   addDamageMod(fn(hit, target, ctx) -> hit|void) -> remove   damage modifier stage (RPG kit: ctx.kits.rpg.modifyDamage too).
 //   emit(name, payload)            ctx.events: weaponSwing, weaponShot, weaponHit, parry, weaponSwap, chargeFull, guarded,
 //       weakHit, poiseBreak, combatKill {entity, hit, source}, telegraph {entity, counter, windup}.  squad (director.js squadDirector): commit tokens (B9.2).
+import { hitview, seeHit } from './hitview.js';
 import * as THREE from 'three';
 import { bodyPoint } from '../play/actorFrame.js';
 import { MASK } from '../core/constants.js';
 import { getProjectile } from './api.js';
 import { getAim } from './aim.js';
 import { squadDirector } from './director.js';
+import { installAlarm } from './alarm.js';
 import { acquireFusion, releaseFusion } from './fusion.js';
 import { styleFromSettings, releaseStyle } from './style.js';
+const BESIDE = (100 * Math.PI) / 180; // how far round to his sides a foe touching him is struck
 
 const _f = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _o = new THREE.Vector3();
 
@@ -235,18 +241,53 @@ export function createCombat(ctx) {
           } catch (e) {}
         }
   }
+  // Pieces struck on their surface. The swing is felt out with level rays, at most half a metre apart, over its real reach.
+  const SHIELD = 0.3, shields = new WeakMap(); // what a swing just broke still covers what stood behind it (s)
+  const bySurface = (e, kind) => e.hitSurface && kind !== 'crush'; // a crushing blow keeps its own, wider rule
+  const strikeSolids = (origin, yaw, o) => {
+    const out = [], world = ctx.world, owner = o.owner ?? ctx.player, reach = o.reach, hgt = o.height ?? 1.5;
+    if (!isPlayer(owner) || !world?.overlapSphere || !world.raycast) return out;
+    const wants = (c) => c.owner?.hitSurface && c.owner.alive !== false && !o.exclude?.has(c.owner);
+    if (!world.overlapSphere({ x: origin.x, y: origin.y + hgt / 2, z: origin.z }, Math.hypot(reach + (o.side ?? 0), hgt / 2), MASK.SOLID).some(wants)) return out;
+    const old = ((o.exclude && shields.get(o.exclude)) || []).filter((c) => ctx.time - c.t < SHIELD), found = new Map(), from = new THREE.Vector3(), dir = new THREE.Vector3(), n = new THREE.Vector3();
+    const opts = { ignore: owner, skipOneWay: true, filter: (c) => !c.owner?.isActor }, rays = [], fx = Math.sin(yaw), fz = Math.cos(yaw);
+    if (o.side != null) { const k = Math.max(1, Math.ceil(o.side / 0.25)); for (let i = -k; i <= k; i++) rays.push([yaw, (i / k) * o.side]); }
+    else { const k = Math.max(1, Math.ceil(o.half / 0.18)); for (let i = -k; i <= k; i++) rays.push([yaw + (i / k) * o.half, 0]); }
+    const top = Math.max(0.3, hgt - 0.15), levels = [top]; for (let y = 0.3; y < top - 0.05; y += 0.5) levels.push(y);
+    for (const y of levels) for (const [a, side] of rays) {
+      from.set(origin.x + fz * side, origin.y + y, origin.z - fx * side); dir.set(Math.sin(a), 0, Math.cos(a));
+      const h = world.raycast(from, dir, reach, MASK.SOLID, opts); if (!h || !wants(h.collider) || found.has(h.collider.owner)) continue;
+      if (old.some(({ c }) => { const t = c.raycast(from.x, from.y, from.z, dir.x, dir.y, dir.z, h.dist, n); return t >= 0 && t < h.dist; })) continue;
+      found.set(h.collider.owner, h.point.clone());
+    }
+    for (const [e, pos] of found) {
+      const cols = e.colliders || [];
+      try { e.onHit({ ...(o.hit || {}), kind: o.kind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos, melee: true }, ctx); } catch (err) { console.error(err); }
+      if (e.alive === false) for (const c of cols) old.push({ c, t: ctx.time });
+      o.exclude?.add(e); out.push(e);
+    }
+    if (o.exclude) shields.set(o.exclude, old);
+    return out;
+  };
   const combat = {
+    watch: null, // (entity, hit): told of everything the player's own meleeArc, sweep and shots hit while it is set (loadout.js, weapons with their own onUse)
+    strikeSolids,
     meleeArc(origin, yaw, o = {}) {
       const range = o.range ?? 1.6, arc = ((o.arcDeg ?? 100) * Math.PI) / 360, hgt = o.height ?? 1.8, out = [];
       if (!origin || !ctx.world?.entitiesInRadius) return out;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       const owner = o.owner ?? ctx.player;
+      if (hitview.on) seeHit(owner, 'arc', { fan: Math.min(Math.PI, arc), x: origin.x, y: origin.y, z: origin.z, yaw, r: range, lo: -(o.below ?? 0.6), hi: hgt });
+      // A foe pressed right up against him cannot be missed in front or beside him. Behind his back only by the moves that go all the way round (o.round).
+      const near = o.round || !isPlayer(owner) ? Math.PI : BESIDE;
+      if (hitview.on && arc < near - 0.01) seeHit(owner, 'near', { fan: near, x: origin.x, y: origin.y, z: origin.z, yaw, r: 0.5, lo: -(o.below ?? 0.6), hi: hgt });
       const inArc = (e, extra = 0) => {
         const dx = e.pos.x - origin.x, dz = e.pos.z - origin.z, d = Math.hypot(dx, dz);
         const r = e.body?.radius ?? e.radius ?? 0.4;
         if (d - r * 0.7 > range + extra) return false;
-        if (e.pos.y > origin.y + hgt || e.pos.y + (e.body?.height ?? 1) < origin.y - 0.6) return false;
-        if (d > 0.5 + r && Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))) > arc + Math.atan2(r, d)) return false;
+        if (e.pos.y > origin.y + hgt || e.pos.y + (e.body?.height ?? 1) < origin.y - (o.below ?? 0.6)) return false;
+        const a = d > 0.2 ? Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))) : 0;
+        if (a > arc + Math.atan2(r, d) && (d > 0.5 + r || a > near)) return false;
         return true;
       };
       const list = ctx.world.entitiesInRadius(origin, range + 1.5, actorFilter(owner)) || [];
@@ -264,14 +305,17 @@ export function createCombat(ctx) {
       }
       if (o.statics) {
         const far = ctx.inside?.reached(origin, yaw, range).filter((e) => !out.includes(e) && !o.exclude?.has(e)) || []; // wide pieces with something inside
-        const st = ctx.world.entitiesInRadius(origin, range + 1, (e) => !e.isActor && e !== owner && typeof e.onHit === 'function' && e.alive !== false && !o.exclude?.has(e) && !far.includes(e)) || [];
+        const st = ctx.world.entitiesInRadius(origin, range + 1, (e) => !e.isActor && e !== owner && typeof e.onHit === 'function' && e.alive !== false && !o.exclude?.has(e) && !far.includes(e) && !bySurface(e, o.staticKind || o.hit?.kind)) || [];
         for (const e of [...far, ...st]) {
           if (!far.includes(e) && !inArc(e, 0.6)) continue;
           try { e.onHit({ ...(o.hit || {}), kind: o.staticKind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos: e.pos.clone(), melee: true }, ctx); } catch (err) { console.error(err); }
           o.exclude?.add(e); out.push(e);
         }
+        // his own fists and boots open a gap as wide as he is; what goes round him, and a weapon, takes all it sweeps over
+        const fist = o.hit?.brawl && arc < 1.3 && (owner.radius ?? 0.4);
+        if ((o.staticKind || o.hit?.kind) !== 'crush') out.push(...strikeSolids(origin, yaw, { reach: range, ...(fist ? { side: fist } : { half: Math.min(Math.PI, arc) }), height: hgt, kind: o.staticKind, hit: o.hit, owner, exclude: o.exclude }));
       }
-      if (isPlayer(owner) && out.length) noise(origin, 5, { ring: false });
+      if (isPlayer(owner) && out.length) { noise(origin, 5, { ring: false }); if (combat.watch) for (const e of out) combat.watch(e, { ...o.hit, kind: o.staticKind || o.hit?.kind }); }
       // juice for player hits from franchise onUse code (the Loadout passes juice:false and does its own)
       if (o.juice !== false && isPlayer(owner) && out.length) juiceFor(out, o);
       return out;
@@ -312,7 +356,7 @@ export function createCombat(ctx) {
       if (e) {
         e.owner = o.owner ?? null; if (isPlayer(o.owner)) e.fromPlayerShot = true;
         if (o.damageMul && e.rec) e.damageMul = o.damageMul;
-        if (o.hit) e.hitOverride = o.hit;
+        if (o.hit) e.hitOverride = o.hit; if (combat.watch && isPlayer(o.owner)) e.struck = combat.watch;
         if (e.body?.vel) e.body.vel.set(dir.x * sp, dir.y * sp, dir.z * sp);
         e.yaw = Math.atan2(dir.x, dir.z);
         if (e.fromPlayerShot) noise(from, 7, { ring: false });
@@ -327,13 +371,14 @@ export function createCombat(ctx) {
         ctx.audio?.play(hit.sfx || 'explode', { pos: p });
         const pl = ctx.player; const d = pl?.pos ? pl.pos.distanceTo(p) : 99; ctx.camera?.shake?.(Math.max(0.12, 0.5 - d * 0.02), 320);
       } catch (e) {}
+      if (hitview.on) seeHit(hit.owner ?? hit.from ?? combat, 'blast', { ball: r, x: p.x, y: p.y, z: p.z });
       const list = ctx.world?.entitiesInRadius?.(p, r, (e) => e.isActor && !e.dead && !e.dying && !e.isProjectile && e !== hit.owner && !e.carriedBy) || [];
       for (const e of list) {
         const dir = new THREE.Vector3(e.pos.x - p.x, 0, e.pos.z - p.z); if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
-        try { e.onHit?.({ kind: 'explosion', damage: 2, ...hit, dir, pos: p.clone() }, ctx); } catch (err) { console.error(err); }
+        try { e.onHit?.({ kind: 'explosion', damage: 2, ...hit, dir, pos: p.clone() }, ctx); } catch (err) { console.error(err); } hit.struck?.(e, { kind: 'explosion', ...hit });
       }
       const st = ctx.world?.entitiesInRadius?.(p, r, (e) => !e.isActor && typeof e.onHit === 'function' && typeof e.onElement !== 'function' && e.alive !== false && e !== ctx.player) || [];
-      for (const e of st) { try { e.onHit({ kind: 'explosion', damage: 2, ...hit, dir: new THREE.Vector3(0, 1, 0), pos: p.clone() }, ctx); } catch (err) { console.error(err); } }
+      for (const e of st) { try { e.onHit({ kind: 'explosion', damage: 2, ...hit, dir: new THREE.Vector3(0, 1, 0), pos: p.clone() }, ctx); } catch (err) { console.error(err); } hit.struck?.(e, { kind: 'explosion', ...hit }); }
       // W3: elemental areas (fire blasts light oil / crates, water douses, shock electrifies plates...) + a loud noise
       try { const el = hit.element ?? ({ fire: 'fire', ice: 'ice', shock: 'shock', water: 'water' })[hit.kind] ?? (hit.kind === 'explosion' || !hit.kind ? 'fire' : null); if (el) ctx.elements?.area(p, r, el, { from: hit.owner ?? hit.from, damage: hit.damage ?? 2 }); } catch (err) { logOnce('elements.area', err); }
       noise(p, Math.max(8, r * 4), { fromPlayer: isPlayer(hit.owner) });
@@ -354,7 +399,7 @@ export function createCombat(ctx) {
       const deg = ((o.deg ?? 35) * Math.PI) / 180, range = o.range ?? 25;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       let best = null, bs = Infinity;
-      for (const e of ctx.world?.entitiesInRadius?.(origin, range, (e) => e.isEnemy && !e.dead && !e.dying && !e.friendly) || []) {
+      for (const e of ctx.world?.entitiesInRadius?.(origin, range, (e) => (e.isEnemy || o.things && e.punchable) && !e.dead && !e.dying && !e.friendly && !e.carriedBy && e !== o.except) || []) {
         const center=bodyPoint(ctx,e,(e.body?.height??1)*.5,_w);
         const dx=center.x-origin.x, dz=center.z-origin.z, dy=center.y-origin.y, d=Math.hypot(dx,dz);
         if (d < 0.3) continue;
@@ -391,6 +436,13 @@ export function createCombat(ctx) {
       else if (shape === 'trail') { const a = o.prevTip || origin, b = o.tip || { x: origin.x + fx * range, y: origin.y + 1, z: origin.z + fz * range }; const w = o.width ?? 0.7; cx = (a.x + b.x) / 2; cz = (a.z + b.z) / 2;
         test = (e) => { const abx = b.x - a.x, abz = b.z - a.z, L2 = abx * abx + abz * abz || 1e-6; const t = Math.max(0, Math.min(1, ((e.pos.x - a.x) * abx + (e.pos.z - a.z) * abz) / L2)); return Math.hypot(e.pos.x - (a.x + abx * t), e.pos.z - (a.z + abz * t)) - radius(e) < w && yOk(e); }; }
       else return combat.meleeArc(origin, yaw, o);
+      if (hitview.on) {
+        const at = { x: origin.x, y: origin.y, z: origin.z, yaw, r: range, lo: -0.6, hi: hgt };
+        if (shape === 'line' || shape === 'cleave') Object.assign(at, { box: o.width ?? (shape === 'line' ? 0.65 : 1.4), back: shape === 'line' ? 0.3 : 0.2 });
+        else if (shape === 'trail') { const a = o.prevTip || origin, b = o.tip || { x: origin.x + fx * range, z: origin.z + fz * range }, w = o.width ?? 0.7; Object.assign(at, { box: w, back: w, x: a.x, z: a.z, r: Math.hypot(b.x - a.x, b.z - a.z) + w, yaw: Math.atan2(b.x - a.x, b.z - a.z) }); }
+        else { at.fan = Math.PI; if (shape === 'slam') Object.assign(at, { x: cx, z: cz, y: o.point?.y ?? origin.y, r: o.radius ?? 2.2, lo: -1.4, hi: 1.4 }); else if (shape === 'rise') Object.assign(at, { x: cx, z: cz, r: o.width ?? 1.2, hi: 3.6 }); }
+        seeHit(owner, 'sweep', at);
+      }
       const reach = shape === 'slam' ? (o.radius ?? 2.2) + 1.5 : range + 2;
       const c = _w.set(cx, origin.y, cz);
       for (const e of ctx.world.entitiesInRadius(c, reach + (shape === 'trail' ? range : 0), actorFilter(owner)) || []) {
@@ -403,12 +455,16 @@ export function createCombat(ctx) {
       }
       if (o.reflect) for (const p of ctx.world.entitiesInRadius(c, reach, (e) => e.isProjectile && e.alive !== false && !e.fromPlayer) || []) if (test(p)) { combat.reflect(p, owner); out.push(p); }
       const far = o.statics && ctx.inside?.reached(origin, yaw, range).filter((e) => !out.includes(e) && !o.exclude?.has(e)) || []; // wide pieces with something inside
-      if (o.statics) for (const e of [...far, ...(ctx.world.entitiesInRadius(c, reach, (x) => !x.isActor && x !== owner && typeof x.onHit === 'function' && x.alive !== false && !o.exclude?.has(x) && !far.includes(x)) || [])]) {
+      if (o.statics) for (const e of [...far, ...(ctx.world.entitiesInRadius(c, reach, (x) => !x.isActor && x !== owner && typeof x.onHit === 'function' && x.alive !== false && !o.exclude?.has(x) && !far.includes(x) && !bySurface(x, o.staticKind || o.hit?.kind)) || [])]) {
         if (!far.includes(e) && !test(e)) continue;
         try { e.onHit({ ...(o.hit || {}), kind: o.staticKind || o.hit?.kind || 'blunt', from: owner, dir: new THREE.Vector3(fx, 0, fz), pos: e.pos.clone(), melee: true }, ctx); } catch (err) { console.error(err); }
         o.exclude?.add(e); out.push(e);
       }
-      if (isPlayer(owner) && out.length) { noise(origin, 5, { ring: false }); if (o.juice !== false) juiceFor(out, o); }
+      if (o.statics && (o.staticKind || o.hit?.kind) !== 'crush') {
+        const to = shape === 'slam' ? Math.hypot(cx - origin.x, cz - origin.z) + (o.radius ?? 2.2) : shape === 'rise' ? range * 0.6 + (o.width ?? 1.2) : range;
+        out.push(...strikeSolids(origin, yaw, { reach: to, ...(shape === 'line' || shape === 'cleave' ? { side: o.width ?? (shape === 'line' ? 0.65 : 1.4) } : { half: shape === 'ring' ? Math.PI : Math.PI / 4 }), height: Math.min(hgt, 1.8), kind: o.staticKind, hit: o.hit, owner, exclude: o.exclude }));
+      }
+      if (isPlayer(owner) && out.length) { noise(origin, 5, { ring: false }); if (combat.watch) for (const e of out) combat.watch(e, { ...o.hit, kind: o.staticKind || o.hit?.kind }); if (o.juice !== false) juiceFor(out, o); }
       return out;
     },
     // telegraph(e, spec) -> timeline {phase:'windup'|'commit'|'recover'|'done', t, cancel()}
@@ -423,9 +479,9 @@ export function createCombat(ctx) {
       e._cbTele = T; tl.add(T); emit('telegraph', { entity: e, counter: s.counter || 'dodge', windup: wind, id: s.id || null }); return T;
     },
     softTarget() { return soft && !soft.dead && !soft.dying ? soft : null; },
-    hitstop(s = 0.04) {
+    hitstop(s = 0.04, long = false) {
       const lo0 = ctx.player?.loadout; if (lo0) lo0.hitstopT = Math.max(lo0.hitstopT || 0, s);
-      if (typeof ctx.hitstop === 'function') { try { ctx.hitstop(s); } catch (e) {} return; } // World freezes actors (not projectiles)
+      if (typeof ctx.hitstop === 'function') { try { ctx.hitstop(s, long); } catch (e) {} return; } // World freezes actors (not projectiles)
       const w = ctx.worldRef; if (!w) return;
       if (stopT <= 0) { stopPrev = Number.isFinite(w.timeScale) ? w.timeScale : 1; stopVal = stopPrev * 0.04; w.timeScale = stopVal; }
       stopT = Math.max(stopT, s);
@@ -492,7 +548,7 @@ export function createCombat(ctx) {
     dispose() {
       for (const r of rims) { r.m.parent?.remove(r.m); r.m.material.dispose(); } rims.length = 0; tl.clear();
       if (softRing) { softRing.parent?.remove(softRing); softRing.material.dispose(); softRing = null; }
-      try { combat.squad?.dispose?.(); } catch (e) {}
+      try { combat.squad?.dispose?.(); combat.alarm?.dispose?.(); } catch (e) {}
       if (fusionOwned) { fusionOwned = false; try { releaseFusion(ctx); } catch (e) {} }
       if (styleOwned) { styleOwned = false; try { releaseStyle(ctx, 'settings'); } catch (e) {} }
       const hk = ctx.hitHooks, i = hk ? hk.indexOf(defenceHook) : -1; if (i >= 0) hk.splice(i, 1);
@@ -500,6 +556,7 @@ export function createCombat(ctx) {
   };
   if (Array.isArray(ctx.hitHooks)) ctx.hitHooks.push(defenceHook);
   try { combat.squad = squadDirector(ctx, combat); } catch (e) { combat.squad = null; }
+  combat.alarm = installAlarm(ctx); // foes near one that is hit look up
   ctx.rewind?.add({ name: 'combat', roots: [damageMods], get: () => [stopT, stopPrev, stopVal, softT, soft, histT, fusionChecked, fusionOwned, styleOwned], set: (v) => { [stopT, stopPrev, stopVal, softT, soft, histT, fusionChecked, fusionOwned, styleOwned] = v; } }); // checkpoint rewind (play/rewind.js)
   return combat;
 }

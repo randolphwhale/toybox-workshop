@@ -2,7 +2,7 @@
 // uses, the same list for the whole game, the note that says which piece turned a system on, and the question before one enemy with a
 // level would turn a level into an RPG. What each row means: game/systemsList.js. How it is stored: game/systemsRecord.js.
 import { icon } from './icons.js';
-import { h } from './dom.js';
+import { h, roomySelect } from './dom.js';
 import { Batch, PatchParts, SetExt, SetSettings } from './History.js';
 import { SYSTEMS, SYSTEM, canStop } from '../game/systemsList.js';
 import { neededIn, systemsIn, systemOfType } from '../game/systems.js';
@@ -51,6 +51,8 @@ const CSS = `
 .sy-opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sy-opts label{font:700 11px var(--font);color:var(--ink3);display:flex;flex-direction:column;gap:2px;min-width:0;width:auto!important}
 .sy-opts.line{grid-template-columns:minmax(0,1fr);gap:4px}.sy-opts.line label{flex-direction:row;align-items:center;gap:6px}.sy-opts.line label>span{flex:none;width:74px}.sy-opts.line label select{flex:1 1 0!important;width:0!important}
+.sy-opts.line.under label{flex-direction:column;align-items:stretch;gap:2px}.sy-opts.line.under label>span{width:auto}
+.sy-opts.line .tb-roomy{flex:1 1 0}.sy-opts.line.under .tb-roomy{flex:none}.sy-opts .tb-roomy{min-height:28px;font-size:12px;padding:3px 24px 3px 8px}
 .sy-opts select{width:100%;min-width:0;height:28px!important;flex:none;font-size:12px!important;padding:0 4px!important}
 .sy-opts select:disabled{opacity:.45;cursor:not-allowed}
 .sy-row .tb-x{width:24px;height:24px}
@@ -73,21 +75,22 @@ export function systemsList(spec) {
     const select = (key, title, opts, usual, disabled, tip, as = (v) => v) => {
       const inherited = spec.baseName && `Same as ${spec.baseName} (${opts.find(([v]) => v === as(base[key] ?? usual))?.[1] || ''})`;
       const cur = as(own[key]) ?? (inherited ? '' : base[key] ?? usual);
-      return h('label', { title: tip }, h('span', {}, title), h('select', { class: spec.cls || 'tb-select', disabled: !!disabled, 'aria-label': s.label + ': ' + title, 'data-row': id, 'data-key': key,
+      const el = h('select', { class: spec.cls || 'tb-select', disabled: !!disabled, 'aria-label': s.label + ': ' + title, 'data-row': id, 'data-key': key,
         onchange: (e) => { const v = e.target.value; pick(key, !v || (!inherited && v === usual) ? undefined : v, e.target.selectedOptions[0].textContent); } }, // the usual choice is not worth storing
       inherited ? h('option', { value: '', selected: cur === '' }, inherited) : null,
-      opts.map(([v, l, bad]) => h('option', { value: v, selected: cur === v, disabled: !!bad }, l))));
+      opts.map(([v, l, bad]) => h('option', { value: v, selected: cur === v, disabled: !!bad }, l)));
+      return h('label', { title: tip }, h('span', {}, title), spec.wide ? el : roomySelect(el));
     };
     // running: a level switches it off or on; a whole game says off, where pieces need it, or everywhere
     let run = null;
     if (spec.wide && canStop(s)) run = null;
     else if (canStop(s)) run = h('button', { class: 'tb-toggle' + (running ? ' on' : ''), 'aria-pressed': String(running), 'aria-label': s.label + ' running', 'data-row': id,
-      'data-tip': s.label + (running ? ': running' : ': off'), 'data-sub': running ? 'Turn off: its pieces stay as scenery' : 'Turn on', onclick: () => { const v = !running; pick('on', v === (base.on ?? true) && !needsOn(spec, id) ? undefined : v, v ? 'on' : 'off'); } });
+      'data-tip': s.label + (running ? ': running' : ': off'), 'data-sub': running ? (s.optional ? 'Turn off' : 'Turn off: its pieces stay as scenery') : 'Turn on', onclick: () => { const v = !running; pick('on', v === (base.on ?? true) && !needsOn(spec, id) ? undefined : v, v ? 'on' : 'off'); } });
     const x = spec.remove && Object.keys(own).length ? h('button', { class: spec.xCls || 'tb-x', 'data-tip': 'Remove from the list', 'aria-label': 'Remove ' + s.label, html: icon('trash', 14), onclick: () => spec.remove(id) }) : null;
-    const note = !running ? (s.quiet ? 'Off here.' : 'Off here: its pieces are scenery.') : why ? (why === TURNED_ON ? (own.on ? 'You turned it on.' : `On for the whole ${spec.baseName || 'game'}.`) : 'On because of ' + why) : s.blurb;
+    const note = !running ? (s.quiet || s.optional ? 'Off here.' : 'Off here: its pieces are scenery.') : why ? (why === TURNED_ON ? (own.on ? 'You turned it on.' : `On for the whole ${spec.baseName || 'game'}.`) : 'On because of ' + why) : s.blurb;
     const opts = []; let warn = null;
-    if (spec.wide && canStop(s)) opts.push(select('on', 'Running', [['', 'Where it is needed'], ...(s.kit || s.id === 'stealth' ? [[true, 'In every level']] : []), [false, 'Off']].map(([v, l]) => [String(v), l]), '', false));
-    if (s.el) {
+    if (spec.wide && canStop(s)) opts.push(select('on', 'Running', [['', s.optional ? 'Where a level or rule turns it on' : 'Where it is needed'], ...(s.kit || s.optional || s.id === 'stealth' ? [[true, 'In every level']] : []), [false, 'Off']].map(([v, l]) => [String(v), l]), '', false));
+    if (s.el && !s.optional) {
       const none = !running;
       const need = running && !spec.wide ? spec.needs?.(id) || '' : '', made = now.show === 'never' && !!need; // made: hidden for good by a level from before the rule
       const shown = { ...SHOW, hide: spec.wide ? 'Hidden where not needed' : need ? 'Hidden (needed here)' : SHOW.hide };
@@ -98,15 +101,16 @@ export function systemsList(spec) {
       if (made) warn = h('small', { class: 'sy-why sy-warn' }, `Hidden, but ${need}. `, h('button', { type: 'button', 'data-fix': id, onclick: () => pick('show', base.show && base.show !== 'stay' ? 'stay' : undefined, SHOW.stay) }, 'Show it'));
       else if (asked) warn = h('small', { class: 'sy-why' }, `Set to Hidden, but on screen here because ${need}.`);
       else if (now.show === 'matters') warn = h('small', { class: 'sy-why' }, `Seen for a moment when ${s.matters}.`);
-      opts.push(select('first', 'First appears', Object.entries(FIRST).map(([v, l]) => [v, v === 'start' && s.startLabel || l, v === 'start' && !s.early && s.first !== 'start']), usualFirst(s, now), none || hidden,
+      opts.push(select('first', 'First appears', Object.entries(FIRST).map(([v, l]) => [v, l, v === 'start' && !s.early && s.first !== 'start']), usualFirst(s, now), none || hidden,
         s.early || s.first === 'start' ? 'When this display is first seen' : 'This one has nothing to show until it is needed'));
+      if (!warn && s.startNote && !none && !hidden && (now.first ?? usualFirst(s, now)) === 'start') warn = h('small', { class: 'sy-why' }, s.startNote);
     }
     if (id === 'spells') opts.push(select('free', 'Spells cost', Object.entries(COST), 'mana', !running, 'Nothing: no mana, and Lad can cast again almost at once. Then the display can be hidden'));
     const el = h('div', { class: 'sy-row' + (running ? '' : ' off'), 'data-system': id }, h('span', { class: 'ic', html: icon(s.icon, 17) }), h('b', { 'data-tip': s.label, 'data-sub': s.blurb }, s.label), h('span', {}, run, x),
-      s.alone && running && !why ? null : h('small', {}, note), opts.length ? h('div', { class: 'sy-opts' + (!spec.wide ? ' line' : opts.length > 2 ? ' three' : '') }, opts) : null, warn);
+      s.alone && running && !why ? null : h('small', {}, note), opts.length ? h('div', { class: 'sy-opts' + (!spec.wide ? ' line' + (spec.baseName ? ' under' : '') : opts.length > 2 ? ' three' : '') }, opts) : null, warn);
     list.append(el);
   }
-  const rest = SYSTEMS.filter((s) => !spec.ids.includes(s.id) && (spec.wide || s.kit || s.id === 'stealth'));
+  const rest = SYSTEMS.filter((s) => !spec.ids.includes(s.id) && (spec.wide || s.kit || s.optional || s.id === 'stealth'));
   if (rest.length) list.append(h('select', { class: (spec.cls || 'tb-select') + ' sy-add', 'aria-label': 'Add a system', onchange: (e) => { const id = e.target.value; e.target.value = ''; if (id) spec.add(id); } },
     h('option', { value: '', selected: true }, '+ Add a system\u2026'), rest.map((s) => h('option', { value: s.id }, s.label))));
   return list;
@@ -134,7 +138,7 @@ export function gameList(G, commit, cls) {
   return systemsList({ wide: true, cls: cls.select, xCls: cls.x, ids, rows: Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, { ...r, on: r.on === undefined ? undefined : String(r.on) }])), base: {},
     write: (id, patch, label) => { if ('on' in patch) patch = { on: patch.on === 'true' ? true : patch.on === 'false' ? false : undefined }; const r = { ...rows[id], ...patch }; if (!Object.values(r).some((v) => v !== undefined)) r.show = 'stay'; put({ ...rows, [id]: r }, label); },
     remove: (id) => { const n = { ...rows }; delete n[id]; put(n, SYSTEM[id].label + ': back to normal'); },
-    add: (id) => put({ ...rows, [id]: { show: 'stay' } }, 'Add ' + SYSTEM[id].label) });
+    add: (id) => put({ ...rows, [id]: SYSTEM[id].optional ? { on: true } : { show: 'stay' } }, 'Add ' + SYSTEM[id].label) });
 }
 
 // ------------------------------------------------------------------ when a piece brings a system with it

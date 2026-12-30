@@ -264,7 +264,7 @@ class GearCase extends Mech {
     if (c?.kind !== 'overlap' || this.taken || this.cd > 0) return;
     const eq = ctx.equipment, rec = getWeapon(this.wid); if (!eq || !rec) { if (this.cd <= 0) { this.cd = 3; toast(ctx, 'This case is empty (pick a weapon in its props)'); } return; }
     this.cd = 1;
-    if (!eq.give(this.wid)) return;
+    if (!eq.give(this.wid, null, { found: true })) return;
     const pp = this.part.props || {};
     if (pp.tier) eq.setTier?.(this.wid, pp.tier);
     if (pp.traits) eq.setTraits?.(this.wid, pp.traits);
@@ -908,7 +908,7 @@ function bossMesh(part, kit) {
 // own-def defaults for a level part that leaves props out (shared by BossCore and bossCoreDef meshes)
 const ownPart = (props, part) => { const pr = part?.props || {}; let o = null; for (const [k, sp] of Object.entries(props || {})) if (pr[k] == null && sp?.default != null) (o ||= { ...pr })[k] = sp.default; return o ? { ...part, props: o } : part; };
 const bossDef = {
-  id: 'boss_core', category: 'enemies', label: 'Boss Builder', tier: 3, size: [2.4, 2.6, 2.4], scaleMode: 'none', tags: ['boss', 'enemy', 'builder', 'combat'], boss: true,
+  id: 'boss_core', category: 'enemies', label: 'Boss Builder', tier: 3, size: [2.4, 2.6, 2.4], scaleMode: 'none', measures: { x: { prop: 'size', per: 1.09 }, y: { prop: 'size', per: 1.18 }, z: { prop: 'size', per: 1.09 } }, tags: ['boss', 'enemy', 'builder', 'combat'], boss: true,
   description: 'Build a boss: pick a pattern (how the fight loops and how its opening is earned), up to 6 attack modules (each telegraphed with a counter colour, harder every phase), 1-3 phases and a weak rule. Phase changes fire the rule trigger onBossPhase and the channel "<channel>:<n>"; defeat switches the channel on.',
   props: { name: T('Name', '', 'Shown on the boss bar (empty = pattern name)'), pattern: S('Pattern', PATTERN_IDS, 'duelist', 'The loop: Return to Sender, Climb the Giant, Arena Wrecker, Machine Tender, Chase, Duelist, Conductor, Swarm Mother, Element Lock, Tug of War, Shell Game, Rising Tide'),
     modules: T('Attack modules', '', 'Comma list (empty = the pattern\'s set): ' + MODULE_IDS.join(', ')), phases: N('Phases', 3, 1, 3, 1, '1 = mini-boss'), hp: N('Health', 24, 3, 400, 1, 'Hit points (stomps count 2)'),

@@ -23,6 +23,7 @@ const { kitsFor } = await import(path.join(ROOT, 'src/kits/load.js'));
 const { systemsIn, systemOfType } = await import(path.join(ROOT, 'src/game/systems.js'));
 const { SYSTEM } = await import(path.join(ROOT, 'src/game/systemsList.js'));
 const { tileToScale } = await import(path.join(ROOT, 'src/terrain/index.js'));
+const { measuresOf, measuredProps } = await import(path.join(ROOT, 'src/parts/measures.js'));
 const { TOYPACKS } = await import(path.join(ROOT, 'src/toypacks/index.js'));
 
 const FILE = path.join(ROOT, 'dev/qa/successor/pieceRules.known.json'), LIST = path.join(ROOT, 'docs/successor/PIECE-CHECKLIST.md');
@@ -90,11 +91,11 @@ rule('signs', () => {
   const paint = () => new Proxy({ font: '10px x', measureText: (t) => ({ width: String(t).length * 6 }), fillText: (t) => said.push(String(t)), strokeText: (t) => said.push(String(t)), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}),
     getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   globalThis.document = { ...real, __qaStub: undefined, createElement: (t) => (t === 'canvas' ? { width: 1, height: 1, style: {}, getContext: paint, toDataURL: () => '' } : real.createElement(t)) };
-  const mute = silence(); let read = 0;
+  const mute = silence(); let read = 0, nth = 0; // new words for every piece: a label drawn once is kept, and a second piece with the same one would seem to write nothing
   try {
     for (const d of defs) {
       const words = Object.entries(d.props || {}).filter(([, p]) => p?.type === 'text').map(([k]) => k); if (!words.length || !d.buildMesh) continue;
-      said = []; let g = null; try { g = d.buildMesh(part(d, Object.fromEntries(words.map((k) => [k, WORD]))), kit); } catch { continue; } // `works` tells of one that does not build
+      said = []; let g = null; try { g = d.buildMesh(part(d, Object.fromEntries(words.map((k) => [k, WORD + ' ' + d.id.replace(/\D/g, '') + ++nth]))), kit); } catch { continue; } // `works` tells of one that does not build
       const info = g?.userData?.signRead; if (info) read++;
       if (said.some((t) => /zebra|quiz/i.test(t))) wrong('signs', d.id, 'writes the maker\'s words on itself. Show a squiggle, and let Lad read it with the interact key');
       else if (info && info.read !== 'always') wrong('signs', d.id, 'shows no words, so it must always be readable: read: \'always\' in readInfo()');
@@ -173,7 +174,9 @@ function compare(S, { step = 0.2, max = 22, gap = 0.25 } = {}) {
   const root = S.e.object3D, box = new THREE.Box3(), list = [], b1 = new THREE.Box3(); root.updateMatrixWorld(true);
   root.traverse((m) => { if (m.isMesh && seen(m)) { list.push(m); m.geometry.computeBoundingBox(); if (m.isInstancedMesh) m.computeBoundingSphere?.(); b1.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.union(b1); } }); if (!list.length) return null;
   const size = box.getSize(new THREE.Vector3()), lo = box.min, hi = box.max, D = new THREE.Vector3(), O = new THREE.Vector3(), opts = { filter: (c) => c.owner?.part?.id !== 'floor' && c.solid !== false && c.enabled !== false };
-  const cols = S.w.col.query(lo.x - 1, lo.z - 1, hi.x + 1, hi.z + 1).filter(opts.filter), off = (p) => { let d = Infinity; for (const c of cols) d = Math.min(d, c.sdf(p.x, p.y, p.z)); return d; };
+  const cols = S.w.col.query(lo.x - 1, lo.z - 1, hi.x + 1, hi.z + 1).filter(opts.filter), near = (x, y, z) => { let d = Infinity; for (const c of cols) d = Math.min(d, c.sdf(x, y, z)); return d; },
+    // (just past a round edge a collider only knows how far down the ground is, so the places beside it are asked as well)
+    off = (p) => { let d = near(p.x, p.y, p.z); for (let i = 0; i < 8 && d > gap; i++) d = Math.min(d, Math.max(0, near(p.x + Math.cos(i * Math.PI / 4) * gap * 0.7, p.y, p.z + Math.sin(i * Math.PI / 4) * gap * 0.7)) + gap * 0.7); return d; };
   let area = 0; const shown = [], hard = [];
   const shoot = (len, cell) => {
     ray.set(O, D); ray.near = 0; ray.far = len + 4; const v = ray.intersectObjects(list, false)[0]?.distance ?? Infinity, floor = D.y < 0 ? O.y - 0.06 : Infinity, c = S.w.col.raycast(O, D, len + 4, undefined, opts)?.dist ?? Infinity;
@@ -237,6 +240,39 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
     }
   });
 }
+
+// ---------------------------------------------------------------- size: arrows, Placement and outline tell the same story
+rule('measures', () => {
+  // `<id>.<setting>` is what goes on a list. Whatever a setting does to the model, the outline in the editor does too. A setting that is a
+  // length and changes the model is a size: it is named in def.measures (src/parts/measures.js), so it stands under Placement.
+  const LENGTH = /\b(width|height|depth|length|radius|size|span|thickness|spread|wide|tall|long)\b|\(m\)/i;
+  const modelOf = (p, d) => { const mute = silence(); try { const m = d.buildMesh?.(p, kit); if (!m) return null; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m); return b.isEmpty() ? null : b.getSize(new THREE.Vector3()).toArray(); } catch { return null; } finally { mute.restore(); } };
+  const outline = (p, d) => { const s = d.sizeFor?.(p); return Array.isArray(s) && s.length === 3 ? s : d.size; };
+  const shown = (s, p) => { try { return !s.hidden && !(s.hideIf && s.hideIf(p)) && !(s.showIf && !s.showIf(p)); } catch { return true; } };
+  for (const d of defs) {
+    const base = part(d), ways = [{}];
+    if (typeof d.measures === 'function') for (const [k, s] of Object.entries(d.props)) if (s.type === 'select') for (const o of s.options || []) { const v = o?.value ?? o, q = part(d, { [k]: v }); if (JSON.stringify(measuresOf(d, q)) !== JSON.stringify(measuresOf(d, base))) ways.push({ [k]: v }); }
+    for (const way of ways) {
+      const p0 = part(d, way), m0 = modelOf(p0, d), s0 = outline(p0, d), M = measuresOf(d, p0), name = Object.values(way)[0] ? ` (${Object.values(way)[0]})` : '';
+      if (!m0) continue;
+      for (const [k, s] of Object.entries(d.props || {})) {
+        if ((s.type || 'number') !== 'number' || k[0] === '$' || k === 'sectionCount' || !shown(s, p0)) continue; // Sections puts copies side by side
+        const now = p0.props[k] ?? s.default, [lo, hi] = s.soft || [s.min, s.max];
+        for (const v of [now + (hi - now) * 0.5, now + (lo - now) * 0.5].map((v) => (s.step >= 1 ? Math.round(v) : v))) {
+          const q = part(d, { ...way, [k]: v }), m1 = modelOf(q, d); if (!m1 || Math.abs(v - now) < 1e-6) continue; const s1 = outline(q, d);
+          const grew = m1.map((x, i) => x - m0[i]), out = s1.map((x, i) => x - s0[i]), i = grew.findIndex((x, i) => Math.abs(x - out[i]) > 0.5 + 0.12 * Math.abs(x));
+          if (i >= 0) wrong('measures', `${d.id}.${k}`, `at ${r2(v)}${name} the model grows by ${r2(grew[i])} m in ${'xyz'[i]} and the outline by ${r2(out[i])} m`);
+          else if (LENGTH.test(s.label || k) && !M.keys.includes(k) && grew.some((x) => Math.abs(x) > 0.3)) wrong('measures', `${d.id}.${k}`, `"${s.label || k}"${name} is a size, so name it in def.measures: it belongs under Placement, with an arrow where one can show it`);
+        }
+      }
+      for (const [i, a] of ['x', 'y', 'z'].entries()) if (M[a]) { // the arrow reaches what it is pulled to
+        const props = measuredProps(d, p0, { [a]: s0[i] * 1.4 }), s1 = props && outline(part(d, { ...way, ...props }), d);
+        if (!props) wrong('measures', `${d.id}.${M[a].prop}`, `the ${a} arrow${name} does nothing: "${M[a].prop}" does not change the outline on that side`);
+        else if (Math.abs(s1[i] - s0[i] * 1.4) > (M[a].whole ? M[a].per * 4 : 0.1)) wrong('measures', `${d.id}.${M[a].prop}`, `the ${a} arrow${name} pulled to ${r2(s0[i] * 1.4)} m gives ${r2(s1[i])} m`);
+      }
+    }
+  }
+});
 
 // ---------------------------------------------------------------- rules about the code, by file
 const js = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? js(dir + '/' + e.name) : /\.js$/.test(e.name) && !/\.gen\.js$/.test(e.name) ? [dir + '/' + e.name] : []));
