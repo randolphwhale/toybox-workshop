@@ -35,8 +35,8 @@ const ridges = relief({ along: 0.155, up: 0.8, reach: 0.7, mean: 0.15, depth: (t
 
 const SKIRT = [lin('#fff7e6'), lin('#f3d9b4'), lin('#dfb68c')], GILL = [lin('#fff0d8'), lin('#e9c49c'), lin('#c08e72')];
 function gills(K, e, size, tone, deep = 0.36) { // the pleated underside, from the rim down to the stem: one skin, folded
-  const o = size.overhang, low = Math.min(deep, e.drop * 0.5), long = e.end - e.start, n = 2 * Math.max(2, Math.round(long / (long > 12 ? 0.4 : 0.32))), rings = [], prof = [[-0.12, -0.08, 0], [o - 0.07, -0.08, 0], [o - 0.065, 0.035, 0.3], [o * 0.62, low * 0.34, 1], [o * 0.28, low * 0.68, 1], [0.035, low, 0.55], [-0.12, low * 1.04, 0]];
-  for (let i = 0; i <= n; i++) { const s = e.start + long * i / n, z = i & 1 ? 1 : 0; rings.push(prof.map(([r, d, k]) => e.rim(s, r - o - 0.055 * k * z, e.lip - d + 0.075 * k * z))); }
+  const o = size.overhang, low = (s) => Math.min(deep, e.dropAt(s) * 0.5), long = e.end - e.start, n = 2 * Math.max(2, Math.round(long / (long > 12 ? 0.4 : 0.32))), rings = [], prof = [[-0.12, -0.08, 0], [o - 0.07, -0.08, 0], [o - 0.065, 0.035, 0.3], [o * 0.62, 0.34, 1], [o * 0.28, 0.68, 1], [0.035, 1, 0.55], [-0.12, 1.04, 0]];
+  for (let i = 0; i <= n; i++) { const s = e.start + long * i / n, z = i & 1 ? 1 : 0; const L = low(s); rings.push(prof.map(([r, d, k], j) => e.rim(s, r - o - 0.055 * k * z, e.lip - (j > 2 ? d * L : d) + 0.075 * k * z * Math.min(1, L / 0.2)))); }
   const mid = (r) => [0, 1, 2].map((j) => r.reduce((t, p) => t + p[j], 0) / r.length); K.loft(rings, [mid(rings[0]), mid(rings[n])], (i, k) => (i & 1 ? tone[2] : k >= 5 ? tone[1] : tone[0]));
 }
 // The veil that once closed the cap, now a soft skirt round the stem, hanging in scallops. Along each open wall, and round its outer corners
@@ -48,11 +48,11 @@ function skirt(K, q) {
 }
 const RED = { cap: lin(CAP), rim: lin('#ffc9a8'), under: lin('#f3d6b0'), stem: lin(STEM) }, YOLK = { cap: lin('#ffc044'), rim: lin('#ffdf86'), under: lin('#e8912e'), stem: lin('#f9c463') };
 function dress(q) {
-  const { runs, K: size, seed, mode, shift } = q, K = new C.Kit(), G = new C.Kit(), list = C.edges(runs, size, seed, 0.3);
+  const { runs, K: size, seed, mode, shift } = q, K = new C.Kit(), G = new C.Kit(), list = C.edges(q, seed, 0.3);
   const tones = mode === 'v2' ? GILL : null; if (tones) for (const e of list) gills(K, e, size, tones);
-  if (mode === 'v2') skirt(K, q);
-  for (const e of C.edges(runs, size, seed)) C.along(e, 3.1, 0.6, 21, (s, R) => { // young ones grow from the foot
-    if (e.drop < 1 || R() < 0.4) return; const n = 2 + (R() * 2 | 0); for (let i = 0; i < n; i++) { const k = [1, 0.62, 0.45][i] * (0.85 + 0.35 * R()), put = C.stand(e.pt(s + [0, 0.33, -0.3][i], 0.16, e.lip - e.drop), [0, 1, 0], R() * TAU); C.mushroom(K, put, { h: 0.48 * k, r: 0.27 * k, lean: 0.06, turn: R() * TAU, tone: mode === 'v2' ? RED : YOLK, seg: 10, dome: mode === 'v2' ? 0.75 : 0.36, spots: mode === 'v2' && k > 0.6 ? SKIRT[0] : null, R }); } });
+  if (mode === 'v2' && !q.edges) skirt(K, q);
+  for (const e of C.edges(q, seed)) C.along(e, 3.1, 0.6, 21, (s, R) => { // young ones grow from the foot
+    if (e.drop < 1 || R() < 0.4) return; const n = 2 + (R() * 2 | 0); for (let i = 0; i < n; i++) { const k = [1, 0.62, 0.45][i] * (0.85 + 0.35 * R()), put = C.stand(C.foot(e, s + [0, 0.33, -0.3][i], 0.16), [0, 1, 0], R() * TAU); C.mushroom(K, put, { h: 0.48 * k, r: 0.27 * k, lean: 0.06, turn: R() * TAU, tone: mode === 'v2' ? RED : YOLK, seg: 10, dome: mode === 'v2' ? 0.75 : 0.36, spots: mode === 'v2' && k > 0.6 ? SKIRT[0] : null, R }); } });
   return K.mesh(C.smallMaterial(), 'mushroom-parts');
 }
 const young = (tone, spots, domed) => (K, put, R) => { const n = 1 + (R() * 3 | 0), g = R() * TAU; for (let i = 0; i < n; i++) { const a = g + i * 2.3, o = i ? 0.2 : 0, k = (i ? 0.6 : 1) * (0.8 + 0.4 * R()); C.mushroom(K, put, { x: Math.cos(a) * o, z: Math.sin(a) * o, h: 0.27 * k, r: 0.17 * k, lean: 0.04, turn: a, tone, seg: 9, dome: domed, spots: !i && spots, R }); } };
@@ -70,5 +70,5 @@ export default {
   vary: { label: 'Mushroom', v2: { label: 'Spotted' }, v1: { label: 'Chanterelle', words: { cover: 'Cap', earth: 'Ridges' }, design: { cover: GOLD },
     cover: { paint: () => skin(GOLD, '#ffcd62', '#f5a52a', 53), tint: { warm: [1.0, 1.04, 0.95], cool: [0.98, 0.88, 0.8] }, glow: 0x3a2206, material: { paint: WAVES, shade: [0.4, 0.95, 1.3] }, ...relief({ along: 0.4, up: 0.5, reach: 0.6, mean: 0.12, depth: (t) => 0.12 + 0.11 * Math.sin(t * 2.1 + 2.6 * wander(t * 0.3, 41)) }) },
     sides: { glow: 0x4a2606, curved: { paint: FOLDS }, crisp: { paint: FOLDS }, material: { shade: [0.45, 1.05, 1.5] }, v1: ridges }, shape: { overhang: 0.36 }, blades: C.litter([[1, young(YOLK, null, 0.34)]], { density: 0.05, max: 55, margin: 0.7 }) } },
-  dress,
+  dress, landDress: dress,
 };

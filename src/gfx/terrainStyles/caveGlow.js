@@ -28,8 +28,8 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ if (abs(n.y) > 0.97) return c; vec3 q = p 
   float e = dot(0.5 * (da + db), normalize(db - da)), px = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); return c * mix(mix(0.62, 0.98 + 0.16 * tbH(A + 5.0), smoothstep(0.0, 0.2, e)), 0.95, smoothstep(0.3, 1.0, px)); }` };
 const LIGHT = [lin('#7df5e0'), lin('#c8fff0'), lin('#fdfff2')], THREAD = lin('#5fc9cf');
 const LAMP = { cap: lin('#48c9ff'), rim: lin('#c4f6ff'), under: lin('#e8fff0'), stem: lin('#bfe4f2') }, LAMP2 = { cap: lin('#8f8bff'), rim: lin('#d8d6ff'), under: lin('#fff3e6'), stem: lin('#cfcdf2') };
-function dress({ runs, K: size, seed, shift, mode }) {
-  const list = C.edges(runs, size, seed), M = new C.Kit(), L = new C.Kit(); const some = C.share(list, 0.82, 80);
+function dress({ runs, edges, K: size, seed, shift, mode }) {
+  const list = C.edges({ runs, edges, K: size }, seed), M = new C.Kit(), L = new C.Kit(); const some = C.share(list, 0.82, 80);
   for (const e of list) { // moss hangs over the edge in plump lobes, some long
     C.along(e, 0.6, 0.24, 5, (s, R) => { if (R() > 0.74 * some) return; const far = R() < 0.24, L1 = Math.min(e.drop * 0.6, far ? 0.45 + 0.45 * R() : 0.12 + 0.2 * R()); C.tongue(M, e, size, s, L1, 0.15 + 0.07 * R(), { fat: 0.13, neck: 0.95, seg: 6, shade: (t) => 0.78 + 0.32 * t }); });
     if (mode === 'v2') C.along(e, 0.62, 0.3, 11, (s, R) => { // threads of light, in loose curtains
@@ -53,5 +53,5 @@ export default {
   cover: { paint: moss, patch: 5, tint: { warm: [1.12, 1.06, 0.92], cool: [0.8, 0.92, 1.08], soft: [0.2, 0.8] }, glow: 0x0a3430, material: { finish: C.shining('moss', 0.55, 0.85), shade: [1, 0.85, 0.75] } },
   sides: { tint: { warm: [1.08, 0.98, 1.0], cool: [0.86, 0.98, 1.04], freq: [1 / 6, 1 / 4, 1 / 6] }, glow: 0x15183c, grain: () => C.greyCut(21), material: { shade: [1.15, 1, 0.7] }, curved: { paint: STONES }, crisp: { paint: STONES },
     v2: { paint: () => C.stoneTile('#eceef6', '#ffffff', '#cdd2ea', 23), layers: [[400, 0, ROCK]], ...lumps }, v1: { paint: () => C.stoneTile(ROCK, '#8893d8', '#6470bb', 25), plain: () => C.flat(ROCK), ...ledges } },
-  dress,
+  dress, landDress: dress,
 };

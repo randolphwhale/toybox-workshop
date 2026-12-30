@@ -37,12 +37,12 @@ const poured = relief({ along: 0.5, up: 0.3, reach: 0.6, mean: 0.14, depth: (t, 
 
 const PALE = [lin('#f0b27a'), lin('#fde6c2'), lin('#fffaf0')], tinted = (t) => (t < 0.5 ? PALE[0].map((v, i) => C.mix(v, PALE[1][i], t * 2)) : PALE[1].map((v, i) => C.mix(v, PALE[2][i], t * 2 - 1))), base = lin(WALL), rel = (t) => tinted(t).map((v, i) => v / base[i]);
 function dress(q) {
-  const { runs, K: size, seed, shift, mode } = q, list = C.edges(runs, size, seed), M = new C.Kit(), P = new C.Kit(); const some = C.share(list, mode === 'v2' ? 0.6 : 0.9, 100);
+  const { runs, K: size, seed, shift, mode } = q, list = C.edges(q, seed), M = new C.Kit(), P = new C.Kit(); const some = C.share(list, mode === 'v2' ? 0.6 : 0.9, 100);
   for (const e of list) {
     C.along(e, mode === 'v2' ? 0.6 : 0.9, 0.26, 5, (s, R) => { if (R() > 0.72 * some) return; C.tongue(M, e, size, s, Math.min(e.drop * 0.6, 0.2 + 0.6 * R() * R()), 0.13 + 0.07 * R(), { fat: 0.11, neck: 0.74, drop: 0.78, seg: 6, shade: (t) => 0.9 + 0.12 * t }); });
     if (mode === 'v1') {
       C.along(e, 0.4, 0.3, 15, (s, R) => { const crowd = 0.5 + 0.5 * Math.sin(s * 0.75 + e.line % 5); if (e.drop < 0.55 || R() > (0.25 + 0.7 * crowd) * Math.min(1, some * 1.1)) return; const big = 0.35 + 0.65 * crowd * R(), len = Math.min(e.drop * 0.55, 0.25 + 1.0 * big), r = 0.075 + 0.1 * big, p = e.pt(s, Math.max(0.07, size.overhang * 0.45), e.lip + 0.02); C.spike(P, p, r, -len, R, (t) => rel(0.15 + 0.85 * t), { sink: 0.08, blunt: 0.13, seg: 6 }); });
-      C.along(e, 1.15, 0.45, 17, (s, R) => { if (e.drop < 1.3 || R() > 0.66 * Math.min(1, some * 1.5)) return; const n = 1 + (R() * 2.6 | 0); for (let i = 0; i < n; i++) { const k = i ? 0.5 : 1, len = Math.min(e.drop * 0.5, 0.45 + 0.85 * R()) * k, p = e.pt(s + [0, 0.3, -0.27][i], 0.1 + 0.06 * R(), e.lip - e.drop); C.spike(P, p, (0.17 + 0.07 * R()) * (i ? 0.7 : 1), len, R, (t) => rel(0.05 + 0.95 * t), { sink: 0.06, blunt: 0.24, waist: 0.12, seg: 7 }); } });
+      C.along(e, 1.15, 0.45, 17, (s, R) => { if (e.drop < 1.3 || R() > 0.66 * Math.min(1, some * 1.5)) return; const n = 1 + (R() * 2.6 | 0); for (let i = 0; i < n; i++) { const k = i ? 0.5 : 1, len = Math.min(e.drop * 0.5, 0.45 + 0.85 * R()) * k, p = C.foot(e, s + [0, 0.3, -0.27][i], 0.1 + 0.06 * R()); C.spike(P, p, (0.17 + 0.07 * R()) * (i ? 0.7 : 1), len, R, (t) => rel(0.05 + 0.95 * t), { sink: 0.06, blunt: 0.24, waist: 0.12, seg: 7 }); } });
     }
   }
   return [M.mesh(C.groundOf('dripcover', shift.cover, () => ({ color: TOP, finish: GLAZE, shade: [0.6, 0.9, 1.1] }), 0.22), 'poured-edge'), P.mesh(C.groundOf('dripspike', shift.earth, () => ({ color: WALL, finish: GLAZE, shade: [1, 1, 1] })), 'dripstones')].filter(Boolean);
@@ -58,5 +58,5 @@ export default {
   sides: { tint: { warm: [1.03, 1.02, 0.96], cool: [0.96, 0.9, 0.96], freq: [1 / 7, 1 / 5, 1 / 7] }, glow: 0x4a2a18, grain: () => C.greyCut(41), material: { paint: STREAK, finish: GLAZE, shade: [0.7, 1, 1.2] },
     v2: { paint: () => C.stoneTile('#f6f1ea', '#ffffff', '#e4d6c8', 43, { pits: 0 }), layers: [[400, 0, WALL]], ...curtains }, v1: { paint: () => C.stoneTile(WALL, '#eeb57f', '#d8945c', 45, { pits: 0 }), plain: () => C.flat(WALL), ...poured } },
   blades: C.litter([[1, nubs]], { density: 0.05, max: 60, margin: 0.6, least: 2.4 }),
-  dress,
+  dress, landDress: dress,
 };
