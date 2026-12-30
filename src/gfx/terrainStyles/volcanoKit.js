@@ -46,11 +46,11 @@ vec3 vkLay(vec3 p, vec3 n, vec3 c, vec2 uv){
 #define tbPaint(P, N, C) vkLay(P, N, C, vMapUv)` };
 }
 // ... and its bumps. deep: how much of the field's depth the wall takes
-export const bumps = ({ at, size, step = 0.3, mean = 0.12, reach = 0.6, deep = 1 }) => relief({ along: step, up: step, reach, mean, depth: (t, h, side) => deep * at(t / size + (side ? 0.0 : 0.37) * 1, h / size).d });
+export const bumps = ({ at, size, step = 0.3, rise = step, mean = 0.12, reach = 0.6, deep = 1 }) => relief({ along: step, up: rise, reach, mean, depth: (t, h, side) => deep * at(t / size + (side ? 0.0 : 0.37) * 1, h / size).d });
 
 // Cracks that glow in some stretches and are cold in others. a = how near the middle of a crack (0..1)
 export const HOT = ({ lo = 0.42, hi = 0.62, freq = 0.17, ramp = ['0.55, 0.035, 0.010', '1.0, 0.17, 0.015', '1.0, 0.38, 0.045'] } = {}) => /* glsl */`
-  { float g = smoothstep(${lo.toFixed(2)}, ${hi.toFixed(2)}, 0.62 * tbN(p * ${freq.toFixed(3)} + 11.0) + 0.38 * tbN(p * ${(freq * 3.7).toFixed(3)} + 3.0)), h = t.a * g;
+  { float g = smoothstep(${lo.toFixed(2)}, ${hi.toFixed(2)}, 0.62 * tbN(vTbW * ${freq.toFixed(3)} + 11.0) + 0.38 * tbN(vTbW * ${(freq * 3.7).toFixed(3)} + 3.0)), h = t.a * g;
     vec3 fire = mix(mix(vec3(${ramp[0]}), vec3(${ramp[1]}), smoothstep(0.15, 0.5, h)), vec3(${ramp[2]}), smoothstep(0.5, 0.95, h));
     c += vec3(0.20, 0.035, 0.004) * smoothstep(0.0, 0.3, h); vkHot = smoothstep(0.16, 0.42, h); vkFire = fire; c = mix(c, fire, vkHot); }`;
 // The light on it: what glows keeps its own colour in any light, and whatever colour a maker gives the rock. shine: a soft light at glancing angles

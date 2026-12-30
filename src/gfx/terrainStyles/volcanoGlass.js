@@ -21,7 +21,8 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ vec3 h = floor(normalize(cross(dFdx(p), dF
 // ---- ash: soft drifts, blown thin in places so that the dark glass under it shows
 const DRIFT = { key: 'vkDrift', glsl: /* glsl */`
 float vkBare = 0.0; vec3 vkDark = vec3(0.0);
-vec3 tbPaint(vec3 p, vec3 n, vec3 c){ vec3 q = p + 1.3 * (vec3(tbN(p * 0.33 + 3.0), 0.5, tbN(p * 0.33 + 40.0)) - 0.5); float k = 0.62 * tbN(vec3(q.x * 0.30 + q.z * 0.16, q.y * 0.2, q.z * 0.52 - q.x * 0.2) + 7.0) + 0.38 * tbN(q * vec3(0.7, 0.5, 1.1) + 19.0), up = smoothstep(0.85, 0.99, n.y), w = max(0.006, fwidth(k));
+vec3 tbPaint(vec3 p0, vec3 n, vec3 c){ vec3 p = vTbW, q = p + 1.3 * (vec3(tbN(p * 0.33 + 3.0), 0.5, tbN(p * 0.33 + 40.0)) - 0.5); // in the world's metres, so that a patch runs on from one block into the next
+  float k = 0.62 * tbN(vec3(q.x * 0.30 + q.z * 0.16, q.y * 0.2, q.z * 0.52 - q.x * 0.2) + 7.0) + 0.38 * tbN(q * vec3(0.7, 0.5, 1.1) + 19.0), up = smoothstep(0.85, 0.99, n.y), w = max(0.006, fwidth(k));
   k = mix(0.4, k, up); vkBare = smoothstep(0.63 - w, 0.63 + w, k); c *= 1.0 + 0.10 * smoothstep(0.53, 0.62, k); c = mix(c, c * vec3(0.74, 0.73, 0.78), smoothstep(0.61, 0.631, k)); // the drift ends in a soft step
   vkDark = vec3(0.012, 0.022, 0.045) * (0.8 + 0.9 * smoothstep(0.635, 0.78, k)); return mix(c, vkDark, vkBare); }` };
 const BARE = { key: 'vkBare', glsl: /* glsl */`
@@ -32,7 +33,7 @@ const ribbons = (() => { const n = [soft(3, 3, 131), soft(6, 6, 132), soft(3, 3,
   const pick = (h) => { h -= Math.floor(h); let i = cut.length - 1; while (i && cut[i][0] > h) i--; return i; }, H = (u, v) => v * 2 + (n[0](u, v) - 0.5) * 0.95 + (n[1](u, v) - 0.5) * 0.36 + (n[3](u, v) - 0.5) * 0.05;
   return (u, v) => { const h = H(u, v), i = pick(h), e = pick(h + 0.006); let col = cut[i][1]; const a = (h - Math.floor(h)), next = cut[(i + 1) % cut.length][0] || 1; col = i === e ? col : blend(col, cut[e][1], smooth(0.006, 0, next - a)); const glow = n[1](v, u); col = blend(col, rgb('#6fa6b8'), 0.16 * smooth(0.5, 0.85, glow)); return { c: col, d: 0.3 * n[1](u + 0.3, v) + 0.14 * n[0](v, u) }; }; })();
 const knot = (i, j, s) => ((i + j) & 1 ? 0.34 + 0.36 * spot(i + s, j * 3 + 7) : 0.14 * spot(i + s, j * 3 + 7));
-const LIP = relief({ along: 0.26, up: 0.5, reach: 0.45, mean: 0.09, depth: (t) => 0.15 * wander(t * 0.62, 67) + 0.04 * wander(t * 2.2, 68) });
+const LIP = relief({ along: 0.4, up: 0.5, reach: 0.45, mean: 0.09, depth: (t) => 0.15 * wander(t * 0.62, 67) + 0.04 * wander(t * 2.2, 68) });
 // Splinters of glass standing in the ash
 const G = ['#1f2c42', '#3c5a7c', '#7fb8cc'].map((c) => lin(c));
 let glass = null; const shardGlass = () => { if (!glass) { glass = terrainMaterial({ shade: [1, 1, 1], flat: true, finish: SHINE }); glass.emissive.set(0x0a1018); glass.userData.mapColor = true; } return glass; };

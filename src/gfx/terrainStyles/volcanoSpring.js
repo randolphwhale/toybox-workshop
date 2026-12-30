@@ -9,11 +9,11 @@ import { laid, bumps, blend, rgb, smooth, soft, clamp } from './volcanoKit.js';
 
 const TOP = '#f3e2cb', WALL = '#f0d9bf';
 const ground = () => canvas(512, 512, (g, S) => { g.fillStyle = TOP; g.fillRect(0, 0, S, S); softField(g, S, 101, 70, 20, 60, ['#fff4e2', '#e5cbb0', '#fbead6'], '60'); softField(g, S, 102, 160, 4, 11, ['#fffaf0', '#dcbfa3'], '55'); soften(g, S, S, 1.2); });
-// Pools: level lines of slow noise, each ring in its own colour, as hot water is ringed by what can live in it as it cools
+// Pools, in the world's metres, so that one runs on from one block into the next: level lines of slow noise, each ring in its own colour, as hot water is ringed by what can live in it as it cools
 const POOL = /* glsl */`
 float vkPool = 0.0, vkRim = 0.0; vec3 vkWater = vec3(0.0);
-float springAt(vec3 p){ vec3 w = p * 0.27 + 3.0, q = p + 1.7 * (vec3(tbN(w), 0.5, tbN(w + 40.0)) - 0.5); q = vec3(0.8 * q.x - 0.6 * q.z, q.y * 0.5, 0.6 * q.x + 0.8 * q.z) * 0.36; vec3 r = vec3(0.6 * q.x - 0.8 * q.z, q.y, 0.8 * q.x + 0.6 * q.z) * 1.19; return 0.5 * tbN(q + 9.0) + 0.5 * tbN(r + 21.0) + 0.035 * (tbN(p * 1.3) - 0.5); }
-vec3 springPaint(vec3 p, vec3 n, vec3 c){ float k = springAt(p), up = smoothstep(0.80, 0.98, n.y); k = mix(0.45, k, up); float w = max(0.004, fwidth(k) * 0.7);
+float springAt(){ vec3 p = vTbW, w = p * 0.27 + 3.0, q = p + 1.7 * (vec3(tbN(w), 0.5, tbN(w + 40.0)) - 0.5); q = vec3(0.8 * q.x - 0.6 * q.z, q.y * 0.5, 0.6 * q.x + 0.8 * q.z) * 0.36; vec3 r = vec3(0.6 * q.x - 0.8 * q.z, q.y, 0.8 * q.x + 0.6 * q.z) * 1.19; return 0.5 * tbN(q + 9.0) + 0.5 * tbN(r + 21.0) + 0.035 * (tbN(p * 1.3) - 0.5); }
+vec3 springPaint(vec3 p, vec3 n, vec3 c){ float k = springAt(), up = smoothstep(0.80, 0.98, n.y); k = mix(0.45, k, up); float w = max(0.004, fwidth(k) * 0.7);
   c *= mix(vec3(1.0), vec3(1.0, 0.82, 0.62), smoothstep(0.535, 0.59, k)); // wet stone
   c = mix(c, vec3(0.86, 0.33, 0.09), smoothstep(0.587 - w, 0.587 + w, k) * 0.92); c = mix(c, vec3(1.0, 0.60, 0.20), smoothstep(0.603 - w, 0.603 + w, k));
   vkRim = smoothstep(0.616 - w, 0.616 + w, k); vkPool = smoothstep(0.622 - w, 0.622 + w, k); c = mix(c, vec3(0.93, 0.97, 0.82), vkRim); // a pale lip, and then the water, deeper to the middle
@@ -24,7 +24,7 @@ vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float f = 1.0 - f
 // ---- terraces: rows of scalloped basins. Each juts out to a rim and the next stands back behind it, so that the rim holds a ledge of water ----
 const OFF = 0.13, H = 1, // no usual height of a block falls on a ledge
    W = 1.35, col = (t) => { const x = t / W + 0.62 * Math.sin(t * 0.7), i = Math.floor(x); return [i, x - i]; }; // neighbouring columns of basins stand half a step apart
-const tiers = relief({ along: 0.225, up: (lo, hi) => { const o = []; for (let j = Math.floor(lo / H * 2) - 1; j * H / 2 <= hi; j++) { const y = j * H / 2 + OFF; o.push(...gap(y), y + 0.17, y + 0.34); }; return o.filter((x) => x > lo && x < hi); }, reach: 0.9, mean: 0.16,
+const tiers = relief({ along: 0.27, up: (lo, hi) => { const o = []; for (let j = Math.floor(lo / H * 2) - 1; j * H / 2 <= hi; j++) { const y = j * H / 2 + OFF; o.push(...gap(y), y + 0.17, y + 0.34); }; return o.filter((x) => x > lo && x < hi); }, reach: 0.9, mean: 0.16,
   depth(t, h, side) { const [i, x] = col(t), y = (h - OFF) / H + (i & 1) * 0.5, j = Math.floor(y), f = y - j, b = Math.sin(x * Math.PI) ** 0.55, out = (0.4 + 0.14 * spot(i + side * 9, j + 3)) * b, belly = smooth(-0.1, 0.85, f); return [Math.max(0, 0.56 - out * (0.1 + 0.9 * belly)), 0.92 + 0.1 * belly]; } });
 const DRIPS = { key: 'vkTiers', glsl: POOL + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c0){ vec3 c = c0; float t = abs(n.x) > abs(n.z) ? p.z : p.x, i = floor(t / ${W.toFixed(2)} + 0.62 * sin(t * 0.7)), y = (p.y - ${OFF}) / ${H.toFixed(2)} + mod(i, 2.0) * 0.5 + 0.02, j = floor(y), f = y - j;
@@ -42,7 +42,7 @@ const FLUTES = laid({ key: 'flutes', at: flutes, size: 6, base: WALL, runs: true
 const C = ['#d9a883', '#f1dcc0', '#fff5e4', '#e78a3c', '#27b8bd'].map((c) => lin(c));
 let stone = null; const chimneyStone = () => { if (!stone) { stone = terrainMaterial({ shade: [1, 1, 1] }); stone.emissive.set(0x1c1610); stone.userData.mapColor = true; } return stone; };
 const chimney = stand((S, R) => { const n = R() < 0.45 ? 2 : 1, a = R() * 6; for (let i = 0; i < n; i++) { const k = (i ? 0.55 : 1) * (0.75 + 0.5 * R()), o = i ? 0.42 : 0; S.turned([Math.cos(a) * o, 0, Math.sin(a) * o], [[-0.06, 0.36 * k, C[0]], [0.03 * k, 0.33 * k, C[3]], [0.07 * k, 0.3 * k, C[1]], [0.16 * k, 0.225 * k, C[0]], [0.19 * k, 0.225 * k, C[1]], [0.34 * k, 0.15 * k, C[1]], [0.42 * k, 0.145 * k, C[2]], [0.44 * k, 0.12 * k, C[2]], [0.41 * k, 0.095 * k, C[3]], [0.4 * k, 0, C[4]]], 10, a); } }, 0.25);
-const LIP = relief({ along: 0.24, up: 0.5, reach: 0.4, mean: 0.08, depth: (t) => 0.17 * (1 - Math.abs(Math.sin(t * 2.0 + 2.2 * wander(t * 0.4, 66))) ** 0.6) });
+const LIP = relief({ along: 0.32, up: 0.5, reach: 0.4, mean: 0.08, depth: (t) => 0.17 * (1 - Math.abs(Math.sin(t * 2.0 + 2.2 * wander(t * 0.4, 66))) ** 0.6) });
 
 export default {
   id: 'volcanoSpring', label: 'Volcano: Hot springs', words: { cover: 'Spring Stone', earth: 'Mineral' },
@@ -53,5 +53,5 @@ export default {
   sides: { tint: { warm: [1.03, 1, 0.96], cool: [0.96, 0.95, 0.96], freq: [1 / 7, 1 / 4, 1 / 7] }, glow: 0x2e2118 },
   vary: { label: 'Stone',
     v2: { label: 'Terraces', sides: { curved: { paint: FLUTES, finish: null }, material: { paint: DRIPS, finish: STILL, shade: [0.65, 0.78, 0.82] }, v2: { paint: flatPaint(WALL), plain: flatPaint(WALL), layers: [[999, 0, '#ffffff']], ...tiers } } },
-    v1: { label: 'Curtains', blades: { density: 0.035, max: 90, margin: 0.7, least: 2.2, draw: chimney, material: chimneyStone }, sides: { material: { paint: FLUTES, shade: [0.65, 0.78, 0.82] }, v1: { paint: flatPaint(WALL, 4), plain: flatPaint(WALL), ...bumps({ at: flutes, size: 6, step: 0.2, mean: 0.11, reach: 0.6 }) } } } },
+    v1: { label: 'Curtains', blades: { density: 0.035, max: 90, margin: 0.7, least: 2.2, draw: chimney, material: chimneyStone }, sides: { material: { paint: FLUTES, shade: [0.65, 0.78, 0.82] }, v1: { paint: flatPaint(WALL, 4), plain: flatPaint(WALL), ...bumps({ at: flutes, size: 6, step: 0.22, rise: 0.75, mean: 0.11, reach: 0.6 }) } } } },
 };

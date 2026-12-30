@@ -40,7 +40,7 @@ function bombs({ body, blocks, shift, cover }) {
 // loose stones on top
 const loose = (B, { p, n, R }) => { const cols = [colour('#6b4745'), colour('#cf6c3e'), colour('#8c3b2a')], many = 1 + Math.floor(R() * 3); for (let i = 0; i < many; i++) { const s = (i ? 0.055 : 0.1) * (0.8 + 0.7 * R()), a = R() * TAU, o = i ? 0.17 : 0, q = [p[0] + Math.cos(a) * o * (Math.abs(n[1]) > 0.5 ? 1 : 0), p[1], p[2] + Math.sin(a) * o * (Math.abs(n[1]) > 0.5 ? 1 : 0)].map((x, k) => x + n[k] * s * 0.35), c = cols[Math.floor(R() * 3)], hi = c.map((x) => Math.min(1, x * 1.35)); put(B, bomb(i % 4), standing(q, n, [s, s * 0.78, s * 0.9], R() * TAU, 0.5), (x, y) => (y > 0.25 ? hi : c)); } };
 
-const LIP = relief({ along: 0.24, up: 0.5, reach: 0.4, mean: 0.07, depth: (t) => 0.14 * wander(t * 1.25, 63) + 0.03 * wander(t * 3.1, 64) });
+const LIP = relief({ along: 0.34, up: 0.5, reach: 0.4, mean: 0.07, depth: (t) => 0.14 * wander(t * 1.25, 63) + 0.03 * wander(t * 3.1, 64) });
 const TINT = { warm: [1.08, 1.05, 0.98], cool: [0.88, 0.85, 0.95] };
 import { plainMaterial } from './desertKit.js';
 export default {
@@ -52,6 +52,6 @@ export default {
   sides: { tint: { warm: [1.05, 1, 0.96], cool: [0.9, 0.92, 1.0], freq: [1 / 7, 1 / 4, 1 / 7] }, glow: 0x14141c },
   blades: { density: 0.09, max: 160, margin: 0.45, draw: loose, material: () => plainMaterial() },
   vary: { label: 'Rock',
-    v2: { label: 'Bubbles', sides: { material: { paint: laid({ key: 'bubbles', at: bubbles, size: 7, base: ROCK, on: 'wall' }) }, v2: { paint: flatPaint(ROCK), plain: flatPaint(ROCK), layers: [[999, 0, '#ffffff']], ...bumps({ at: bubbles, size: 7, step: 0.2, mean: 0.1, reach: 0.6 }) } } },
-    v1: { label: 'Beds', dress: bombs, sides: { glow: 0x1c0f0c, material: { paint: laid({ key: 'beds', at: beds, size: 8, base: BED, runs: true, on: 'wall' }) }, v1: { paint: flatPaint(BED, 4), plain: flatPaint(BED), ...bumps({ at: beds, size: 8, step: 0.3, mean: 0.07, reach: 0.4 }) } } } },
+    v2: { label: 'Bubbles', sides: { material: { paint: laid({ key: 'bubbles', at: bubbles, size: 7, base: ROCK, on: 'wall' }) }, v2: { paint: flatPaint(ROCK), plain: flatPaint(ROCK), layers: [[999, 0, '#ffffff']], ...bumps({ at: bubbles, size: 7, step: 0.25, mean: 0.1, reach: 0.6 }) } } },
+    v1: { label: 'Beds', dress: bombs, sides: { glow: 0x1c0f0c, material: { paint: laid({ key: 'beds', at: beds, size: 8, base: BED, runs: true, on: 'wall' }) }, v1: { paint: flatPaint(BED, 4), plain: flatPaint(BED), ...bumps({ at: beds, size: 8, step: 0.36, mean: 0.07, reach: 0.4 }) } } } },
 };

@@ -26,7 +26,7 @@ const folds = (() => { const w = soft(5, 3, 91), w2 = soft(13, 5, 92), fine = so
   return (u, v) => { const a = h(u, v), b = h(u + 0.012, v); let col = blend(base, light, clamp(0.08 + 0.34 * a + (a - b) * 0.9 + (blot(u, v) - 0.5) * 0.35)); col = blend(dark, col, smooth(0.05, 0.6, a));  const k = 1 + (fine(u, v) - 0.5) * 0.1; return { c: col.map((q) => q * k), d: 0.34 * (1 - a) }; }; })();
 
 // the cushions bulge over the edge
-const LIP = relief({ along: 0.2, up: 0.5, reach: 0.45, mean: 0.08, depth: (t) => 0.2 * (1 - Math.abs(Math.sin(t * 2.45 + 2.4 * wander(t * 0.5, 65))) ** 0.7) });
+const LIP = relief({ along: 0.28, up: 0.5, reach: 0.45, mean: 0.08, depth: (t) => 0.2 * (1 - Math.abs(Math.sin(t * 2.45 + 2.4 * wander(t * 0.5, 65))) ** 0.7) });
 let leaf = null; const plants = () => { if (!leaf) { leaf = terrainMaterial({ shade: [1, 1, 1] }); leaf.emissive.set(0x14180a); leaf.userData.mapColor = true; } return leaf; };
 const LOW = lin('#3f7d2f'), MID = lin('#6fae35'), TIP = lin('#c4dd55'), RED = lin('#e23d2c'), REDTIP = lin('#ff8a4a'), POLLEN = lin('#ffd25a');
 // One frond: a bending rib with leaflets that get shorter towards its tip, folded a little along the rib. at, out (the way it reaches), up and side are unit vectors
@@ -60,6 +60,6 @@ export default {
   cover: { paint: flatPaint(TOP), patch: 5, tint: { warm: [1.07, 1.02, 0.9], cool: [0.84, 0.93, 0.98], soft: [0.2, 0.8] }, glow: 0x0a0e02, material: { paint: laid({ key: 'cushions', at: cushions, size: 8, base: TOP }), shade: [0.95, 0.75, 0.85] }, ...LIP },
   sides: { tint: { warm: [1.06, 1, 0.95], cool: [0.9, 0.94, 1.0], freq: [1 / 7, 1 / 4, 1 / 7] }, glow: 0x1a1516 },
   vary: { label: 'Rock',
-    v2: { label: 'Boulders', blades: { density: 0.05, max: 130, margin: 0.5, draw: mossyStones, material: plants }, sides: { material: { paint: laid({ key: 'boulders', at: boulders, size: 8, base: ROCK, on: 'wall', then: KEEP }), finish: KEPT }, v2: { paint: flatPaint(ROCK), plain: flatPaint(ROCK), layers: [[999, 0, '#ffffff']], ...bumps({ at: boulders, size: 8, step: 0.27, mean: 0.12, reach: 0.65 }) } } },
-    v1: { label: 'Ferns', dress: hanging, blades: { density: 0.05, max: 110, margin: 0.55, draw: fernOnGround, material: plants }, sides: { material: { paint: laid({ key: 'folds', at: folds, size: 8, base: ROCK, runs: true, on: 'wall' }) }, v1: { paint: flatPaint(ROCK, 4), plain: flatPaint(ROCK), ...bumps({ at: folds, size: 8, step: 0.24, mean: 0.12, reach: 0.6 }) } } } },
+    v2: { label: 'Boulders', blades: { density: 0.05, max: 130, margin: 0.5, draw: mossyStones, material: plants }, sides: { material: { paint: laid({ key: 'boulders', at: boulders, size: 8, base: ROCK, on: 'wall', then: KEEP }), finish: KEPT }, v2: { paint: flatPaint(ROCK), plain: flatPaint(ROCK), layers: [[999, 0, '#ffffff']], ...bumps({ at: boulders, size: 8, step: 0.34, mean: 0.12, reach: 0.65 }) } } },
+    v1: { label: 'Ferns', dress: hanging, blades: { density: 0.05, max: 110, margin: 0.55, draw: fernOnGround, material: plants }, sides: { material: { paint: laid({ key: 'folds', at: folds, size: 8, base: ROCK, runs: true, on: 'wall' }) }, v1: { paint: flatPaint(ROCK, 4), plain: flatPaint(ROCK), ...bumps({ at: folds, size: 8, step: 0.32, mean: 0.12, reach: 0.6 }) } } } },
 };

@@ -25,7 +25,7 @@ const pillows = (() => { const at = stonesAt(6, 8, 21, 0.7, 0.05), bend = soft(9
     let col = blend(base, light, clamp(0.1 + tone[c.id] * 0.4 + c.y * 0.5 * dome + (blot(u, v) - 0.5) * 0.25)); col = blend(dark, col, smooth(0.02, 0.2, e)); const skin = Math.sin((c.y * 1.0 + c.x * c.x * 0.9) * 26 + tone[c.id] * 9); col = blend(col, dark, 0.16 * smooth(0.2, 1, skin) * dome); // cooling wrinkles
     const k = 1 + (fine(u, v) - 0.5) * 0.1; return { c: col.map((q) => q * k), a: smooth(0.12, 0.02, e), d: 0.46 * (1 - dome) }; }; })();
 
-const LIP = relief({ along: 0.24, up: 0.5, reach: 0.4, mean: 0.08, depth: (t) => 0.12 * Math.abs(Math.sin(t * 2.1 + 3 * wander(t * 0.4, 61))) ** 1.5 + 0.04 * wander(t * 0.8, 62) });
+const LIP = relief({ along: 0.32, up: 0.5, reach: 0.4, mean: 0.08, depth: (t) => 0.12 * Math.abs(Math.sin(t * 2.1 + 3 * wander(t * 0.4, 61))) ** 1.5 + 0.04 * wander(t * 0.8, 62) });
 // ---- lava running down ----
 const FLOW = { key: 'vkFlow', glsl: /* glsl */`
 vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float facing){ float skin = tbN(p * vec3(2.6, 0.9, 2.6) + 4.0) + 0.35 * tbN(p * vec3(7.0, 2.2, 7.0)); vec3 deep = c * vec3(0.86, 0.42, 0.3); vec3 o = mix(deep, c, smoothstep(0.35, 0.75, skin)); return mix(o, o * 1.15 + vec3(0.12, 0.10, 0.02), facing * facing * facing); }` };
@@ -54,5 +54,5 @@ export default {
   sides: { tint: { ...TINT, freq: [1 / 7, 1 / 3, 1 / 7] }, glow: 0x1c1212 },
   vary: { label: 'Sides',
     v2: { label: 'Falls', dress: ({ runs, K, seed }) => falls(edges(runs, K, seed, 0.6), K), sides: { v2: { paint: flatPaint(WALL), plain: flatPaint(WALL), material: { paint: laid({ key: 'skin', at: skin, size: 6, base: WALL, on: 'wall' }) }, layers: [[1.15, 0, '#ffffff'], [0.85, 0.12, '#ffefec'], [1.4, 0.02, '#e2dcde'], [0.95, 0.14, '#fbeeee'], [1.25, 0.05, '#efe6e6']] } } },
-    v1: { label: 'Pillows', sides: { material: { paint: laid({ key: 'pillows', at: pillows, size: 7, base: WALL, on: 'wall', then: HOT({ lo: 0.53, hi: 0.68, freq: 0.21 }) }), finish: EMBER('Side') }, v1: { paint: flatPaint(WALL, 4), plain: flatPaint(WALL), ...bumps({ at: pillows, size: 7, step: 0.27, mean: 0.12, reach: 0.65 }) } } } },
+    v1: { label: 'Pillows', sides: { material: { paint: laid({ key: 'pillows', at: pillows, size: 7, base: WALL, on: 'wall', then: HOT({ lo: 0.53, hi: 0.68, freq: 0.21 }) }), finish: EMBER('Side') }, v1: { paint: flatPaint(WALL, 4), plain: flatPaint(WALL), ...bumps({ at: pillows, size: 7, step: 0.34, mean: 0.12, reach: 0.65 }) } } } },
 };
