@@ -84,7 +84,7 @@ export function bandLandMesh(part, opts = {}) {
 }
 function makeBand(part, opts) {
   const s = scaleOf(part), w = warpOf(part), pr = part.props || {}, on = part.props?.$band?.join?.some(Boolean) ? joinedWarp(part, w) : w;
-  const root = terrainBlockMesh(w.len, LAND[1] * s[1], LAND[2] * s[2], { sides: pr.sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, tufts: 500, seed: bladeSeed(part.id) % 8, ...opts,
+  const root = terrainBlockMesh(w.len, LAND[1] * s[1], LAND[2] * s[2], { style: pr.style, sides: pr.sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, tufts: 500, seed: bladeSeed(part.id) % 8, ...opts,
     ...(part.props?.$band?.join?.some(Boolean) ? { joined: [{ lo: [-w.len / 2 - (on.l || 0), 0, -LAND[2] * s[2] / 2], hi: [w.len / 2 + (on.r || 0), LAND[1] * s[1], LAND[2] * s[2] / 2], faces: pr.grass || ['top'] }] } : {}) });
   return w.straight ? root : bendModel(root, { warp: on.warp }, s);
 }

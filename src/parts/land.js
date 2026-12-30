@@ -12,7 +12,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 // Stream D owns. Land parts: static terrain pieces, breakable bricks, decoration.
 import * as THREE from 'three';
 import { bladeSeed } from '../gfx/grassBlades.js';
-import { terrainBlockMesh, GRASS_DESIGN, EARTH_DESIGN } from '../gfx/terrainBlock.js';
+import { terrainBlockMesh, coverDesign, earthDesign, lookOf, grassFacesOf } from '../gfx/terrainBlock.js';
 import { SHAPES, LEAVES, PIVOT, TOP, girth } from '../successor/models/world/_foliage.js';
 import { treeMesh, bushMesh, LEAVES_SLOT, TRUNK_SLOT } from '../gfx/foliage.js';
 import { box, cyl, sensorCyl, ramp, quarterPipe, hill, arcBridge } from '../collision/shapes.js';
@@ -25,6 +25,9 @@ import themes from './land_themes.js';
 
 const H = (w, h, d) => [w, h, d];
 const darker = (c, f = 0.86) => new THREE.Color(c).multiplyScalar(f).getHex();
+
+// ground made of slippery ice: bare tops, or every top if the style says 'all' (gfx/terrainStyles)
+const slippery = (part) => { const slick = lookOf(part.props?.style, part.props?.sides).slick; return slick === 'all' || (slick && !grassFacesOf(part.props?.grass ?? ['top']).includes('top')); };
 
 // ---------- shared visual builders ----------
 function soilBlock(kit, part, w, h, d, style) { return kit.group(kit.landBlock(w, h, d, style, { scale: scaleOf(part) })); }
@@ -125,15 +128,18 @@ const land = [
     // Appearance: one-of options shown as a two-word toggle, and palette colours (the look's subtle variation follows each)
     appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' },
       { key: 'join', label: 'Touching terrain', options: [['on', 'Join'], ['off', 'Separate']], tip: 'Join: blocks that touch and look the same are drawn as one shape, at any angle to each other. Separate: this block keeps its own edges. Only the look changes. Land that can move or vanish by itself always stays separate.' }],
-    palette: [{ key: 'grass', label: 'Grass', design: () => GRASS_DESIGN }, { key: 'earth', label: 'Earth', design: (part) => EARTH_DESIGN[P(part).sides === 'v1' ? 'v1' : 'v2'] }],
+    palette: [{ key: 'grass', label: 'Grass', design: coverDesign }, { key: 'earth', label: 'Earth', design: (part) => earthDesign(part, P(part).sides === 'v1' ? 'v1' : 'v2') }],
     grassFaces: true, joins: true, // terrain/joins.js: touching blocks that look the same are drawn as one
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
     buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {};
-      if (joined?.[0]?.land) return landGroup(joined.map((b) => b.land), { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, peak: joined.like?.peak }); // blocks at angles to each other
-      return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
+      if (joined?.[0]?.land) return landGroup(joined.map((b) => b.land), { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, peak: joined.like?.peak }); // blocks at angles to each other
+      return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
       tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
+    // a run of sections in a style that asks for it (row: true) is drawn as one piece of land, so that its stones or posts never meet in a seam
+    buildSections(part, at, kit) { const s = scaleOf(part), pr = part.props || {}; if (!lookOf(pr.style, P(part).sides).row) return null; const faces = grassFacesOf(pr.grass ?? ['top']);
+      return terrainBlockMesh(8 * s[0], s[1], 8 * s[2], { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, tufts: 700, seed: bladeSeed(part.id) % 8, joined: at.map((o) => { const p = o.map((v, k) => v * s[k]); return { lo: [p[0] - 4 * s[0], p[1], p[2] - 4 * s[2]], hi: [p[0] + 4 * s[0], p[1] + s[1], p[2] + 4 * s[2]], faces }; }) }); },
     meshVariant: (part) => bladeSeed(part.id) % 8, // equal blocks share one built mesh: eight scatters of grass blades between them
-    colliders: () => [box(8, 1, 8)],
+    colliders: (part) => [box(8, 1, 8, [0, 0, 0], slippery(part) ? { ice: true } : undefined)],
   },
   {
     id: 'block', repeatMesh: true, category: 'land', label: 'Toy Block', description: 'Solid block in any colour', size: H(2, 1, 2), scaleMode: 'xyz',

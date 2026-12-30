@@ -11,14 +11,14 @@ import {fillSolids} from '../terrain/pipeLand.js';
 import {scaleOf} from '../gfx/planetMesh.js';
 import {JOIN} from './joinOption.js';
 import {bentLand} from '../gfx/bentLand.js';
-import {GRASS_DESIGN,EARTH_DESIGN} from '../gfx/terrainBlock.js';
+import {coverDesign,earthDesign} from '../gfx/terrainBlock.js';
 
-const grass=[{key:'grass',label:'Grass',design:()=>GRASS_DESIGN}];
+const grass=[{key:'grass',label:'Grass',design:coverDesign}];
 const piece=(id,kind,label,description,size,model,extra={})=>{
  const solid=part=>planetShape(kind,planetSize({size},part),{planet:!!part?.props?.planet&&canBePlanet(part.props),props:part?.props});
  const def={id,category:'land',label,description,size,scaleMode:extra.scaleTies?'xyz':'uniform',planetKind:kind,props:{},tags:['planet','round'],...extra};
  const kept=new WeakMap();
- def.buildMesh=(part,kit,joined)=>joined?.[0]?.land?landGroup(joined.map(b=>b.land),{sides:part.props?.sides==='strata'?'v1':'v2',scale:scaleOf(part),palette:part.props?.$look?.palette,peak:joined.like?.peak}):model(solid(part),part);
+ def.buildMesh=(part,kit,joined)=>joined?.[0]?.land?landGroup(joined.map(b=>b.land),{style:part.props?.style,sides:part.props?.sides==='strata'?'v1':'v2',scale:scaleOf(part),palette:part.props?.$look?.palette,peak:joined.like?.peak}):model(solid(part),part);
  def.colliders=part=>{
   const s=solid(part),bare=bareFace(s,part?.props),key=s.size.join()+'|'+s.r+'|'+s.thick+'|'+(bare?bare.side+':'+bare.in:0);let made=part&&kept.get(part);
   if(made?.key!==key){made={key,list:planetColliders(s,planetSize({size:[1,1,1]},part),{},bare)};if(part)kept.set(part,made)}
@@ -28,7 +28,7 @@ const piece=(id,kind,label,description,size,model,extra={})=>{
 };
 const looks={props:{sides:{type:'select',hidden:true,options:['covered','stepped','strata'],default:'stepped'}},
  appearanceOptions:[{key:'sides',label:'Sides',options:[['covered','Covered'],['stepped','Stepped'],['strata','Strata']],tip:'Covered: grass all over. Stepped: chunky stepped layers. Strata: soft painted bands.'}],
- palette:[...grass,{key:'earth',label:'Earth',design:()=>EARTH_DESIGN.v2}]};
+ palette:[...grass,{key:'earth',label:'Earth',design:part=>earthDesign(part,'v2')}]};
 // How thick a bent strip of land is: its own measure, which its width, height and depth leave alone. fresh: that of a newly placed one
 const bent=(id,kind,label,description,size,fresh,extra)=>{
  const usual=part=>+usualThickness(kind,planetSize({size},part)).toFixed(2);

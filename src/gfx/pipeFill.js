@@ -14,8 +14,8 @@ class Net {
   mesh(mat) { if (!this.i.length) return null; const m = new THREE.Mesh(toPart(geometry(this.p, this.n, this.t, this.i, this.c), [1, 1, 1]), mat); m.castShadow = m.receiveShadow = true; return m; }
 }
 // In the Pipe's own frame, in metres. sides: 'stepped' or 'strata'
-export function pipeFill(piece, { sides, palette }) {
-  const { round, fills } = piece, g = new THREE.Group(), T = round.thick / 2, deep = turfOf(round, { sides }), turf = terrainGrass(palette), earth = terrainEarth(palette), green = new Net(), brown = new Net(), strata = sides === 'strata', mat = strata ? earth.strata() : earth.stepped(2)[0].mat, tile = earth.tile, rest = 0.62 * Math.min(round.r, LIP); // rest: how far a lip of grass goes (gfx/bentLand.js)
+export function pipeFill(piece, { style, sides, palette }) {
+  const { round, fills } = piece, g = new THREE.Group(), T = round.thick / 2, deep = turfOf(round, { sides }), turf = terrainGrass(palette, style, sides), earth = terrainEarth(palette, style, sides), green = new Net(), brown = new Net(), strata = sides === 'strata', mat = strata ? earth.strata() : earth.stepped(2)[0].mat, tile = earth.tile, rest = 0.62 * Math.min(round.r, LIP); // rest: how far a lip of grass goes (gfx/bentLand.js)
   const rimSink = (r) => deep * r.ease + 0.03 * (r.ease > 0.99); // (its faces come up to it, or there would be a slit between them)
   for (const f of fills) {
     const rows = alongFill(piece, f).map(({ m, ease }) => ({ m, ease, ...f.at(m), cut: rimCut(piece, f, ease).map((q) => ({ ...q, up: q.up - Math.sign(q.up) * 0.004 * (1 - ease) })) })), grassy = (k) => !round.grass || k === round.grass;

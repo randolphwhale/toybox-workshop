@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { batchMaterial, materialKey } from '../gfx/materials.js';
 import { installOccluder } from '../gfx/occluderFade.js';
 import { orderWorldDepth, sinkOf, roadOf } from '../gfx/depthOrder.js';
+import { sortCells } from '../gfx/drawCells.js';
 
 const CHUNK = 48;
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix3();
@@ -265,6 +266,7 @@ function mergeGroup(g, rootInv) {
   if (aob) geo.setAttribute('aoBase', new THREE.BufferAttribute(aob, 1));
   geo.setIndex(new THREE.BufferAttribute(io < ni ? idx.subarray(0, io) : idx, 1));
   geo.computeBoundingSphere(); geo.computeBoundingBox();
+  sortCells(geo); // of a merged mesh only the parts in view are drawn (gfx/drawCells.js)
   installOccluder(material); // F1: merged statics dither between the lens and the hero (no-op for kit materials: already patched)
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = 'static-batch'; mesh.castShadow = g.cast; mesh.receiveShadow = g.recv; mesh.renderOrder = g.ro;
