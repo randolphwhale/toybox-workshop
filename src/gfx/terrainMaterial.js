@@ -38,6 +38,9 @@ const LIGHT = /* glsl */`
     vec3 tbUpV = hemisphereLights[0].direction; vec3 tbLit = tbSunVis * directionalLights[0].color * RECIPROCAL_PI;
     float tbY = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
     float tbEdge = 1.0 - tbNdv; tbEdge *= tbEdge; tbEdge *= tbEdge * (1.0 - saturate(dot(tbNv, tbUpV)));
+#if defined(TB_SHEEN) && !defined(TB_BALL)
+    tbEdge *= tbSunVis * saturate(dot(tbNv, directionalLights[0].direction) * 2.0); // a lip of grass is thin: in shade this light is a bright line round the land
+#endif
     outgoingLight += (diffuseColor.rgb + tbY * 0.15) * hemisphereLights[0].skyColor * tbEdge * 0.3;
 #ifdef TB_SHEEN
     vec3 tbS = directionalLights[0].direction;
@@ -74,11 +77,13 @@ const CUT = /* glsl */`
 // patch; borders wander with noise, are a few centimetres wide in metres whatever the ball's size, and let the lighter strand win, so
 // strands interlock instead of fading. TB_T is the texture's u direction on each patch, solved so that strands on neighbouring patches run
 // as nearly alike as a sphere allows (never further apart than the two copies the tile itself is mixed from).
-const BALL = /* glsl */`
+const PATCH = /* glsl */`
 const vec3 TB_A[13] = vec3[13](vec3(0.0,1.0,0.0), vec3(1.0,0.0,0.0), vec3(0.0,0.0,1.0), vec3(0.7071,0.7071,0.0), vec3(-0.7071,0.7071,0.0), vec3(0.0,0.7071,0.7071), vec3(0.0,0.7071,-0.7071), vec3(0.7071,0.0,0.7071), vec3(0.7071,0.0,-0.7071), vec3(0.57735,0.57735,0.57735), vec3(-0.57735,0.57735,0.57735), vec3(0.57735,0.57735,-0.57735), vec3(-0.57735,0.57735,-0.57735));
 const vec3 TB_T[13] = vec3[13](vec3(-1.0000,0.0000,0.0000), vec3(0.0000,0.5738,-0.8190), vec3(0.9375,0.3481,0.0000), vec3(-0.5283,0.5283,-0.6646), vec3(0.6780,0.6780,-0.2841), vec3(0.8461,0.3770,-0.3770), vec3(-0.9795,-0.1424,-0.1424), vec3(0.6070,0.5129,-0.6070), vec3(-0.7028,-0.1105,-0.7028), vec3(0.2916,0.5147,-0.8063), vec3(0.7967,0.5533,0.2434), vec3(-0.7508,0.0975,-0.6533), vec3(0.8095,0.4971,-0.3124));
 vec3 tbPatch(int i, vec3 p, vec3 gx, vec3 gy, float k){ vec3 t = TB_T[i], b = cross(TB_A[i], t); vec2 uv = vec2(dot(p, t), dot(p, b)) + float(i) * vec2(0.37, 0.61), dx = vec2(dot(gx, t), dot(gx, b)), dy = vec2(dot(gy, t), dot(gy, b));
   const mat2 r = 1.37 * mat2(0.8, -0.6, 0.6, 0.8); return mix(textureGrad(map, uv, dx, dy).rgb, textureGrad(map, r * uv + vec2(0.31, 0.57), r * dx, r * dy).rgb, k); }
+`;
+const BALL = PATCH + /* glsl */`
 vec3 tbBall(vec3 p, float m, float k){
   float R = length(p); vec3 w = vec3(tbN(p * 1.7), tbN(p * 1.7 + 31.0), tbN(p * 1.7 + 67.0)) + 0.5 * vec3(tbN(p * 6.1 + 11.0), tbN(p * 6.1 + 43.0), tbN(p * 6.1 + 83.0)) - 0.75;
   vec3 q = normalize(p + w * min(0.9, 0.25 * R)); // the point the patch is chosen by: wandered, so no straight borders
@@ -87,6 +92,19 @@ vec3 tbBall(vec3 p, float m, float k){
   vec3 gx = dFdx(p) / m, gy = dFdy(p) / m, s = tbPatch(i, p / m, gx, gy, k);
   float near = (a - c) * R / 0.1; // 1 = about 0.13 m inside the border
   if (near < 1.0) { vec3 o = tbPatch(j, p / m, gx, gy, k); s = mix(o, s, smoothstep(0.0, 1.0, 0.5 + 0.5 * near + (1.0 - near) * clamp((s.g - o.g) * 5.0, -0.5, 0.5))); }
+  return s; }
+`;
+// The same for a surface of any shape (opts.tri): the patch is chosen by the way it faces, so a roll of grass or the steep foot of a hill has
+// strands as long as flat ground has, and no pleats. What faces nearly straight up is painted just as plain ground is.
+const WRAP = PATCH + /* glsl */`
+vec3 tbSide(int i, vec3 p, vec3 gx, vec3 gy, float k){ if (i > 0) return tbPatch(i, p, gx, gy, k);
+  const mat2 r = 1.37 * mat2(0.8, -0.6, 0.6, 0.8); return mix(textureGrad(map, p.xz, gx.xz, gy.xz).rgb, textureGrad(map, r * p.xz + vec2(0.31, 0.57), r * gx.xz, r * gy.xz).rgb, k); }
+vec3 tbWrap(vec3 p, vec3 n, float m, float k){
+  vec3 w = vec3(tbN(p * 1.7), tbN(p * 1.7 + 31.0), tbN(p * 1.7 + 67.0)) + 0.5 * vec3(tbN(p * 6.1 + 11.0), tbN(p * 6.1 + 43.0), tbN(p * 6.1 + 83.0)) - 0.75;
+  vec3 q = normalize(n + w * 0.22); float a = -1.0, c = -1.0; int i = 0, j = 0;
+  for (int h = 0; h < 13; h++) { float d = abs(dot(q, TB_A[h])); if (d > a) { c = a; j = i; a = d; i = h; } else if (d > c) { c = d; j = h; } }
+  vec3 gx = dFdx(p) / m, gy = dFdy(p) / m, s = tbSide(i, p / m, gx, gy, k); float near = (a - c) / 0.05;
+  if (near < 1.0) { vec3 o = tbSide(j, p / m, gx, gy, k); s = mix(o, s, smoothstep(0.0, 1.0, 0.5 + 0.5 * near + (1.0 - near) * clamp((s.g - o.g) * 5.0, -0.5, 0.5))); }
   return s; }
 `;
 
@@ -107,10 +125,12 @@ vec3 tbBall(vec3 p, float m, float k){
 //         it is recoloured. p = the place and n = the normal in the piece's own frame, p in metres. tbN(vec3) is noise, 0..1. TB_TRI is defined on ground that turns corners (tri). Works on every surface.
 //         finish: { key, glsl, uniforms }: vec3 tbFinish(vec3 p, vec3 n, vec3 lit, vec3 colour, float facing), called on the lit result. facing = 1 looking straight at it.
 //         shade: how strongly each colour channel takes the painted-in shade; a lower number keeps more of that colour in the shade.
+//         fold: cover that landMeld.js runs together with that of other land (always so with sheen): it reads the seams from the blue of the vertex colour.
 //         flat: every triangle one even shade, for cut faces.
 //         blades: no map; for small upright pieces whose normal is the ground's normal: the same broad tint as the ground under them.
-export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, soft = [0.3, 0.7], vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0, cut = null, ink = null, paint = null, finish = null, flat = false, shade = sheen ? [0.9, 0.8, 0.75] : [0.75, 0.9, 1] } = {}) {
+export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, warm = [1, 1, 1], cool = [1, 1, 1], freq = [1 / 9, 1 / 9, 1 / 9], amp = 1, soft = [0.3, 0.7], vertexColors = true, shift = null, tri = 0, ball = false, blades = false, sheen = 0, cut = null, ink = null, paint = null, finish = null, flat = false, fold = !!sheen, shade = sheen ? [0.9, 0.8, 0.75] : [0.75, 0.9, 1] } = {}) {
   const m = new THREE.MeshLambertMaterial({ map, color, vertexColors, flatShading: flat }), own = !!(paint || finish);
+  m.shadowSide = THREE.DoubleSide; // the sunny side casts too, as on every kit material: with only the far side casting, the shadow began a hair away from the wall and left a bright line along its foot
   const u = { tbA: { value: new THREE.Vector3(...warm) }, tbB: { value: new THREE.Vector3(...cool) }, tbFreq: { value: new THREE.Vector3(...freq) }, tbAmp: { value: amp }, tbSoft: { value: new THREE.Vector2(...soft) } };
   if (shift) { u.tbFrom = { value: new THREE.Vector3(...shift.from) }; u.tbTo = { value: new THREE.Vector3(...shift.to) }; u.tbTurn = { value: new THREE.Vector4(...shift.turn, 0) }; }
   if (cut?.grain) { u.tbGrain = { value: cut.grain }; if (cut.layers) u.tbLayers = { value: cut.layers }; } else cut = null;
@@ -120,6 +140,10 @@ export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, w
     sh.vertexShader = 'varying vec3 vTbW; attribute vec4 tbRest; // see pinGround.js; meshes without it read (0, 0, 0, 1)\n' + (ink ? 'varying vec2 vTbI;\n' : '') + (ball ? 'attribute vec3 tbL; varying vec3 vTbL;\n' : tri ? 'attribute vec3 tbL; attribute vec3 tbN; varying vec3 vTbL; varying vec3 vTbN;\n' : '')
       + (cut || own ? 'varying vec3 vTbP; varying float vTbUp;\n' : '') + (own ? 'varying vec3 vTbO;\n' : '')
       + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 tbw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n tbw = instanceMatrix * tbw;\n#endif\n vTbW = tbRest.w > 1.5 ? tbRest.xyz : (modelMatrix * tbw).xyz; }' + (cut || own ? CUT_VERTEX : '') + (own ? OWN_VERTEX : '') + (ink ? '\nvTbI = uv;' : '') + (ball ? '\nvTbL = tbL;' : tri ? '\nvTbL = tbL; vTbN = tbN;' : ''));
+    // Where two lawns are blended into one (landMeld.js says so in the blue of the vertex colour) they cross at a small angle, too small for the
+    // shadow map from further off: it drew thin dark dashes along the seam. There, and only there, a place has to lie deeper to be in shadow
+    if (fold && vertexColors) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nfloat tbFold = clamp(color.b - color.g, 0.0, 1.0); vColor.b = vColor.g;\n#else\nfloat tbFold = 0.0;\n#endif')
+      .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('directionalLightShadows[ i ].shadowNormalBias', 'directionalLightShadows[ i ].shadowNormalBias * (1.0 + 2.0 * tbFold)'));
     const strand = sheen ? '\n      tbStrand = smoothstep(0.30, 0.52, dot(tbTx.rgb, vec3(0.2126, 0.7152, 0.0722)));' : '';
     const sampleTile = blades ? `
       vec3 tbWt = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(6.0)); tbWt /= tbWt.x + tbWt.y + tbWt.z;` : ball ? `
@@ -129,7 +153,7 @@ export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, w
 #endif` : tri ? `
 #ifdef USE_MAP
       vec3 tbWt = pow(abs(normalize(vTbN)), vec3(6.0)); tbWt /= tbWt.x + tbWt.y + tbWt.z;
-      vec4 tbTx = tbTile(vTbL.xz / ${tri.toFixed(3)}, tbMix) * tbWt.y + tbTile(vTbL.xy / ${tri.toFixed(3)}, tbMix) * tbWt.z + tbTile(vTbL.zy / ${tri.toFixed(3)}, tbMix) * tbWt.x; diffuseColor *= tbTx;${strand}
+      vec4 tbTx = vec4(tbWrap(vTbL, normalize(vTbN), ${tri.toFixed(3)}, tbMix), 1.0); diffuseColor *= tbTx;${strand}
 #endif` : `
 #ifdef USE_MAP
       vec4 tbTx = tbTile(vMapUv, tbMix); ${cut ? CUT : ''} diffuseColor *= tbTx;${strand}
@@ -140,8 +164,8 @@ vec4 tbTile(vec2 uv, float k){ vec2 b = ${rotate ? 'mat2(0.8, -0.6, 0.6, 0.8) * 
 #endif
 `;
     // the tile function needs the map uniform, so it goes in after the map chunk
-    sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (tri ? '#define TB_TRI\n' : '') + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ink ? 'varying vec2 vTbI;\n' + ink.glsl : '') + (ball ? 'varying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (own ? `varying vec3 vTbO; ${cut ? '' : 'varying vec3 vTbP; varying float vTbUp;'}\n` : '') + (cut ? `varying vec3 vTbP; varying float vTbUp; float tbFlat = 0.0; uniform sampler2D tbGrain;\n${cut.layers ? '#define TB_LAYERS\nuniform sampler2D tbLayers;\n' : ''}` : '') + (shift ? RECOLOUR : '') + NOISE + (paint ? paint.glsl + '\n' : '') + (finish ? finish.glsl + '\n' : '') + sh.fragmentShader
-      .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + (ball ? '#ifdef USE_MAP' + BALL + '#endif\n' : tile))
+    sh.fragmentShader = '#define TB_SUN_VIS\nfloat tbSunVis = 1.0; float tbStrand = 0.5;\n' + (tri ? '#define TB_TRI\n' : '') + (sheen ? `#define TB_SHEEN ${(+sheen).toFixed(3)}\n` : '') + (ink ? 'varying vec2 vTbI;\n' + ink.glsl : '') + (ball ? '#define TB_BALL\nvarying vec3 vTbL;\n' : tri ? 'varying vec3 vTbL; varying vec3 vTbN;\n' : '') + (own ? `varying vec3 vTbO; ${cut ? '' : 'varying vec3 vTbP; varying float vTbUp;'}\n` : '') + (cut ? `varying vec3 vTbP; varying float vTbUp; float tbFlat = 0.0; uniform sampler2D tbGrain;\n${cut.layers ? '#define TB_LAYERS\nuniform sampler2D tbLayers;\n' : ''}` : '') + (shift ? RECOLOUR : '') + NOISE + (paint ? paint.glsl + '\n' : '') + (finish ? finish.glsl + '\n' : '') + sh.fragmentShader
+      .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + (ball || tri ? '#ifdef USE_MAP' + (ball ? BALL : WRAP) + '#endif\n' : tile))
       .replace('#include <map_fragment>', `
       float tbMix = smoothstep(0.46, 0.54, tbN(vTbW * vec3(0.21, 0.13, 0.21) + 7.0));${sampleTile}
       { vec3 q = vTbW * tbFreq; float n = 0.62 * tbN(q) + 0.38 * tbN(q * 2.31 + 3.7);
@@ -152,10 +176,13 @@ ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) +
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; // as three's bump maps
         normal = normalize(abs(det) * normal - sign(det) * (tbBump.x * r1 + tbBump.y * r2)); }` : ''))
       .replace('#include <opaque_fragment>', LIGHT + (finish ? FINISH : '') + '#include <opaque_fragment>');
+    // Lawns: what stands in the sun's way only a hair above the grass is that same land, a hill's foot or a fold seen through the coarse dots of the
+    // shadow map, which drew thin dark dashes there. A shadow needs something a few of those dots nearer to the sun; every real wall is far more
+    if (fold) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '#define TB_LAWN (1.0 + 12.0 * smoothstep(0.3, 0.6, inverseTransformDirection(normal, viewMatrix).y))\n' + THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow.shadowBias', 'directionalLightShadow.shadowBias * TB_LAWN'));
   };
   if (tri) m.userData.noBatch = true; // merged batches keep only position, normal, uv and colour
   if (cut) m.userData.flatCut = true;   // flat faces are painted in metres, not through the uv (v1_terrain's density check reads this)
-  m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S') + (shift ? 'H' : '') + (tri ? 'T' + tri : '') + (ball ? 'B' : '') + (blades ? 'K' : '') + (cut ? (cut.layers ? 'CL' : 'C') : '') + (sheen ? 'G' + sheen : '') + (ink ? 'I' + ink.key : '') + (paint ? 'P' + paint.key : '') + (finish ? 'F' + finish.key : '') + (flat ? 'f' : '') + 'c' + shade.join();
+  m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S') + (shift ? 'H' : '') + (tri ? 'T' + tri : '') + (ball ? 'B' : '') + (blades ? 'K' : '') + (cut ? (cut.layers ? 'CL' : 'C') : '') + (sheen ? 'G' + sheen : '') + (ink ? 'I' + ink.key : '') + (paint ? 'P' + paint.key : '') + (finish ? 'F' + finish.key : '') + (flat ? 'f' : '') + (fold && !sheen ? 'L' : '') + 'c' + shade.join();
   m.clone = function () { const c = THREE.MeshLambertMaterial.prototype.clone.call(this); c.onBeforeCompile = this.onBeforeCompile; c.customProgramCacheKey = this.customProgramCacheKey; c.clone = this.clone; return c; }; // Material.copy drops the shader patch
   return m;
 }

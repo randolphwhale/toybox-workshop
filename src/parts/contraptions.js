@@ -862,7 +862,7 @@ const fan = {
   create: (part, ctx) => new FanEnt(part, ctx),
   editorGizmo: (part, kit) => { const h = num(part, 'height', 8); const g = kit.group(); for (const y of [0.7, h / 2, h]) g.add(arc([0, y, 0], 1.3, 0, Math.PI * 2, 'xz', 0xbff6ff, 32)); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; g.add(dashed(V3(Math.sin(a) * 1.3, 0.7, Math.cos(a) * 1.3), V3(Math.sin(a) * 1.3, h, Math.cos(a) * 1.3), 0xbff6ff)); } g.add(arrowHead(kit, V3(0, h, 0), V3(0, 1, 0), 0xbff6ff, 0.6)); return unscaled(g); },
 };
-const updraftFan = { ...fan, id: 'updraft_fan', description: 'Blows a column of air that lifts Lad up. The pale strokes show how high it reaches', size: [2.6, 0.6, 2.6],
+const updraftFan = { ...fan, id: 'updraft_fan', description: 'Blows a column of air that lifts Lad up. The pale strokes show how high it reaches', size: [2.6, 8, 2.6], measures: { y: 'height' },
   palette: FAN_PALETTE, buildMesh: updraftFanMesh, colliders: () => [cyl(1.29, 0.6)], create: (part, ctx) => new UpdraftFan(part, ctx) };
 
 // =====================================================================================
@@ -892,13 +892,14 @@ function tubeMesh(part, kit) {
   g.userData.refs = { swirl };
   return g;
 }
-const warpTarget={type:'select',label:'Destination',default:'',tip:'A chosen destination replaces the local channel pair.'};
-Object.defineProperty(warpTarget,'options',{get:()=>targetOptions({game:true,blank:'Local channel pair'})});
+const warpTarget={type:'select',label:'Leads to',default:'',hidden:true};
+Object.defineProperty(warpTarget,'options',{get:()=>targetOptions({game:true,blank:'Its pair'})});
 class WarpEnt extends Mech {
   constructor(part, ctx, kind) {
     super(part, ctx); this.kind = kind; this.channel = chan(part); this.armed = true; this.state = 'idle'; this.timer = 0;
     this.topY = kind === 'tube' ? 1.5 : 0.36; this.set = liveSet(ctx, kind); this.set.add(this); this.msgT = 0;
   }
+  arrived() { this.armed = false; this.state = 'idle'; }
   partner() {
     const list = [...this.set].filter((e) => e.alive !== false && e.channel === this.channel).sort((a, b) => String(a.id).localeCompare(String(b.id)) || a.pos.x - b.pos.x);
     if (list.length < 2) return null; const i = list.indexOf(this); return list[(i + 1) % list.length];
@@ -920,7 +921,8 @@ class WarpEnt extends Mech {
       if (k >= 1) {
         this.state = 'idle'; this.armed = false; const d = this.dst;
         if(typeof d==='string'){
-          if(!travelVia(this.ctx,d,{entrance:this.part.props.entrance?.trim()})){
+          const went=travelVia(this.ctx,d,{entrance:this.part.props.entrance?.trim()});
+          if(!went){
             p?.teleport?.(this.world(0,this.topY+.1,0));
           }
           return;
@@ -944,16 +946,16 @@ class WarpEnt extends Mech {
 }
 const teleporter = {
   id: 'teleporter', category: 'contraptions', label: 'Teleporter Pad', description: 'Beams you to the next pad on the same channel',
-  size: [2.2, 1.9, 2.2], scaleMode: 'radial', linkGroup: 'teleporter',
-  props: { channel: chProp, target:warpTarget, entrance:{type:'text',label:'Entrance',default:''} },
+  size: [2.2, 1.9, 2.2], scaleMode: 'radial', linkGroup: 'teleporter', doorway: { top: 0.36, blank: 'Its pair' },
+  props: { channel: chProp, target:warpTarget, entrance:{type:'text',label:'Arrive at',default:'',hidden:true} },
   buildMesh: teleMesh, colliders: () => [cyl(1.0, 0.33), ...[0,1,2].map(i=>cyl(.105,1.4,[.95*Math.sin(i*2*Math.PI/3),.3,.95*Math.cos(i*2*Math.PI/3)]))],
   create: (part, ctx) => new WarpEnt(part, ctx, 'tele'),
   editorGizmo: (part) => channelLinks(part, ['teleporter'], 1.0),
 };
 const warpTube = {
   id: 'warp_tube', category: 'contraptions', label: 'Warp Tube', description: 'Crouch or ground-pound on top to zip to its partner tube',
-  size: [2.3, 1.5, 2.3], scaleMode: 'radial', linkGroup: 'warp_tube',
-  props: { channel: chProp, target:warpTarget, entrance:{type:'text',label:'Entrance',default:''} },
+  size: [2.3, 1.5, 2.3], scaleMode: 'radial', linkGroup: 'warp_tube', doorway: { top: 1.5, blank: 'Its pair' },
+  props: { channel: chProp, target:warpTarget, entrance:{type:'text',label:'Arrive at',default:'',hidden:true} },
   buildMesh: tubeMesh, colliders: () => [cyl(1.1, 1.5)],
   create: (part, ctx) => new WarpEnt(part, ctx, 'tube'),
   editorGizmo: (part) => channelLinks(part, ['warp_tube'], 1.6),
