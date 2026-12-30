@@ -5,15 +5,15 @@ import { relief, spot, wander, drift } from './relief.js';
 import * as C from './caveKit.js';
 const { lin, TAU, smooth } = C;
 
-const TOP = '#f8d6be', WALL = '#f0b48c';
-const calcite = () => canvas(512, 512, (g, S) => { g.fillStyle = TOP; g.fillRect(0, 0, S, S); softField(g, S, 33, 44, 44, 110, ['#fbe2cc', '#ecba9c', '#f3cabc'], '48'); const R = rng(35); g.lineCap = 'round';
+const TOP = '#f3dfbf', WALL = '#f0b48c';
+const calcite = () => canvas(512, 512, (g, S) => { g.fillStyle = TOP; g.fillRect(0, 0, S, S); softField(g, S, 33, 44, 44, 110, ['#fbeed2', '#e2c394', '#eed8b8'], '48'); const R = rng(35); g.lineCap = 'round';
   for (let i = 0; i < 44; i++) { const x = R() * S, y = R() * S, r = 16 + R() * 34, a = R() * TAU, l = 1.1 + R() * 1.6; C.wrapped(S, S, x, y, 60, (X, Y) => { g.strokeStyle = 'rgba(212,146,116,0.17)'; g.lineWidth = 5; g.beginPath(); g.arc(X, Y, r, a, a + l); g.stroke(); g.strokeStyle = 'rgba(255,255,246,0.40)'; g.lineWidth = 3.4; g.beginPath(); g.arc(X, Y, r + 4.4, a + 0.08, a + l - 0.08); g.stroke(); }); } soften(g, S, S, 2.2); });
 // Rimstone: here and there the ground is stepped in little basins, side by side, each held by its own smooth rim. Cells that follow no grid; slower noise
 // says which stretches are wet. dripPool: .x = metres (about) in from the rim's middle, .y = which basin, .z = 1 where there is one, .w = how near
 const POOL = /* glsl */`vec4 dripPool(vec3 p, vec3 n){ if (n.y < 0.8) return vec4(9.0, 0.0, 0.0, 9.0); vec2 q = p.xz * 0.72; q += 0.42 * vec2(tbN(vec3(q * 0.9, 3.0)), tbN(vec3(q * 0.9, 9.0))) + 0.05 * sin(q.yx * 9.0); q = vec2(0.8 * q.x - 0.6 * q.y, 0.6 * q.x + 0.8 * q.y);
   vec2 g = floor(q), who = g, A = vec2(0.0); float a = 9.0; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 c = g + vec2(i, j), d = c + 0.14 + 0.72 * vec2(tbH(vec3(c, 1.0)), tbH(vec3(c, 2.0))) - q; float l = dot(d, d); if (l < a) { a = l; who = c; A = d; } }
   float e = 9.0, on; 
-  #define WETAT(c) step(0.59, tbN(vec3((c) * 0.31, 6.0)) + 0.10 * (tbH(vec3(c, 5.0)) - 0.5))
+  #define WETAT(c) step(0.535, tbN(vec3((c) * 0.31, 6.0)) + 0.10 * (tbH(vec3(c, 5.0)) - 0.5))
   on = WETAT(who); float shore = 9.0; for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { vec2 c = g + vec2(i, j); if (c == who) continue; vec2 d = c + 0.14 + 0.72 * vec2(tbH(vec3(c, 1.0)), tbH(vec3(c, 2.0))) - q; float m = dot(0.5 * (A + d), normalize(d - A)); e = min(e, m); if (WETAT(c) > on) shore = min(shore, m); }
   return vec4(e, tbH(vec3(who, 8.0)), on, shore) ; }
 `;
