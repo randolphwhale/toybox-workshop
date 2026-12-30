@@ -50,7 +50,7 @@ export const glass = (B) => batchMesh(B, mat(0.5, 0.5));
 export const all = (...m) => m.filter(Boolean); // what dress() hands back: an empty batch makes no mesh
 
 // walls that look the same whatever `sides` says; crisp: the painting for round land
-export const wall = (hex, p, crisp = null, more = {}) => ({ glow: '#000000', grain: flatPaint('#808080'), ...more, material: { finish: LIT(), shade: [1, 0.95, 0.85], ...more.material, paint: p }, ...(crisp ? { crisp: { paint: crisp } } : {}),
+export const wall = (hex, p, crisp = null, more = {}) => ({ glow: '#000000', grain: flatPaint('#808080'), ...more, material: { finish: LIT(), shade: [1, 0.95, 0.85], ...more.material, paint: p }, ...(crisp ? { crisp: { paint: crisp }, curved: { paint: crisp } } : {}),
   v1: { paint: even(hex), plain: even(hex) }, v2: { paint: even(hex), plain: even(hex), layers: [[400, 0, '#ffffff']] } });
 
 // ---- mouldings ----

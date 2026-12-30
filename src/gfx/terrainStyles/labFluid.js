@@ -2,7 +2,7 @@
 //   tanks   the walls are the tanks: pink liquid behind glass, with bubbles on their way up
 //   tubes   the walls are dark, and fat glass tubes of liquid run round them
 import { V, paint, paintTop, wall, LIT, even, mould, bar, pipe, all, solids, lights, glass, newBatch, colour, posts, block } from './labKit.js';
-import { ALONG, AROUND } from './iceKit.js';
+import { ALONG } from './iceKit.js';
 
 const DECK = '#3d63e0', PINK = '#f04fb0', NAVY = '#39408f', OVER = 0.3;
 // rising bubbles in columns s wide: how much of a bubble is here, and how near its bright rim
@@ -18,11 +18,11 @@ const DECKING = /* glsl */`
 const floor = paintTop('fluidDeck', DECK, '#5a80f2', `
   vec2 q = tbFace(p, n) / 3.0, i = floor(q), f = (q - i - 0.5) * 3.0; ${DECKING}`, { before: BUBBLES + GREEN });
 const bent = paint('fluidBent', DECK, /* glsl */`vec4 t = tbCell(p, n, 3.0); float h = tbH(t.yzw + 2.0); vec3 o = mix(${V('#3d63e0')}, ${V('#4a74ee')}, h); o = mix(o, ${V('#7fa0ff')}, 0.8 * tbLine(t.x - 0.12, 0.035, w)); if (h > 0.6) { o = mix(o, ${V('#eef3ff')}, 1.0 - tbIn(t.x - 0.3, w)); float g = 1.0 - tbIn(t.x - 0.42, w); o = mix(o, mix(${V('#4fdc3c')}, ${V('#b4f53e')}, tbN(p * 1.3)), g); tbGlow = g * 0.8; } return mix(${V('#24398f')}, o, 1.0 - tbIn(t.x - 0.03, w)); `);
-const tank = (along) => paint('fluidTank' + (along === AROUND ? 'R' : ''), PINK, /* glsl */`
+const tank = paint('fluidTank', PINK, /* glsl */`
   if (abs(n.y) > 0.8) return ${V('#c93a95')}; vec2 q = vec2(tbAlong(p, n), p.y); float a = tbN(vec3(q * vec2(0.35, 0.5), tbTime * 0.12)), b = tbN(vec3(q * vec2(0.8, 1.3) + 5.0, tbTime * 0.2)); vec3 o = mix(${V('#e23aa6')}, ${V('#ff86cc')}, smoothstep(0.3, 0.75, 0.6 * a + 0.4 * b));
-  vec2 u = tbBubbles(q, 0.75, 1.0, w); o = mix(o, ${V('#ffd3ee')}, 0.3 * u.x + 0.65 * min(1.0, u.y)); float g = fract((q.x * 0.8 + q.y) / 5.5), s = tbLine(g - 0.3, 0.05, 0.004 + w) + 0.7 * tbLine(g - 0.385, 0.014, 0.004 + w); tbGlow = 0.72; return mix(o, ${V('#ffe6f6')}, 0.32 * s); `, along + BUBBLES);
-const dark = (along) => paint('fluidDark' + (along === AROUND ? 'R' : ''), NAVY, /* glsl */`
-  if (abs(n.y) > 0.8) return ${V('#2f3580')}; float x = tbAlong(p, n) / 3.0, i = floor(x), f = (x - i - 0.5) * 3.0, d = abs(f) - 1.47; vec3 o = ${V(NAVY)} * (0.93 + 0.14 * tbH1(i * 3.0)); o = mix(o, ${V('#5a63bd')}, 0.8 * tbLine(d + 0.06, 0.03, w)); return mix(${V('#262b68')}, o, tbIn(d, w)); `, along);
+  vec2 u = tbBubbles(q, 0.75, 1.0, w); o = mix(o, ${V('#ffd3ee')}, 0.3 * u.x + 0.65 * min(1.0, u.y)); float g = fract((q.x * 0.8 + q.y) / 5.5), s = tbLine(g - 0.3, 0.05, 0.004 + w) + 0.7 * tbLine(g - 0.385, 0.014, 0.004 + w); tbGlow = 0.72; return mix(o, ${V('#ffe6f6')}, 0.32 * s); `, ALONG + BUBBLES);
+const dark = paint('fluidDark', NAVY, /* glsl */`
+  if (abs(n.y) > 0.8) return ${V('#2f3580')}; float x = tbAlong(p, n) / 3.0, i = floor(x), f = (x - i - 0.5) * 3.0, d = abs(f) - 1.47; vec3 o = ${V(NAVY)} * (0.93 + 0.14 * tbH1(i * 3.0)); o = mix(o, ${V('#5a63bd')}, 0.8 * tbLine(d + 0.06, 0.03, w)); return mix(${V('#262b68')}, o, tbIn(d, w)); `, ALONG);
 const WHITE = '#eef3ff';
 function tanks(q) { // white frames round the glass
   const S = newBatch(); mould(S, q.runs, colour(WHITE), bar(-0.06, 0.15, -0.34, -0.0, 0.05), { over: OVER }); mould(S, q.runs, colour('#c8d4f6'), bar(-0.06, 0.17, 0, 0.32, 0.06), { over: OVER, from: 'foot', least: 1.1 });
@@ -42,5 +42,5 @@ export default {
   shape: { overhang: OVER, capT: 0.4, capR: 0.34, capBevel: 0.17, bodyR: 0.34, bodyBevel: 0.12 }, lipShade: 0.76, sideTop: 1.04, sideBottom: 0.82,
   cover: { paint: even(DECK), patch: 8, tint: { warm: [1.05, 1.02, 1], cool: [0.9, 0.93, 1], soft: [0.2, 0.8] }, material: { finish: LIT(0.3), shade: [1, 0.95, 0.75], paint: floor } }, curved: { paint: bent },
   sides: { tint: { warm: [1.02, 1.02, 1], cool: [0.92, 0.92, 1], freq: [1 / 7, 1 / 4, 1 / 7] } },
-  vary: { label: 'Liquid', v2: { label: 'Tanks', sides: wall(PINK, tank(ALONG), tank(AROUND), { material: { finish: LIT(0.4) } }), dress: tanks }, v1: { label: 'Tubes', sides: wall(NAVY, dark(ALONG), dark(AROUND)), dress: tubes } },
+  vary: { label: 'Liquid', v2: { label: 'Tanks', sides: wall(PINK, tank, tank, { material: { finish: LIT(0.4) } }), dress: tanks }, v1: { label: 'Tubes', sides: wall(NAVY, dark, dark), dress: tubes } },
 };

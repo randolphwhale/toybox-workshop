@@ -4,7 +4,7 @@
 //   inscribed   one sheer wall, with channels cut into it that turn at sharp angles, some of them lit
 import { V, paint, paintTop, wall, LIT, even, mould, bar, all, solids, lights, newBatch, colour, posts } from './labKit.js';
 import { put, slab, frame } from './labKit.js';
-import { ALONG, AROUND } from './iceKit.js';
+import { ALONG } from './iceKit.js';
 
 const SLAB = '#a3b7d2', WALL = '#7f95bb', LIGHT = '#66e4ff', OVER = 0.2;
 // Plates of 4 m, each cut across by one slanting joint; some have a ring of light let into them
@@ -18,22 +18,24 @@ const floor = paintTop('relicFloor', SLAB, '#9cb0cd', `
   vec2 q = tbFace(p, n) / 4.0 + 0.5; q.x += 0.5 * mod(floor(q.y), 2.0); vec2 i = floor(q), f = (q - i - 0.5) * 4.0; ${PLATE}`);
 const bent = paint('relicBent', SLAB, /* glsl */`vec4 t = tbCell(p, n, 4.6); float h = tbH(t.yzw + 3.0); vec3 dark = ${V('#566a8c')}, o = mix(${V('#92a7c6')}, ${V('#b4c6dc')}, h); if (h > 0.5) { float l = tbLine(t.x - 0.42, 0.045, w); o = mix(o, dark, tbLine(t.x - 0.42, 0.11, w)); o = mix(o, ${V(LIGHT)}, l); tbGlow = l; } return mix(dark, o, 1.0 - tbIn(t.x - 0.05, w)); `);
 // Tall slabs, 3 m wide, their joints slanting a little
-const courses = (along) => paint('relicWall' + (along === AROUND ? 'R' : ''), WALL, /* glsl */`
+const courses = paint('relicWall', WALL, /* glsl */`
   if (abs(n.y) > 0.8) return ${V('#6c81a6')}; float x = tbAlong(p, n) / 3.0, i = floor(x), f = (x - i - 0.5) * 3.0, h = tbH1(i * 3.0), d = abs(f) - 1.46; vec3 o = ${V(WALL)} * (0.92 + 0.16 * h); float y = p.y + h * 3.0, k = abs(mod(y, 3.4) - 1.7), t = max(k - 0.55, abs(f) - 0.62 - 0.5 * (0.55 - k)); if (h > 0.45) { o = mix(o, o * 0.8, tbIn(t, w)); o = mix(o, ${V('#526993')}, tbLine(t, 0.03, w)); }
-  o = mix(o, ${V('#a9bcda')}, 0.7 * tbLine(d + 0.05, 0.025, w)); return mix(${V('#4c618a')}, o, tbIn(d, w)); `, along);
-const channels = (along) => paint('relicCut' + (along === AROUND ? 'R' : ''), WALL, /* glsl */`
+  o = mix(o, ${V('#a9bcda')}, 0.7 * tbLine(d + 0.05, 0.025, w)); return mix(${V('#4c618a')}, o, tbIn(d, w)); `, ALONG);
+const channels = paint('relicCut', WALL, /* glsl */`
   if (abs(n.y) > 0.8) return ${V('#6c81a6')}; float x = tbAlong(p, n), i0 = floor(x / 1.5); vec3 o = ${V(WALL)}; float lit = 0.0, dark = 0.0, edge = 0.0;
   for (int k = -1; k <= 1; k++) { float i = i0 + float(k), h = tbH1(i * 1.5 + 0.5); if (h < 0.22) continue; float y = p.y / 1.6 + h * 5.0, j = floor(y), v = (y - j) * 1.6, A = (floor(tbH1(i * 1.5 + j * 13.0) * 3.0) - 1.0) * 0.45, B = (floor(tbH1(i * 1.5 + (j + 1.0) * 13.0) * 3.0) - 1.0) * 0.45;
     float m = abs(B - A), at = A + sign(B - A) * clamp(v - (1.6 - m) * 0.5, 0.0, m), slant = m > 0.01 && abs(at - A) > 0.001 && abs(at - B) > 0.001 ? 0.7071 : 1.0, dx = (x - (i + 0.5) * 1.5 - at) * slant;
     dark = max(dark, tbLine(dx, 0.11, w)); edge = max(edge, tbLine(dx - 0.13, 0.025, w)); if (h > 0.52) lit = max(lit, tbLine(dx, 0.045, w)); }
-  o *= 0.95 + 0.1 * tbH1(i0 * 1.5); o = mix(o, ${V('#abbedc')}, 0.8 * edge); o = mix(o, ${V('#485c86')}, dark); o = mix(o, ${V(LIGHT)}, lit); tbGlow = lit; return o; `, along);
+  o *= 0.95 + 0.1 * tbH1(i0 * 1.5); o = mix(o, ${V('#abbedc')}, 0.8 * edge); o = mix(o, ${V('#485c86')}, dark); o = mix(o, ${V(LIGHT)}, lit); tbGlow = lit; return o; `, ALONG);
+// round and slanting land: great fitted blocks, some with a ring of light let in
+const blocks = (lit) => paint('relicWallR' + lit, WALL, /* glsl */`vec4 t = tbCell(p, n, 3.6); float h = tbH(t.yzw + 3.0); vec3 dark = ${V('#4c618a')}, o = ${V(WALL)} * (0.92 + 0.16 * h); if (h > 0.45) { o = mix(o, dark, tbLine(t.x - 0.42, 0.1, w)); float l = tbLine(t.x - 0.42, 0.045, w) * ${lit.toFixed(1)}; o = mix(o, ${V(LIGHT)}, l); tbGlow = l; } o = mix(o, ${V('#a9bcda')}, 0.7 * tbLine(t.x - 0.1, 0.025, w)); return mix(dark, o, 1.0 - tbIn(t.x - 0.04, w)); `);
 const cut = { join: (f, h, b) => (f <= 0 || h <= 0 ? Math.max(f, h) - b : Math.max(f, h, (f + h) * 0.7071 * 1.06) - b), corner: (x, z) => Math.max(x, z, (x + z) * Math.SQRT1_2), sharp: true, trim: true };
 const edge = (S, L, runs) => { mould(S, runs, colour('#657aa0'), bar(-0.08, 0.08, -0.3, -0.02), { over: OVER, cut: true }); mould(L, runs, colour(LIGHT), bar(-0.02, 0.105, -0.2, -0.12, 0.015), { over: OVER, cut: true }); };
 // A rib: wide and deep at the foot, leaning back into the wall
 const RIB = () => slab('labRib', [[-0.5, 0], [0.5, 0], [0.36, 1], [-0.36, 1]], 1, 0.06);
 function ribs(q) {
   const S = newBatch(), L = newBatch(); edge(S, L, q.runs); const deepest = Math.min(60, Math.max(0, ...q.runs.filter((r) => r.face === 'top' && r.kind === 'free').map((r) => r.drop)));
-  for (let y = 1.7; y < deepest - 0.7; y += 2.6) { mould(S, q.runs, colour('#9aafce'), [[-0.08, -0.34], [0.05, -0.34], [0.2, -0.16], [0.2, 0], [0.1, 0.12], [-0.08, 0.12]], { over: OVER, cut: true, down: y, least: y + 0.7 }); mould(L, q.runs, colour(LIGHT), bar(-0.04, 0.09, -0.46, -0.34, 0.02), { over: OVER, cut: true, down: y, least: y + 0.7 }); }
+  for (let y = 1.7; y < deepest - 1.3; y += 2.6) { mould(S, q.runs, colour('#9aafce'), [[-0.08, -0.34], [0.05, -0.34], [0.2, -0.16], [0.2, 0], [0.1, 0.12], [-0.08, 0.12]], { over: OVER, cut: true, down: y, least: y + 1.3 }); mould(L, q.runs, colour(LIGHT), bar(-0.04, 0.09, -0.46, -0.34, 0.02), { over: OVER, cut: true, down: y, least: y + 1.3 }); }
   for (const s of posts(q.runs, { every: 4, over: OVER, ends: 0.8, least: 1.5 })) { const h = Math.min(s.high - 0.36, 5), y0 = -s.high, D = Math.min(0.62, h * 0.22), W = 0.95; wedge(S, s, y0, h, W, D, colour('#93a8c8'), colour('#aabdd8')); wedge(L, s, y0 + h * 0.14, h * 0.56, 0.1, D, colour(LIGHT), colour(LIGHT), h); }
   return all(solids(S), lights(L));
 }
@@ -52,6 +54,6 @@ export default {
   cover: { paint: even(SLAB), patch: 9, tint: { warm: [1.04, 1.02, 1], cool: [0.88, 0.93, 1], soft: [0.2, 0.8] }, material: { finish: LIT(0.16), shade: [1.05, 0.95, 0.85], paint: floor }, ...cut },
   sides: { tint: { warm: [1.05, 1.02, 1], cool: [0.88, 0.93, 1.02], freq: [1 / 8, 1 / 5, 1 / 8] }, ...cut }, curved: { paint: bent },
   vary: { label: 'Walls',
-    v2: { label: 'Buttressed', sides: wall(WALL, courses(ALONG), courses(AROUND)), dress: ribs },
-    v1: { label: 'Inscribed', sides: wall(WALL, channels(ALONG), channels(AROUND)), dress: lines } },
+    v2: { label: 'Buttressed', sides: wall(WALL, courses, blocks(0.0)), dress: ribs },
+    v1: { label: 'Inscribed', sides: wall(WALL, channels, blocks(1.0)), dress: lines } },
 };

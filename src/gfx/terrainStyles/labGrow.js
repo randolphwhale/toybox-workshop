@@ -32,7 +32,9 @@ function layers() {
 // light that slants across the glass in front
 const GLASS = (p) => ({ ...p, key: p.key + 'glass', glsl: p.glsl.replace('return colour * c / tbBase;', 'float up = smoothstep(0.75, 0.95, abs(n.y)), sl = (p.x + p.z) * 0.8 + p.y, sg = fract(sl / 6.5), sw = fwidth(sl) / 6.5; c = mix(c, vec3(1.0), (1.0 - up) * (0.26 * (smoothstep(0.24 - sw, 0.24, sg) - smoothstep(0.31, 0.31 + sw, sg)) + 0.2 * (smoothstep(0.335 - sw, 0.335, sg) - smoothstep(0.352, 0.352 + sw, sg))) * step(sw, 0.2)); return colour * c / tbBase;') });
 const painted = (key, make, hex) => { const o = overlay(key, make, 8, hex, 'wall'); return [GLASS(o), o.round(4), o.round(16)]; };
-const gel = painted('labRoots', roots, GEL), sand = painted('labSand', layers, SAND);
+// roots end at a corner and others begin: drawn on round it they would smear
+const cornered = ([p, ...round]) => [{ ...p, key: p.key + 'cut', glsl: p.glsl.replace('vec2(p.x + p.z, -p.y)', 'vec2(abs(n.x) > abs(n.z) ? p.z + 3.7 : p.x, -p.y)') }, ...round];
+const gel = cornered(painted('labRoots', roots, GEL)), sand = painted('labSand', layers, SAND);
 const clear = (glow) => ({ ...LIT(0.45), key: 'labClear' + glow, glsl: 'float tbGlow = 0.0;\n' + LIT(0.45, glow).glsl });
 // The tray: a white rim that stands a little over the lawn, all round
 const rim = (S, runs) => { mould(S, runs, colour(WHITE), [[0.05, -0.36], [0.09, -0.3], [0.09, 0.05], [0.04, 0.1], [-0.12, 0.1], [-0.17, 0.05], [-0.17, -0.36]], { from: 'top', kinds: ['free', 'low'] }); };

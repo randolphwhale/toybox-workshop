@@ -4,7 +4,7 @@
 import { V, paint, wall, LIT, even, mould, bar, all, solids, lights, newBatch, colour, posts, block, put } from './labKit.js';
 import { overlay, standing, template, turned } from './desertKit.js';
 import { canvas, rng } from '../terrainPaint.js';
-import { ALONG, AROUND } from './iceKit.js';
+import { ALONG } from './iceKit.js';
 
 const BOARD = '#1f9a63', CORE = '#d2e8bd', CHIP = '#4a4380', BODY = '#6660a3', OVER = 0.24;
 // Traces are laid on a grid of cells, one to a cell, in runs of up to six side by side. The picture repeats after 12 m and joins up at its borders
@@ -32,11 +32,11 @@ const green = () => traces({ base: BOARD, light: '#36b87a', dark: '#14754b', lin
 // On the dark board everything drawn in the bright colour shines
 const BARE = { key: 'labBare', glsl: 'float tbGlow = 0.0;\n' + LIT(0.25).glsl };
 const NEON = { key: 'labNeon', glsl: LIT(0.3).glsl.replace('max(tbGlow, 0.00)', 'smoothstep(0.12, 0.45, c.g - c.r)').replace(/^/, 'float tbGlow = 0.0;\n') };
-const laminate = (along) => paint('circuitEdge' + (along === AROUND ? 'R' : ''), CORE, /* glsl */`
+const laminate = paint('circuitEdge', CORE, /* glsl */`
   if (abs(n.y) > 0.8) return ${V('#c4dcae')}; float x = tbAlong(p, n); vec2 q = vec2(x, p.y) / 0.25, i = floor(q), f = abs(q - i - 0.5); float over = mod(i.x + i.y, 2.0), near = 1.0 - smoothstep(0.02, 0.09, w); vec3 o = ${V('#d2e8bd')};
-  o *= 1.0 + near * (0.07 * (over - 0.5) - 0.07 * smoothstep(0.36, 0.5, over > 0.5 ? f.x : f.y)); return o; `, along);
-const resin = (along) => paint('circuitChip' + (along === AROUND ? 'R' : ''), BODY, /* glsl */`
-  if (abs(n.y) > 0.8) return ${V('#544e8c')}; vec3 o = ${V(BODY)} * (0.94 + 0.12 * tbN(p * 0.8)); return o; `, along);
+  o *= 1.0 + near * (0.07 * (over - 0.5) - 0.07 * smoothstep(0.36, 0.5, over > 0.5 ? f.x : f.y)); return o; `, ALONG);
+const resin = paint('circuitChip', BODY, /* glsl */`
+  if (abs(n.y) > 0.8) return ${V('#544e8c')}; vec3 o = ${V(BODY)} * (0.94 + 0.12 * tbN(p * 0.8)); return o; `, ALONG);
 const GOLD = '#f2c14e', STEEL = '#c9d3e6';
 function rims(q) { const S = newBatch(); mould(S, q.runs, colour(GOLD), bar(-0.06, 0.05, -0.16, 0, 0.02), { over: OVER });
   for (const s of posts(q.runs, { every: 0.62, over: OVER, ends: 0.3, least: 0.7, max: 320 })) block(S, s, 0, -0.16 - Math.min(0.72, s.high * 0.4) / 2, 0.36, Math.min(0.72, s.high * 0.4), 0.09, colour(GOLD));
@@ -63,6 +63,6 @@ export default {
   sides: { tint: { warm: [1.03, 1.02, 0.98], cool: [0.92, 0.96, 1], freq: [1 / 7, 1 / 4, 1 / 7] } },
   vary: { label: 'Part',
     v2: { label: 'Board', cover: { paint: even(BOARD), material: { finish: BARE, shade: [1, 0.9, 0.85], paint: flat(overlay('labGreen', green, 12, BOARD, 'ground', 1.06)) } }, dress: rims, blades: standingParts(['#4f7de8', '#e8795a'], ['#ff5a6e', '#ffd24a']),
-      sides: wall(CORE, laminate(ALONG), laminate(AROUND)) },
-    v1: { label: 'Chip', design: { cover: CHIP, earth: { v1: BODY, v2: BODY } }, cover: { paint: even(CHIP), material: { finish: NEON, shade: [0.95, 0.95, 0.8], paint: flat(overlay('labViolet', violet, 12, CHIP, 'ground', 1.15)) } }, dress: legs, blades: standingParts(['#5d6fe0', '#8d63d8'], ['#ff6fc0', '#7dffb0']), sides: wall(BODY, resin(ALONG), resin(AROUND)) } },
+      sides: wall(CORE, laminate, laminate) },
+    v1: { label: 'Chip', design: { cover: CHIP, earth: { v1: BODY, v2: BODY } }, cover: { paint: even(CHIP), material: { finish: NEON, shade: [0.95, 0.95, 0.8], paint: flat(overlay('labViolet', violet, 12, CHIP, 'ground', 1.15)) } }, dress: legs, blades: standingParts(['#5d6fe0', '#8d63d8'], ['#ff6fc0', '#7dffb0']), sides: wall(BODY, resin, resin) } },
 };
