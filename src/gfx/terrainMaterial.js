@@ -59,8 +59,12 @@ const CUT_VERTEX = /* glsl */`
 #ifdef USE_INSTANCING
   tbM = tbM * instanceMatrix;
 #endif
-  vec3 tbS = vec3(length(tbM[0].xyz), length(tbM[1].xyz), length(tbM[2].xyz)); vTbP = position * tbS; vTbUp = abs(normalize(normal / tbS).y); }`;
-const OWN_VERTEX = '\n{ vec3 tbS = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vTbO = normalize(normal / tbS); }';
+  vec3 tbS = vec3(length(tbM[0].xyz), length(tbM[1].xyz), length(tbM[2].xyz)); vTbP = position * tbS; vTbUp = abs(normalize(normal / tbS).y);
+#ifdef TB_OWN
+  if (tbOwn.w > 1.5) { vTbP = tbOwn.xyz; vTbUp = abs(normalize(tbOwnN).y); } // merged land: see mergeGroup in play/staticBatch.js
+#endif
+}`;
+const OWN_VERTEX = '\n{ vec3 tbS = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vTbO = tbOwn.w > 1.5 ? normalize(tbOwnN) : normalize(normal / tbS); }';
 const FINISH = `
   outgoingLight = tbFinish(vTbP, normalize(vTbO), outgoingLight, diffuseColor.rgb, saturate(dot(normalize(normal), normalize(vViewPosition))));\n`;
 const CUT = /* glsl */`
@@ -138,7 +142,7 @@ export function terrainMaterial({ map = null, color = 0xffffff, rotate = true, w
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u); sh.uniforms.tbGrade = shared.grade;
     sh.vertexShader = 'varying vec3 vTbW; attribute vec4 tbRest; // see pinGround.js; meshes without it read (0, 0, 0, 1)\n' + (ink ? 'varying vec2 vTbI;\n' : '') + (ball ? 'attribute vec3 tbL; varying vec3 vTbL;\n' : tri ? 'attribute vec3 tbL; attribute vec3 tbN; varying vec3 vTbL; varying vec3 vTbN;\n' : '')
-      + (cut || own ? 'varying vec3 vTbP; varying float vTbUp;\n' : '') + (own ? 'varying vec3 vTbO;\n' : '')
+      + (cut || own ? 'varying vec3 vTbP; varying float vTbUp;\n' : '') + (own ? '#define TB_OWN\nattribute vec4 tbOwn; attribute vec3 tbOwnN; varying vec3 vTbO;\n' : '')
       + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 tbw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n tbw = instanceMatrix * tbw;\n#endif\n vTbW = tbRest.w > 1.5 ? tbRest.xyz : (modelMatrix * tbw).xyz; }' + (cut || own ? CUT_VERTEX : '') + (own ? OWN_VERTEX : '') + (ink ? '\nvTbI = uv;' : '') + (ball ? '\nvTbL = tbL;' : tri ? '\nvTbL = tbL; vTbN = tbN;' : ''));
     // Where two lawns are blended into one (landMeld.js says so in the blue of the vertex colour) they cross at a small angle, too small for the
     // shadow map from further off: it drew thin dark dashes along the seam. There, and only there, a place has to lie deeper to be in shadow
@@ -180,6 +184,7 @@ ${tri || blades ? `        vec3 qs = vTbW * tbFreq.xxz; n = mix(0.62 * tbN(qs) +
     // shadow map, which drew thin dark dashes there. A shadow needs something a few of those dots nearer to the sun; every real wall is far more
     if (fold) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', '#define TB_LAWN (1.0 + 12.0 * smoothstep(0.3, 0.6, inverseTransformDirection(normal, viewMatrix).y))\n' + THREE.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow.shadowBias', 'directionalLightShadow.shadowBias * TB_LAWN'));
   };
+  if (own) m.userData.ownFrame = true; // a style's marks go by the piece's own metres: merged batches carry those along
   if (tri) m.userData.noBatch = true; // merged batches keep only position, normal, uv and colour
   if (cut) m.userData.flatCut = true;   // flat faces are painted in metres, not through the uv (v1_terrain's density check reads this)
   m.customProgramCacheKey = () => 'tbTerrain' + (rotate ? 'R' : 'S') + (shift ? 'H' : '') + (tri ? 'T' + tri : '') + (ball ? 'B' : '') + (blades ? 'K' : '') + (cut ? (cut.layers ? 'CL' : 'C') : '') + (sheen ? 'G' + sheen : '') + (ink ? 'I' + ink.key : '') + (paint ? 'P' + paint.key : '') + (finish ? 'F' + finish.key : '') + (flat ? 'f' : '') + (fold && !sheen ? 'L' : '') + 'c' + shade.join();

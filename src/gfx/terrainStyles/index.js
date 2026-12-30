@@ -31,6 +31,8 @@
 //                      mode ('v1' | 'v2'), K, patches, materials: { cover, wrapped(), side(colour) }, shift, seed, scale, max }
 //       runs           every edge of the cover: { face, kind ('free' hangs over, 'low', 'wall', 'flush', 'joint'), from, to (points on the outline, lip included), out (unit),
 //                      top, lip (the height of the cover's face and of its underside), round: [r, r] (corner radius at each end, 0 = none), drop (metres of open wall below the lip) }
+//   landDress(q)       the same for Slope, Ring, Path Land, Drawn Land and blocks joined at an angle: { edges, mode, K, base, materials, shift, seed, scale }. edges: every open edge of the
+//                      cover as a line round its corners (edges.js). dress() gets the same from edgesOf(q.runs, q.blocks), so one function can serve both. Land that slopes to nothing has no edge there
 //   roundDress(q)      the same for round land and planets: { sample(rand) -> { p, n }, area, materials, shift, seed, scale }
 //   vary               { label, v2: { label, ...options }, v1: { label, ...options } }: what the maker's one-of-two choice is called and what each choice changes. A choice may set any
 //                      option above (cover, shape, blades, dress, slick, sides...), so the two can differ in anything, not only their sides. Left out: 'Sides', Stepped or Strata.
@@ -68,12 +70,14 @@ import cloudSunset from './cloudSunset.js';
 import cloudScroll from './cloudScroll.js';
 import cloudStorm from './cloudStorm.js';
 import volcano from './volcano.js';
+import heavenTemple from './heavenTemple.js';
 
 const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice, desert, desertLake, desertTown, desertFossil, desertBloom, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy, cloudBillow, cloudSunset, cloudScroll, cloudStorm, ...volcano]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, desert, desertLake, desertTown, desertFossil, desertBloom, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy, cloudBillow, cloudSunset, cloudScroll, cloudStorm, heavenTemple]) addStyle(s); // one line per style: import it above and name it here
+for (const s of volcano) addStyle(s);
 const VARIED = {}; // 'ice~v1' -> the style with that choice's own options
 export const modeOf = (sides) => (sides === 'v1' || sides === 'strata' ? 'v1' : 'v2');
 // the style as it is under one of its two choices (sides: the part's own setting)
