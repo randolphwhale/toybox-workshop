@@ -55,7 +55,13 @@ export function hollowOf(pipe, land) {
   for (const p of prisms) p.box = [...bounds(p.poly), p.z0, p.z1];
   const reach = (x, z) => { const [u, w] = here(x, z); let lo = Infinity, hi = -Infinity; for (const p of prisms) { const [a, b] = p.box; if (w < p.z0 || w > p.z1 || u <= a || u >= b) continue;
     p.poly.forEach((q, i) => { const r = p.poly[(i + 1) % p.poly.length]; if ((q[0] - u) * (r[0] - u) > 0 || q[0] === r[0]) return; const y = q[1] + (r[1] - q[1]) * (u - q[0]) / (r[0] - q[0]); lo = Math.min(lo, y); hi = Math.max(hi, y); }); } return hi > lo ? [pipe.y + lo, pipe.y + hi] : null; };
-  return { prisms, faces, here, there, reach, y: pipe.y };
+  return { prisms, faces, here, there, reach, y: pipe.y, wide };
+}
+// The same for land whose lip hangs further out than the meadow's: where the opening goes through the edge of the land, it goes on that much further, or a strip of
+// lip is left hanging in front of it. (Only to look at: what is solid ends where it did)
+export function widened(h, by) {
+  if (!(by > 0)) return h; const go = (q) => ('z0' in q ? { ...q, z0: q.z0 < -h.wide - 0.01 ? q.z0 - by : q.z0, z1: q.z1 > h.wide + 0.01 ? q.z1 + by : q.z1 } : q);
+  return { ...h, faces: h.faces.map(go), prisms: h.prisms.map((q) => { const p = go(q); p.box = [...p.box.slice(0, 4), p.z0, p.z1]; return p; }) };
 }
 
 // ---- to look at
