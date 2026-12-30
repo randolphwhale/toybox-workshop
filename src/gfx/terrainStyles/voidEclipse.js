@@ -32,6 +32,13 @@ const line = (light, key) => ({ runs, K, seed }) => {
     const rings = pts.map((s) => Array.from({ length: N }, (_, i) => { const t = i / N * 6.2832; return e.rim(s, -0.085 + Math.cos(t) * W, e.top - 0.012 + Math.sin(t) * W); })); S.add(rings, rings.map(() => [1, 1, 1])); }
   const m = S.mesh(wire(light, key), 'eclipse-line'); if (m) m.castShadow = m.receiveShadow = false; return m;
 };
+// the same line along the open edges of slopes, rings, paths and land joined at an angle
+const landLine = (light, key) => ({ edges: list }) => {
+  const S = new Shapes(), W = 0.055, N = 6;
+  for (const e of list) { const pts = e.points.filter((q) => q.drop > 0.02); if (pts.length < 2 || pts.length < e.points.length * 0.5) continue;
+    const rings = pts.map(({ p, out }) => Array.from({ length: N }, (_, i) => { const t = i / N * 6.2832, o = -0.085 + Math.cos(t) * W; return [p[0] + out[0] * o, p[1] - 0.012 + Math.sin(t) * W, p[2] + out[2] * o]; })); S.add(rings, rings.map(() => [1, 1, 1])); }
+  const m = S.mesh(wire(light, key), 'eclipse-line'); if (m) m.castShadow = m.receiveShadow = false; return m;
+};
 export default {
   id: 'voidEclipse', label: 'Void: Eclipse', words: { cover: 'Dusk', earth: 'Dark' },
   design: { cover: TOP, earth: { v1: SIDE, v2: SIDE } },
@@ -41,6 +48,6 @@ export default {
   sides: { tint: { warm: [1.1, 1.0, 1.05], cool: [0.85, 0.95, 1.05], freq: [1 / 7, 1 / 5, 1 / 7] }, glow: 0x08071a, grain, material: {},
     v1: { paint: quiet(SIDE, ['#2b2858', '#191737'], '40'), plain: () => plain(SIDE) }, v2: { paint: quiet('#f0f0f6', ['#ffffff', '#d2d2e0'], '40'), layers: [[1.5, 0, SIDE], [1.1, 0.16, SIDE], [1.9, 0.06, SIDE], [1.3, 0.2, SIDE]] } },
   vary: { label: 'Light',
-    v2: { label: 'Ledges', dress: line(GOLD, 'Gold'), cover: { material: { finish: RIM(GOLD, 'Gold'), paint: FLECKS(GOLD, 'Gold') } }, sides: { material: { finish: LEDGE }, curved: { finish: LEVELS }, crisp: { finish: LEVELS } }, curved: { finish: CORONA(GOLD, 'Gold') } },
-    v1: { label: 'Falling', dress: line(BLUE, 'Blue'), cover: { material: { finish: RIM(BLUE, 'Blue'), paint: FLECKS(BLUE, 'Blue') } }, sides: { material: { finish: FALL(0) }, curved: { finish: FALL(1) }, crisp: { finish: FALL(1) } }, curved: { finish: CORONA(BLUE, 'Blue') } } },
+    v2: { label: 'Ledges', dress: line(GOLD, 'Gold'), landDress: landLine(GOLD, 'Gold'), cover: { material: { finish: RIM(GOLD, 'Gold'), paint: FLECKS(GOLD, 'Gold') } }, sides: { material: { finish: LEDGE }, curved: { finish: LEVELS }, crisp: { finish: LEVELS } }, curved: { finish: CORONA(GOLD, 'Gold') } },
+    v1: { label: 'Falling', dress: line(BLUE, 'Blue'), landDress: landLine(BLUE, 'Blue'), cover: { material: { finish: RIM(BLUE, 'Blue'), paint: FLECKS(BLUE, 'Blue') } }, sides: { material: { finish: FALL(0) }, curved: { finish: FALL(1) }, crisp: { finish: FALL(1) } }, curved: { finish: CORONA(BLUE, 'Blue') } } },
 };

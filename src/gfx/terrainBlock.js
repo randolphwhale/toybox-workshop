@@ -306,12 +306,13 @@ export const terrainGrass = (palette, style, sides) => { const st = lookOf(style
 // The same earth for other pieces. stepped(height): its layers from the top down, [{ from, to (m), inset, mat }]. strata(): one
 // material. Texture coordinates are metres divided by `tile` (along) and `tile` or `band` (down); `seam` picks a whole number of
 // tiles round a closed shape at which both copies the material mixes meet without a cut.
-export function terrainEarth(palette, style, sides) {
+// deep: the walls stand as far back as on a block, for land whose style dresses them (landDress).
+export function terrainEarth(palette, style, sides, deep = false) {
   const st = lookOf(style, sides), K = sizesOf(st), layers = st.sides.v2.layers, shift = (mode) => paletteShift(st.design.earth[mode], palette?.earth);
-  return { tile: K.texM, band: K.bandM,
+  return { tile: K.texM, band: K.bandM, shift: (mode) => shift(mode === 'v1' ? 'v1' : 'v2'),
     seam: (metres) => [3, 8, 11, 19, 27, 35, 46].reduce((m, n) => (Math.abs(n * K.texM - metres) < Math.abs(m * K.texM - metres) ? n : m)),
     strata: () => sideMat(st, 'v1', undefined, shift('v1'), true),
-    stepped(height) { const out = []; for (let y = 0, i = 0; y < height - 0.01; i++) { const [th, inset, color] = layers[layerAt(i, layers.length)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, inset: Math.max(0, inset - (st.dress ? st.sides.inset || 0 : 0)), mat: sideMat(st, 'v2', color, shift('v2'), true) }); y = to; } return out; } };
+    stepped(height) { const out = []; for (let y = 0, i = 0; y < height - 0.01; i++) { const [th, inset, color] = layers[layerAt(i, layers.length)]; let to = y + th; if (height - to < 0.8) to = height; out.push({ from: y, to, color, inset: Math.max(0, inset - (st.dress && !deep ? st.sides.inset || 0 : 0)), mat: sideMat(st, 'v2', color, shift('v2'), true) }); y = to; } return out; } };
 }
 export const SIDE_MODES = ['v1', 'v2'];
 // One block, its collision box w x h x d standing on y = 0. joined: instead, the boxes of every block that joins this one, in its own
