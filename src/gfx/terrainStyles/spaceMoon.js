@@ -1,9 +1,9 @@
 // Space, moon: a butter-yellow storybook moon, soft dust pocked with craters over quiet lilac rock.
 //   Craters  round craters with raised rims, on the ground and in the walls
 //   Seas     great smooth dark plains with curling shores, over broad worn terraces
-import { batchMesh, colour, edgeSpots, flatPaint, newBatch, put, standing, TAU, wallSpots } from './desertKit.js';
+import { batchMesh, colour, flatPaint, newBatch, put, standing, TAU } from './desertKit.js';
 import { relief, drift } from './relief.js';
-import { crater, paint, PX, shadeTint, SPOTS, TURNS, walls } from './spaceKit.js';
+import { anywhere, crater, paint, PX, shadeTint, SPOTS, TURNS, walls } from './spaceKit.js';
 
 const DUST = '#f7e8b8', ROCK = '#b3a2c6', T = TURNS;
 const GROUND = (id, seas) => paint('MoonGround' + id, SPOTS + /* glsl */`
@@ -22,10 +22,10 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ ${PX} float up = 1.0 - smoothstep(0.7, 0.9
 
 // broad worn terraces: each one bulges a little over the hollow at its foot
 const terraces = relief({ joined: true, along: 0.75, up: 0.17, reach: 0.7, mean: 0.2, depth: (t, h) => { const x = h / 1.35 + 0.35 * drift(t * 0.14, h * 0.1, 6), f = x - Math.floor(x), s = Math.sin(Math.PI * Math.min(1, f / 0.94)) ** 0.42; return [0.03 + 0.24 * (1 - s) + 0.1 * drift(t * 0.25, Math.floor(x) * 3.7, 9), 0.82 + 0.24 * s]; } });
-function rims({ runs, blocks, shift }) {
+function rims({ walls: spots, edges, shift }) {
   const B = newBatch(), out = colour(ROCK, 1.06, shift.earth), low = colour(ROCK, 0.8, shift.earth), top = colour(DUST, 1.02, shift.cover), pit = colour('#e2cfa2', 1, shift.cover), tint = (a, b) => (x, y, z) => (Math.hypot(x, z) < 0.8 ? b : a);
-  for (const { p, n, R, r } of wallSpots(blocks, { cell: [2.3, 2.1], chance: 0.62, r: [0.26, 0.95], top: 0.62, foot: 0.12, max: 26 })) { const s = r / 1.3; put(B, crater(), standing(p, n, [s, Math.min(s, 0.55), s], R() * TAU), tint(out, low)); }
-  for (const { p, out: o, R } of edgeSpots(runs, { every: 4.2, jitter: 0.4, chance: 0.6, ends: 1.2, kinds: ['free', 'wall'], max: 24 })) { const s = 0.34 + 0.3 * R(), q = p.map((x, i) => x - o[i] * (1.3 * s + 0.35 + 0.5 * R())); put(B, crater(), standing(q, [0, 1, 0], [s, s * 0.8, s], R() * TAU), tint(top, pit)); }
+  for (const { p, n, R, r } of spots({ cell: [2.3, 2.1], chance: 0.62, r: [0.26, 0.95], top: 0.62, foot: 0.12, max: 26 })) { const s = r / 1.3; put(B, crater(), standing(p, n, [s, Math.min(s, 0.55), s], R() * TAU), tint(out, low)); }
+  for (const { on, up, R } of edges({ every: 4.2, jitter: 0.4, chance: 0.6, ends: 1.2, kinds: ['free', 'wall'], max: 24 })) { const s = 0.34 + 0.3 * R(), q = on(1.3 * s + 0.35 + 0.5 * R()); put(B, crater(), standing(q, up, [s, s * 0.8, s], R() * TAU), tint(top, pit)); }
   return batchMesh(B);
 }
 export default {
@@ -34,6 +34,6 @@ export default {
   cover: { paint: flatPaint(DUST), patch: 7, tint: { warm: [1.02, 1, 0.96], cool: [0.97, 0.96, 1.02], soft: [0.2, 0.8] }, material: { finish: shadeTint('Dust', [1.08, 0.95, 0.98]) } },
   sides: { tint: { warm: [1.03, 1, 0.98], cool: [0.96, 0.96, 1.02], freq: [1 / 7, 1 / 4, 1 / 7] }, glow: '#241c38', crisp: {}, material: { finish: shadeTint('Lilac', [1.06, 0.95, 1.04]) } },
   vary: { label: 'Moon',
-    v2: { label: 'Craters', cover: { material: { paint: GROUND('C', false) } }, sides: walls('v2', ROCK, WALL('C', 0.35)), dress: rims },
+    v2: { label: 'Craters', cover: { material: { paint: GROUND('C', false) } }, sides: walls('v2', ROCK, WALL('C', 0.35)), ...anywhere(rims) },
     v1: { label: 'Seas', cover: { material: { paint: GROUND('S', true) } }, sides: walls('v1', ROCK, WALL('S', 0.5), terraces), dress: () => null } },
 };

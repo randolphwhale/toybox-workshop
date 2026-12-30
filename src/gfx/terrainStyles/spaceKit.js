@@ -1,7 +1,8 @@
 // Shared by the space designs: marks worked out in the shader from the place in the piece itself. Every round mark is a ball hidden in the ground,
 // seen where the surface cuts through it, so it is a true circle on a flat face, runs on round an edge or a whole planet without a seam, and never repeats.
 import * as THREE from 'three';
-import { flatPaint, template, turned, TAU } from './desertKit.js';
+import { rng } from '../terrainPaint.js';
+import { edgeSpots, flatPaint, hash, template, turned, TAU, wallSpots } from './desertKit.js';
 
 const turnBy = (a, b) => { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(a, b, a * 0.7 + b)).elements; return `mat3(${[0, 1, 2, 4, 5, 6, 8, 9, 10].map((i) => m[i].toFixed(5)).join()})`; };
 // tbSpot(p, n, size, seed, turn, share) -> vec4(r, side, radius, id): r = 0 in the middle, 1 at the border (9 = no mark here); side = 1 on the side toward the painted light,
@@ -44,3 +45,31 @@ export const lump = (i) => template('spaceLump' + i, () => { const g = new THREE
 // a stone in a wall, standing with turn 0 (its z axis then points down the wall): paler on top and darker below, or the light from the ground would make it look lit from beneath
 export const toned = (c) => (x, y, z) => { const k = 1.02 - 0.24 * Math.max(-1, Math.min(1, z)); return [c[0] * k, c[1] * k, c[2] * k]; };
 export { TAU };
+// ---- one way to ask for places on any land. fill(q, { walls, edges, up }) puts the models: for blocks from their runs and faces, for Slopes, Rings and paths from the lines of their open edges
+//   walls(opts)  as wallSpots()        edges(opts)  as edgeSpots(), and with on(inward, sideways): the spot on the ground there; up: the way out of the ground; lip, drop
+export const anywhere = (fill) => ({
+  dress: (q) => fill({ ...q, walls: (o) => wallSpots(q.blocks, o), edges: (o) => edgeSpots(q.runs, o).map((e) => ({ ...e, up: UP, lip: e.run.lip, drop: e.run.drop, on: (inward, side = 0) => e.p.map((x, k) => x - e.out[k] * inward + e.along[k] * side) })) }),
+  landDress: (q) => { const E = q.edges.map((e) => line(e, q.seed)), fall = grades(q.edges); return fill({ ...q, walls: (o) => E.flatMap((e) => wallsOf(e, q.K, o)), edges: (o) => E.flatMap((e) => edgeOf(e, fall, o)) }); },
+});
+const UP = [0, 1, 0], dot = (a, b) => a[0] * b[0] + a[2] * b[2];
+function line(edge, seed) { const P = edge.points, long = edge.long; const at = (s) => { if (edge.closed) s = ((s % long) + long) % long; let i = 1; while (i < P.length - 1 && P[i].s < s) i++; const a = P[i - 1], b = P[i], t = Math.min(1, Math.max(0, (s - a.s) / Math.max(1e-6, b.s - a.s))), m = (u, v) => u + (v - u) * t, o = [m(a.out[0], b.out[0]), 0, m(a.out[2], b.out[2])], l = Math.hypot(...o) || 1, dl = Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]);
+    return { p: a.p.map((v, k) => m(v, b.p[k])), out: o.map((v) => v / l), lip: m(a.lip, b.lip), foot: Math.max(a.lip - a.drop, b.lip - b.drop), deep: Math.min(a.deep, b.deep), over: a.over || b.over, rise: dl > 1e-3 ? (b.p[1] - a.p[1]) / dl : 0, dir: dl > 1e-3 ? [(b.p[0] - a.p[0]) / dl, 0, (b.p[2] - a.p[2]) / dl] : [-o[2] / l, 0, o[0] / l] }; };
+  return { at, long, closed: edge.closed, seed: Math.round((seed || 0) * 1000) }; }
+// how the ground rises beside an edge: [per metre x, per metre z]. One flat top (a Slope): from all its edges. A path: from the edge itself and the sides that run across it close by
+function grades(edges) { const P = edges.flatMap((e) => e.points), n = P.length || 1, m = [0, 1, 2].map((k) => P.reduce((s, q) => s + q.p[k], 0) / n); let xx = 1e-6, zz = 1e-6, xz = 0, xy = 0, zy = 0; for (const { p } of P) { const x = p[0] - m[0], z = p[2] - m[2], y = p[1] - m[1]; xx += x * x; zz += z * z; xz += x * z; xy += x * y; zy += z * y; }
+  const D = xx * zz - xz * xz, g = D > 1e-4 ? [(xy * zz - zy * xz) / D, (zy * xx - xy * xz) / D] : [0, 0]; if (D > 1e-4 && P.every(({ p }) => Math.abs(p[1] - m[1] - g[0] * (p[0] - m[0]) - g[1] * (p[2] - m[2])) < 0.03)) return () => g;
+  const bits = edges.flatMap((e) => e.points.slice(1).map((b, i) => { const a = e.points[i], l = Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]); return { a, b, l, d: [(b.p[0] - a.p[0]) / l, 0, (b.p[2] - a.p[2]) / l], rise: (b.p[1] - a.p[1]) / l }; })).filter((b) => b.l > 0.05);
+  return (q) => { let best = null, far = 3; for (const b of bits) { if (Math.abs(dot(b.d, q.dir)) > 0.35) continue; const t = Math.min(1, Math.max(0, ((q.p[0] - b.a.p[0]) * b.d[0] + (q.p[2] - b.a.p[2]) * b.d[2]) / b.l)), d = Math.hypot(b.a.p[0] + b.d[0] * b.l * t - q.p[0], b.a.p[2] + b.d[2] * b.l * t - q.p[2]); if (d < far) { far = d; best = b; } } return [0, 2].map((k) => q.dir[k] * q.rise + (best ? best.d[k] * best.rise : 0)); }; }
+function edgeOf(e, fall, { every = 1, jitter = 0.35, chance = 1, ends = 0, max = 140 }) { const out = []; every = Math.max(every, e.long / max); const n = Math.max(1, Math.round(e.long / every)), w = e.long / n; if (e.long < 2 * ends + 0.3) return out;
+  for (let i = 0; i < n; i++) { const R = rng(hash(i, e.seed, Math.round(e.long * 10), 5)); if (R() > chance) continue; const s = (i + 0.5 + (R() - 0.5) * 2 * jitter) * w; if (!e.closed && (s < ends || s > e.long - ends)) continue; const q = e.at(s), keep = Math.min(ends, 0.45); if (q.deep < 0.55 || dot(e.at(s - keep).out, q.out) < 0.8 || dot(e.at(s + keep).out, q.out) < 0.8) continue;
+    const [gx, gz] = fall(q), l = Math.hypot(gx, 1, gz); if (l > 1.6 || q.over?.({ x: q.p[0] - q.out[0] * 0.5, z: q.p[2] - q.out[2] * 0.5, nx: q.out[0], nz: q.out[2] })) continue; const along = [-q.out[2], 0, q.out[0]];
+    out.push({ p: q.p, out: q.out, along, R, w, up: [-gx / l, 1 / l, -gz / l], lip: q.lip, drop: q.lip - q.foot, on: (inward, side = 0) => { const x = along[0] * side - q.out[0] * inward, z = along[2] * side - q.out[2] * inward; return [q.p[0] + x, q.p[1] + gx * x + gz * z, q.p[2] + z]; } }); }
+  return out; }
+function wallsOf(e, K, { cell = [2.6, 2], chance = 0.5, r = [0.3, 0.8], top = 0.3, foot = 0.1, max = 24 }) { const out = [], n = Math.max(1, Math.round(e.long / cell[0])), w = e.long / n, below = Math.max(0.02, top - K.capT);
+  for (let i = 0; i < n; i++) { const c = e.at((i + 0.5) * w); for (let j = Math.floor(c.foot / cell[1]); j * cell[1] < c.lip; j++) { const R = rng(hash(i, j, e.seed, Math.round(e.long * 10))); if (R() > chance) continue; let s = (i + 0.2 + 0.6 * R()) * w, y = (j + 0.2 + 0.6 * R()) * cell[1], fit = r[0] + (r[1] - r[0]) * R();
+    const room = (f) => { const v = [-1, -0.5, 0, 0.5, 1].map((k) => e.at(s + k * (f + 0.05))); return [Math.max(...v.map((q) => q.foot)) + foot, Math.min(...v.map((q) => q.lip)) - below, v]; };
+    if (!e.closed) { fit = Math.min(fit, e.long / 2 - 0.2); if (fit < r[0]) continue; s = Math.min(e.long - fit - 0.18, Math.max(fit + 0.18, s)); }
+    let [lo, hi, v] = room(fit); if ((hi - lo) / 2 - 0.02 < fit) { fit = (hi - lo) / 2 - 0.02; if (fit < r[0]) continue; [lo, hi, v] = room(fit); } if (v.some((q) => dot(q.out, v[2].out) < 0.93)) { fit = r[0]; [lo, hi, v] = room(fit); if (hi - lo < 2 * fit || v.some((q) => dot(q.out, v[2].out) < 0.93)) continue; }
+    y = Math.min(hi - fit, Math.max(lo + fit, y)); const q = v[2]; if (v.some((k) => k.over?.({ x: k.p[0] - k.out[0] * 0.2, z: k.p[2] - k.out[2] * 0.2, nx: k.out[0], nz: k.out[2] }))) continue; if (out.some((o) => { let d = Math.abs(o.s - s); if (e.closed) d = Math.min(d, e.long - d); return Math.hypot(d, o.y - y) < (o.r + fit) * 0.95; })) continue;
+    out.push({ p: [q.p[0] - q.out[0] * K.overhang, y, q.p[2] - q.out[2] * K.overhang], n: q.out, u: [q.out[2], 0, -q.out[0]], r: fit, R, s, y }); } }
+  const most = Math.round(max * Math.max(1, Math.sqrt(e.long / 24))); if (out.length > most) out.sort((a, b) => b.r - a.r).length = most; return out; }

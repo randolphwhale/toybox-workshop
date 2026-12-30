@@ -1,9 +1,9 @@
 // Space, red planet: deep red dust blown over plum-coloured rock, under a small far sun.
 //   Ripples  the wind has combed the dust into ripples and cut the rock into worn shelves
 //   Pebbles  smooth blue iron balls, washed out of the rock: half in the walls, and lying where they rolled
-import { batchMesh, colour, edgeSpots, flatPaint, newBatch, put, standing, TAU, wallSpots } from './desertKit.js';
+import { batchMesh, colour, flatPaint, newBatch, put, standing, TAU } from './desertKit.js';
 import { relief, drift } from './relief.js';
-import { toned, ball, paint, PX, shadeTint, SPOTS, TURNS, walls } from './spaceKit.js';
+import { anywhere, toned, ball, paint, PX, shadeTint, SPOTS, TURNS, walls } from './spaceKit.js';
 
 const DUST = '#ea7a58', ROCK = '#ad6c86', IRON = '#6f8fc0';
 const RIPPLES = paint('MarsRipples', /* glsl */`
@@ -22,10 +22,10 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ ${PX} float v = p.y + 0.5 * tbN(p * vec3(0
   return c; }`);
 const SOFT = paint('MarsRock', /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float t = 0.6 * tbN(p * vec3(0.7, 1.3, 0.7) + 3.0) + 0.4 * tbN(p * vec3(1.9, 2.8, 1.9)); return c * mix(vec3(0.91, 0.89, 0.95), vec3(1.10, 1.06, 1.0), smoothstep(0.32, 0.68, t)); }`);
-function pebbles({ runs, blocks, shift }) {
+function pebbles({ walls: spots, edges }) {
   const B = newBatch(), tones = [IRON, '#86a6cf', '#5d79ad'].map((h) => colour(h)), sit = (p, n, r, R, out) => put(B, ball(), standing(p.map((x, i) => x + n[i] * r * out), n, [r, r * 0.94, r], n[1] > 0.5 ? R() * TAU : 0), n[1] > 0.5 ? tones[(R() * 3) | 0] : toned(tones[(R() * 3) | 0]));
-  for (const { p, u, n, R, r } of wallSpots(blocks, { cell: [1.7, 1.5], chance: 0.72, r: [0.2, 0.62], top: 0.6, foot: 0.1, max: 34 })) { const big = r * 0.62; sit(p, n, big, R, 0.05); for (let i = 0; i < 2; i++) { const a = R() * TAU, s = big * (0.3 + 0.25 * R()), d = big + s * 0.9; if (d + s < r) sit(p.map((x, k) => x + (u[k] * Math.cos(a) + (k === 1 ? Math.sin(a) : 0)) * d), n, s, R, 0.05); } }
-  for (const { p, out, along, R } of edgeSpots(runs, { every: 1.9, jitter: 0.45, chance: 0.62, ends: 0.5, kinds: ['free', 'wall'], max: 50 })) { const m = 1 + ((R() * 3) | 0), at = 0.4 + 0.9 * R(); for (let i = 0; i < m; i++) { const r = 0.07 + 0.09 * R(); sit(p.map((x, k) => x - out[k] * (at + (R() - 0.5) * 0.4) + along[k] * i * 0.27), [0, 1, 0], r, R, 0.72); } }
+  for (const { p, u, n, R, r } of spots({ cell: [1.7, 1.5], chance: 0.72, r: [0.2, 0.62], top: 0.6, foot: 0.1, max: 34 })) { const big = r * 0.62; sit(p, n, big, R, 0.05); for (let i = 0; i < 2; i++) { const a = R() * TAU, s = big * (0.3 + 0.25 * R()), d = big + s * 0.9; if (d + s < r) sit(p.map((x, k) => x + (u[k] * Math.cos(a) + (k === 1 ? Math.sin(a) : 0)) * d), n, s, R, 0.05); } }
+  for (const { on, up, R } of edges({ every: 1.9, jitter: 0.45, chance: 0.62, ends: 0.5, kinds: ['free', 'wall'], max: 50 })) { const m = 1 + ((R() * 3) | 0), at = 0.4 + 0.9 * R(); for (let i = 0; i < m; i++) { const r = 0.07 + 0.09 * R(); sit(on(at + (R() - 0.5) * 0.4, i * 0.27), up, r, R, 0.72); } }
   return batchMesh(B);
 }
 // the wind bites deepest just under a hard shelf and runs out in a long slope below it
@@ -37,5 +37,5 @@ export default {
   sides: { tint: { warm: [1.04, 1, 0.97], cool: [0.95, 0.95, 1.02], freq: [1 / 7, 1 / 4, 1 / 7] }, glow: '#2a1220', crisp: {}, material: { finish: shadeTint('Plum', [1.12, 0.94, 1.0]) } },
   vary: { label: 'Ground',
     v2: { label: 'Ripples', cover: { material: { paint: RIPPLES } }, sides: walls('v2', ROCK, BEDS, CUTS), dress: () => null },
-    v1: { label: 'Pebbles', cover: { material: { paint: DUSTY } }, sides: walls('v1', ROCK, SOFT), dress: pebbles } },
+    v1: { label: 'Pebbles', cover: { material: { paint: DUSTY } }, sides: walls('v1', ROCK, SOFT), ...anywhere(pebbles) } },
 };
