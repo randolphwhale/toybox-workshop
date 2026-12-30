@@ -231,21 +231,24 @@ function mergeGroup(g, rootInv) {
   if (needColor && !colSize) colSize = 3;
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = hasUv ? new Float32Array(nv * 2) : null;
   const col = needColor ? new Float32Array(nv * colSize).fill(1) : null, aob = needsAoBase ? new Float32Array(nv) : null;
+  const own = material.userData?.ownFrame ? new Float32Array(nv * 4) : null, ownN = own ? new Float32Array(nv * 3) : null; // terrain painted by its own metres (gfx/terrainMaterial.js) keeps them, or its painting would slip off its shape
   const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let vo = 0, io = 0;
   for (const it of g.list) {
     const mesh = it.mesh, geo = mesh.geometry, P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, C = geo.attributes.color;
     _m.multiplyMatrices(rootInv, mesh.matrixWorld); _n.getNormalMatrix(_m);
     const flip = _m.determinant() < 0, pc = P.count;
-    const e = _m.elements, ne = _n.elements, base = vo * 3;
+    const e = _m.elements, ne = _n.elements, base = vo * 3, w = mesh.matrixWorld.elements, sx = Math.hypot(w[0], w[1], w[2]), sy = Math.hypot(w[4], w[5], w[6]), sz = Math.hypot(w[8], w[9], w[10]);
     const pa = !P.isInterleavedBufferAttribute && P.itemSize === 3 ? P.array : null, na = N && !N.isInterleavedBufferAttribute && N.itemSize === 3 ? N.array : null, ua = U && !U.isInterleavedBufferAttribute && U.itemSize === 2 ? U.array : null;
     for (let i = 0; i < pc; i++) {
       const j = base + i * 3;
       let x, y, z;
       if (pa) { x = pa[i * 3]; y = pa[i * 3 + 1]; z = pa[i * 3 + 2]; } else { x = P.getX(i); y = P.getY(i); z = P.getZ(i); }
       pos[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      if (own) { const k = (vo + i) * 4; own[k] = x * sx; own[k + 1] = y * sy; own[k + 2] = z * sz; own[k + 3] = 2; }
       if (N) {
         if (na) { x = na[i * 3]; y = na[i * 3 + 1]; z = na[i * 3 + 2]; } else { x = N.getX(i); y = N.getY(i); z = N.getZ(i); }
+        if (ownN) { ownN[j] = x / sx; ownN[j + 1] = y / sy; ownN[j + 2] = z / sz; } // j counts from the batch's start, as pos does
         const nx = ne[0] * x + ne[3] * y + ne[6] * z, ny = ne[1] * x + ne[4] * y + ne[7] * z, nz = ne[2] * x + ne[5] * y + ne[8] * z;
         const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nor[j] = nx / l; nor[j + 1] = ny / l; nor[j + 2] = nz / l;
       } else nor[j + 1] = 1;
@@ -263,6 +266,7 @@ function mergeGroup(g, rootInv) {
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, colSize));
+  if (own) { geo.setAttribute('tbOwn', new THREE.BufferAttribute(own, 4)); geo.setAttribute('tbOwnN', new THREE.BufferAttribute(ownN, 3)); }
   if (aob) geo.setAttribute('aoBase', new THREE.BufferAttribute(aob, 1));
   geo.setIndex(new THREE.BufferAttribute(io < ni ? idx.subarray(0, io) : idx, 1));
   geo.computeBoundingSphere(); geo.computeBoundingBox();
