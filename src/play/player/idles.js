@@ -15,7 +15,13 @@ const _d = new V3(), _p = new V3(), _o = new V3(), _k = new V3();
 export const SETTLE = 4, FIRST = 10, EVERY = 14, HELLO = 5.2; // seconds: of plain standing, before the first little habit, from one to the next, and how long the wave takes
 export const DOZE = FIRST + 4 * EVERY; // left alone this long they doze off: after one round of the four habits
 export const BEND = 4; // seconds of panting before Lad bends over
-export const weary = (m, p) => { if (p.hearts === undefined) return false; const g = m.ctx?.game, h = g?.hearts ?? p.hearts, max = g?.maxHearts ?? 3; return h === 1 && max > 1; }; // someone who only ever has one heart is not tired, and neither is a copy of him without hearts of its own
+export const weary = (m, p) => {
+  if (p.hearts === undefined) return false; // a copy without health of its own
+  // Compare in displayed units. One hit can cost several hearts or skip past the last ten points.
+  const g = m.ctx?.game, hit = g?.healthKind?.hit ?? 1;
+  const left = g?.health ?? g?.hearts ?? p.hearts, max = g?.maxHealth ?? g?.maxHearts ?? 3;
+  return left > 0 && left <= hit && max > hit;
+};
 
 // ---- which of them it is now
 export function idles(A, p, T, dt) {
@@ -53,7 +59,9 @@ export function tired(A, p, T) {
   const m = A.m, s = A.idleT, lass = m.who === 'lass', free = !m.held && !m.carryMode, k = lass || !free ? 0 : smooth((s - BEND) / 0.8);
   const f = lerp(1.75, 1.3, sat(s / 14)), ph = (A.pant = (A.pant || 0) + A.dt * f * TAU), in_ = 0.5 + 0.5 * Math.sin(ph), puff = Math.sin(ph - 0.7); // quick breaths that slowly get longer
   T.bodyX = Math.sin(m.time * 0.8) * 0.01; T.mouth = puff < 0.1 ? 1 : 0.2; m.mien = 'tired';
-  A.stand(lerp(0.17, 0.215, k), lerp(0, -0.03, k), lerp(0.02, -0.03, k), { knee: lerp(0.35, 0.6, k), yaw: lerp(0.12, 0.28, k) });
+  // Keep Lass's knees under her hips as she exhales and shifts her weight.
+  // Her boots stay planted and the same stance works in every outfit.
+  A.stand(lerp(0.17, 0.215, k), lerp(0, -0.03, k), lerp(0.02, -0.03, k), { knee: lass ? -0.2 : lerp(0.35, 0.6, k), yaw: lerp(0.12, 0.28, k) });
   // on his feet: shoulders heaving, arms hanging
   T.bodyY = lerp(-0.045 + 0.022 * in_, -0.105 + 0.014 * in_, k); T.torsoX = lerp(0.2 - 0.09 * in_, 0.63 - 0.08 * in_, k); T.torsoZ = Math.sin(m.time * 0.8) * 0.02; T.bodyZ = lerp(-0.02, -0.11, k);
   T.headX = lerp(0.14 - 0.16 * in_, -0.36 - 0.1 * in_, k); T.capeX = 0.1;

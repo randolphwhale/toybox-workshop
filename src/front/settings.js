@@ -1,4 +1,4 @@
-// W5a-FRONT: the one Settings screen (V3_WAVE5 2.1). Tabs: Controls, Camera, Sound, Display, Game, Data (Q / R or the tab row).
+// W5a-FRONT: the one Settings screen (V3_WAVE5 2.1). Tabs: Controls, Camera, Sound, Display, Game, Data (E / R or the tab row).
 // EVERY setting of the player lives here and only here, once (w, 2026-12-25: "options" and "settings" both had sound and controls). The pause
 // menu, the main menu and the editor's Help menu all open this same screen (App.openSettings -> Front.openOverlay('settings')); none of
 // them has a switch or a level of its own. dev/qa/successor/oneSettings.test.mjs checks it.
@@ -91,7 +91,7 @@ export function settingsScreen(F, p) {
       seg('Field of view', 'How wide the play camera sees', [50, 55, 60, 65, 70, 75].map((v) => [v, v + '\u00b0']), typeof c.fov === 'number' ? c.fov : 60, (v) => { writeCam({ fov: v }); F.rerender(); }, 'fov'),
       seg('HUD size', 'Hearts, counters, timers and prompts while you play', [[0.8, '80%'], [0.9, '90%'], [1, '100%'], [1.15, '115%'], [1.3, '130%']], d.hud, (v) => set({ display: { hud: v } }), 'hud'),
       onOff('Show legacy library','Adds every piece from the original Toybox to the editor as Legacy shelves. Old levels always load and play either way.',!!d.legacyLibrary,v=>set({display:{legacyLibrary:v}}),'legacyLibrary'),
-      onOff('Enemy contact guide','Nearby bodies in orange, Lad and kart in mint. Special attacks use separate shapes.',!!d.bodyGuide,v=>set({display:{bodyGuide:v}}),'bodyGuide'),
+      onOff('Show hitboxes','What can be hit is outlined: Lad in mint, foes and things in orange. Attacks light up yellow while they hit, red when they are aimed at Lad.',!!d.bodyGuide,v=>set({display:{bodyGuide:v}}),'bodyGuide'),
       onOff('Frame meter','Frame times and WebGL draws in play. The slowest frame helps reveal stutters.',!!d.frameMeter,v=>set({display:{frameMeter:v}}),'frameMeter'),
       ...(F.app?.makerPinsAllowed?.() === false ? [] : [onOff('Maker note pins', 'Show editor notes and placement guides in play', !!d.makerPins, (v) => set({ display: { makerPins: v } }), 'makerPins')]),
       onOff('Reduce motion', 'Calmer menus (no bouncing or sliding) and no screen shake', d.reduceMotion, (v) => { set({ display: { reduceMotion: v } }); writeCam({ shake: v ? 0 : shake, shakeUser: shake }); }, 'reduceMotion'),

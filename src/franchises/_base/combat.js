@@ -5,7 +5,8 @@
 import {drawString} from '../../systems/weaponMotion.js';
 import * as THREE from 'three';
 import { defineWeapon, defineProjectile, defineProp, getProjectile } from '../../systems/api.js';
-import { MUZZLES, PALETTES, arrowMesh, blasterMesh, boltMesh, bowMesh, corkMesh, hookMesh, malletMesh, pebbleMesh, shotgunMesh, slingshotMesh } from '../../gfx/weaponModels.js';
+import { MUZZLES, PALETTES, arrowMesh, blasterMesh, boltMesh, bowMesh, corkMesh, discusFlying, discusMesh, hookMesh, malletMesh, pebbleMesh, shotgunMesh, slingshotMesh } from '../../gfx/weaponModels.js';
+import { DiscusShot, DISCUS_ATTACKS, controlDiscus, discusOut } from '../../systems/discus.js';
 import { CRATE_PALETTE, SWORD_PALETTE, breakCrate, crateMesh, swordMesh as woodenSword } from '../../gfx/itemModels.js';
 
 // ------------------------------------------------------------------ shared geometry helpers (cached, flagged shared)
@@ -147,7 +148,7 @@ def({ id: 'base_bow', muzzle:[0,0,.54], label: 'Bow', kind: 'ranged', projectile
       place(mesh(boxG(.015,.105,.115),M(kit,0xff4d4d)),0,0,.065));
     add(g, place(new THREE.Group().add(limb),0,0,.36), ...lines, load,place(mesh(cylG(.04,.04,.16,8),M(kit,0xff4d4d)),0,0,.04));
     g.stockDraw={load,lines};drawString(g,0);return g; } });
-def({ id: 'base_slingshot', muzzle:[0,.17,.12], label: 'Slingshot', kind: 'ranged', projectile: 'base_pebble', charge: 0.4, fireRate: 3.5, ammo: 50, color: 0xb9c2cf, tags: ['slingshot', 'ranged', 'toy'],
+def({ id: 'base_slingshot', hands: 2, muzzle:[0,.17,.12], label: 'Slingshot', kind: 'ranged', projectile: 'base_pebble', charge: 0.4, fireRate: 3.5, ammo: 50, color: 0xb9c2cf, tags: ['slingshot', 'ranged', 'toy'],
   description: 'Pull to the flash for two extra bank shots off walls.', sfx: { fire: 'spring' },
   buildMesh: (kit) => { const g = new THREE.Group(); const w = M(kit, 0xb57a43), b = M(kit, 0xff4d4d);
     add(g, place(mesh(cylG(0.035, 0.035, 0.22, 8), w), 0, -0.1, 0.05), place(mesh(cylG(0.03, 0.03, 0.22, 8), w), 0.08, 0.08, 0.1, 0, 0, -0.5), place(mesh(cylG(0.03, 0.03, 0.22, 8), w), -0.08, 0.08, 0.1, 0, 0, 0.5));
@@ -263,11 +264,18 @@ const again = (from, id, buildMesh, palette, stance, more = {}) => def({ ...SPEC
 const shotAgain = (from, id, buildMesh) => cartridges.push(defineProjectile({ ...getProjectile(from), id, buildMesh }));
 shotAgain('base_arrow', 'bow_arrow', arrowMesh); shotAgain('base_pebble', 'slingshot_pebble', pebbleMesh); shotAgain('base_laser', 'blaster_bolt', boltMesh); shotAgain('gallery_round_pump', 'shotgun_cork', corkMesh);
 again('base_bow', 'bow', bowMesh, PALETTES.bow, 'bow', { projectile: 'bow_arrow' });
-again('base_slingshot', 'slingshot', slingshotMesh, PALETTES.slingshot, 'slingshot', { projectile: 'slingshot_pebble', picture: [0, 0.3, 0.2] });
+again('base_slingshot', 'slingshot', slingshotMesh, PALETTES.slingshot, 'slingshot', { hands: 2, projectile: 'slingshot_pebble', picture: [0, 0.3, 0.2] });
 again('base_toy_mallet', 'squeaky_mallet', malletMesh, PALETTES.mallet, 'mallet', { picture: [0, -0.6, 0.5] });
 again('base_toy_blaster', 'toy_blaster', blasterMesh, PALETTES.blaster, 'blaster', { projectile: 'blaster_bolt' });
 again('base_grappling_hook', 'grappling_hook', hookMesh, PALETTES.hook, 'hook', { picture: [0, -1.2, 0.35] });
 again('gallery_pump', 'boardwalk_shotgun', shotgunMesh, PALETTES.shotgun, 'shotgun', { projectile: 'shotgun_cork' });
+
+// The Discus runs its own buttons (`control`, systems/discus.js): it hovers where it was thrown, he bounces off it, and it comes home
+def({ id: 'discus', label: 'Discus', kind: 'ranged', color: 0xff6a3d, tags: ['disc', 'throw', 'ranged', 'toy'], projectile: 'discus_shot', aimAssist: 24,
+  description: 'Throw it and it comes back. Hold Attack to keep it spinning in place, then jump off it.',
+  muzzle: [0, 0, 0.25], palette: PALETTES.discus, hideWash: true, picture: [1.1, 0, 0.5], buildMesh: discusMesh, grip: 'disc', control: controlDiscus, attacks: DISCUS_ATTACKS, isOut: discusOut });
+const discusSpec = { id: 'discus_shot', label: 'Discus in flight', speed: 0, gravity: 0, radius: 0.45, life: 30, pierce: 99, hit: { kind: 'blunt', damage: 1, knock: 5 }, color: 0xff6a3d };
+cartridges.push({ ...defineProjectile(discusSpec), props: {}, buildMesh: (part) => discusFlying(part, discusSpec.radius), create: (part, ctx) => new DiscusShot(part, ctx, getProjectile('discus_shot')) });
 
 export const weapons = W;
 

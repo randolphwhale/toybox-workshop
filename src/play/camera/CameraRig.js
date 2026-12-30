@@ -26,6 +26,7 @@ import { blendView } from './blendView.js';
 //   rig.occluded (some of the hero is hidden), rig.cover { hidden, fill, covered, filled }, rig.indoor, rig.fade.k (peephole), settings.dither / settings.silhouette (default on)
 //
 // attachCameraHints(camera, ctx): kept for World; the facade provides hint/clearHint/hints natively, so this is a no-op then.
+import { kartLens, turnLens } from './kartLens.js';
 import * as THREE from 'three';
 import { CAMERA_MODES } from '../../core/constants.js';
 import { clamp, wrap, lerp, smoothDamp, smoothDampAngle, approachRate, easeOutCubic, SeededNoise, DEG, settle } from './springs.js';
@@ -144,7 +145,7 @@ export class CameraRig {
     const cur = this.shakeAmp * (this.shakeDur > 0 ? (this.shakeT / this.shakeDur) ** 2 : 0);
     if (a >= cur) { this.shakeAmp = a; this.shakeT = this.shakeDur = d; }
   }
-  snapBehind() {
+  snapBehind(turn = null) { // turn: this far round from behind him, whatever the player was looking at
     this.readView = null;
     // First-person hand-back and teleports must not open an old panel again.
     const panel = this.ctx._npcHub?.panel;
@@ -153,9 +154,9 @@ export class CameraRig {
     const first = !this.initialized;
     const fy = Number.isFinite(p.mounted?.yaw) ? p.mounted.yaw : p.yaw;
     // a respawn / teleport right after the player steered the camera keeps their view (manual input always wins)
-    const keep = !first && this.manualT < MANUAL_HOLD;
+    const keep = !first && turn == null && this.manualT < MANUAL_HOLD;
     if (!keep) {
-      this.yaw = first && this.level.startYaw != null ? this.level.startYaw : (Number.isFinite(fy) ? fy : 0);
+      this.yaw = first && this.level.startYaw != null ? this.level.startYaw : (Number.isFinite(fy) ? fy : 0) + (turn || 0);
       this.pitch = first && this.level.startPitch != null ? this.level.startPitch : this.presetPitch;
     }
     const mode = resolveMode(this, p); this.modes.snap(mode); this.M = this.modes.update(0, mode, this, p);
@@ -178,6 +179,7 @@ export class CameraRig {
   // ---------------------------------------------------------------- input
   // the ground's own directions were turned under the camera (gravity.js): every remembered heading goes along
   turnFrame(by) {
+    turnLens(this, by);
     this.yaw = wrap(this.yaw + by); this.inputYaw = wrap(this.inputYaw + by);
     if (this.recentreTw) { this.recentreTw.y0 += by; this.recentreTw.y1 += by; }
     if (this._yawVPrev != null) this._yawVPrev += by;
@@ -802,6 +804,11 @@ export class CameraRig {
       this._lastRoll = roll;
       (this._rideBoom ||= new THREE.Vector3()).copy(_pos).sub(p.pos);
     }
+    const lensed = V.pose ? null : kartLens(this, dt, p, snap, _pos, _look); // a kart with the new driving has a view of its own
+    if (lensed) {
+      cam.position.copy(_pos); cam.up.copy(lensed.up); cam.fov = lensed.fov; cam.updateProjectionMatrix?.(); cam.lookAt(_look); cam.updateMatrixWorld(true);
+      this.fovEff = lensed.fov; this.guardK = 0; this._kartView = null;
+    } else {
     // apply
     cam.position.copy(_pos); if (roll > 1e-3) cam.up.copy(this._rollUp); else cam.up.set(0, 1, 0);
     const lens = read ? lerp(this.fovEff, Math.min(this.fovEff, read.fov), read.k) : this.fovEff;
@@ -825,6 +832,7 @@ export class CameraRig {
       }
       last.copy(cam.quaternion);
     } else this._kartView = null;
+    }
     // cosmetic shake: THREE camera only (never rig state), smooth seeded noise at 22 Hz, user-scaled
     if (this.shakeT > 0 && dt > 0) {
       this.shakeT = Math.max(0, this.shakeT - dt);
@@ -1019,7 +1027,11 @@ export class CameraRig {
     capH = Math.max(capH, Math.min(X.h + 0.05 * sc, (m ? 8 : 4) * sc));
     capR = Math.max(capR, Math.min(X.rr + 0.05 * sc, (m ? 3 : 1.1) * sc));
     hb.height = capH; hb.r = capR;
-    fade.setSight(camPos, chest, { scale: sc, feetY: hb.pos.y + 0.12 * sc, heroR, coneR: m ? 2.6 : undefined, near: hole && this.settings.nearDissolve !== false && col.postNear(camPos), reach: near, hero: hb });
+    // front clear: a view may ask for whatever stands further in front of him than `frontClear` metres to be taken out of the picture
+    const clear = this._clear || (this._clear = { k: 0, keep: 6, floor: 0 });
+    if (this.frontClear > 0) { clear.keep = this.frontClear; clear.floor = this.frontFloor ?? p.pos.y; }
+    clear.k = clamp(clear.k + (this.frontClear > 0 && !reading ? dt : -dt) / 0.4, 0, 1);
+    fade.setSight(camPos, chest, { scale: sc, feetY: hb.pos.y + 0.12 * sc, heroR, coneR: m ? 2.6 : undefined, near: hole && this.settings.nearDissolve !== false && col.postNear(camPos), reach: near, hero: hb, clear });
     // hero near-lens fade: distance from the lens to the hero capsule's surface; one coverage for the whole hero
     const hy = clamp(camPos.y, hb.pos.y + 0.05, hb.pos.y + capH);
     const dSurf = Math.hypot(camPos.x - hb.pos.x, camPos.y - hy, camPos.z - hb.pos.z) - capR;

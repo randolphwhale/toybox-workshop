@@ -7,7 +7,7 @@
 //             1920x1080, and after a live resize between them
 //   pause     the keyboard reaches every pause button, the mutator chips and "Restart with these"; mutators restart the level
 //             being played IN PLACE (an Attic trip survives, the editor level is untouched on a trip); Sound mutes and persists
-//   controls  Q / R cycle all tabs; rebinding Jump to K with keys only works in play (K jumps); X resets the row; the two-hands
+//   controls  E / R cycle all tabs; rebinding Jump to K with keys only works in play (K jumps); X resets the row; the two-hands
 //             scheme picked with keys turns the camera with the arrows
 //   photo     reachable from pause by keys; arrows look, Z zooms, F changes the filter, Enter snaps, Esc backs out step by step
 //   arcade    the cabinet overlay's key hints follow the bindings (rebound jump shows K, not SPACE)
@@ -43,7 +43,7 @@ const LAYOUT = (scope) => `(() => {
 
 const pp = await puppeteer();
 const { srv, url } = serve(DIST);
-const b = await pp.launch({ headless: 'shell', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const b = await pp.launch({ headless: 'shell', args: ['--webgl-antialiasing-mode=none', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 
 async function page({ w = 1280, h = 720, storageThrows = false } = {}) {
   const pg = await b.newPage(); await pg.setViewport({ width: w, height: h });
