@@ -30,8 +30,8 @@ try{
     return explode.call(this,c,...args);
    };
    for(let i=0;i<30;i++)w.update(1/60);
-   w.input.simulateKey('KeyE',true);w.update(1/60);
-   w.input.simulateKey('KeyE',false);w.update(1/60);
+   w.input.simulateKey('KeyQ',true);w.update(1/60);
+   w.update(1/60); // held: letting go would throw it
    assert.ok(carry.item===b&&b.fuseT>0,'pick up lit bomb');
    const enter=at=>{
     const landing=checkDestination(w,p,at,L,()=>true,true);

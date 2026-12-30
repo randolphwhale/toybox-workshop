@@ -1,3 +1,4 @@
+import { landGroup } from '../gfx/landBuilder.js';
 import {sectionBudget,trimBox} from '../terrain/sectionDetail.js';
 import {iceSurface} from '../gfx/ice.js';
 import {lookout} from './lookout.js';
@@ -126,11 +127,13 @@ const land = [
     props: { sides: { type: 'select', hidden: true, options: ['v2', 'v1'], default: 'v2' }, grass: { type: 'faces', hidden: true, default: ['top'] }, join: { type: 'select', hidden: true, options: ['on', 'off'], default: 'on' } },
     // Appearance: one-of options shown as a two-word toggle, and palette colours (the look's subtle variation follows each)
     appearanceOptions: [{ key: 'sides', label: 'Sides', options: [['v2', 'Stepped'], ['v1', 'Strata']], tip: 'Stepped: chunky stepped layers. Strata: soft painted bands.' },
-      { key: 'join', label: 'Touching terrain', options: [['on', 'Join'], ['off', 'Separate']], tip: 'Join: blocks that touch and look the same are drawn as one shape. Separate: this block keeps its own edges. Only the look changes.' }],
+      { key: 'join', label: 'Touching terrain', options: [['on', 'Join'], ['off', 'Separate']], tip: 'Join: blocks that touch and look the same are drawn as one shape, at any angle to each other. Separate: this block keeps its own edges. Only the look changes. Land that can move or vanish by itself always stays separate.' }],
     palette: [{ key: 'grass', label: 'Grass', design: coverDesign }, { key: 'earth', label: 'Earth', design: (part) => earthDesign(part, P(part).sides === 'v1' ? 'v1' : 'v2') }],
     grassFaces: true, joins: true, // terrain/joins.js: touching blocks that look the same are drawn as one
     // successor terrain block (gfx/terrainBlock.js): built at world size, so corners, lip and texture never stretch
-    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {}; return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
+    buildMesh: (part, kit, joined) => { const s = scaleOf(part), pr = part.props || {};
+      if (joined?.[0]?.land) return landGroup(joined.map((b) => b.land), { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, peak: joined.like?.peak }); // blocks at angles to each other
+      return terrainBlockMesh(8 * s[0], 1 * s[1], 8 * s[2], { style: pr.style, sides: P(part).sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, crisp: isPlanet(part) || !!pr.surfaceMoon, // a thin or sectioned block stays an ordinary one, whatever its planet setting says
       tufts: Math.ceil(700 / Math.min(16, Math.max(1, Math.floor(+pr.sectionCount || 1)))), seed: bladeSeed(part.id) % 8, joined }); },
     // a run of sections in a style that asks for it (row: true) is drawn as one piece of land, so that its stones or posts never meet in a seam
     buildSections(part, at, kit) { const s = scaleOf(part), pr = part.props || {}; if (!lookOf(pr.style, P(part).sides).row) return null; const faces = grassFacesOf(pr.grass ?? ['top']);
@@ -405,7 +408,7 @@ const land = [
   },
   {
     id: 'land_tree', category: 'land', inside: { when: ['leaves', 'hit'] }, label: 'Tree', description: 'Leafy meadow tree. Climb the trunk like a pole, up through the leaves to the top. Height makes the trunk longer; Size makes the whole tree bigger',
-    size: H(2.4, 4, 2.4), sizeFor: (part) => [2.4, treeHeight(part), 2.4], scaleMode: 'uniform',
+    size: H(2.4, 4, 2.4), sizeFor: (part) => [2.4, treeHeight(part), 2.4], scaleMode: 'uniform', measures: { y: 'height' },
     props: { height: { type: 'number', label: 'Height (m)', min: 4, max: 24, step: 0.5, default: 4 }, ...LOOK_PROPS },
     appearanceOptions: LOOKS, palette: [LEAVES_SLOT, TRUNK_SLOT], foliage: leafColour,
     buildMesh: (part) => treeMesh(part, treeHeight(part)),

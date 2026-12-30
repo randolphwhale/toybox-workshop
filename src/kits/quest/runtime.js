@@ -1,3 +1,4 @@
+import { divePressed, consumeDive } from '../../input/diveButton.js';
 import { matchesSchedule } from '../../systems/calendar.js';
 // w4_quest runtime: ctx.kits.quest (API in ./index.js). One service per World build: progress state (abilities, items, upgrades,
 // shards, rooms, bosses, opened gates, warps), the hero layer (ability tuning + unlocked moves, energy, Comet Dash, Snaplash zips,
@@ -103,7 +104,7 @@ export function createQuest(ctx, world) {
     hasItem(id) { return (S.items[norm(id)] || 0) > 0; },
     items() { return Object.keys(S.items).filter((k) => S.items[k] > 0); },
     giveItem(id, n = 1, o = {}) { id = norm(id); S.items[id] = (S.items[id] || 0) + n; Q.version++; try { ctx.rules?.inventory?.add?.(id, n); } catch (e) {} const d = KEY_ITEMS[id]; if (!o.silent) Q.hud?.gotItem(d?.label || id, d?.color, d?.icon || 'key', d?.blurb || 'A key item: it opens every gate marked with it.'); emit('item', { id }); commit(); return true; },
-    addHeart(o = {}) { S.hearts++; const g = ctx.game; vessels(); if (g) g.hearts = g.maxHearts; Q.version++; if (!o.silent) Q.hud?.gotItem('Heart Vessel', 0xff5d73, 'heart', `+1 heart for good (${g?.maxHearts ?? ''} now)`); emit('upgrade', { kind: 'heart' }); commit(); },
+    addHeart(o = {}) { S.hearts++; const g = ctx.game; vessels(); if (g) g.hearts = g.maxHearts; Q.version++; if (!o.silent) Q.hud?.gotItem('Heart Vessel', 0xff5d73, 'heart', `+${g?.healthText?.() || '1 heart'} for good (${g?.maxHealth ?? g?.maxHearts ?? ''} now)`); emit('upgrade', { kind: 'heart' }); commit(); },
     addEnergy(o = {}) { S.energy++; Q.energy.max = baseEnergy() + S.energy; Q.energy.cur = Q.energy.max; Q.version++; if (!o.silent) Q.hud?.gotItem('Energy Cell', 0x5ad8ff, 'energy', `+1 energy for good (${Q.energy.max} now)`); emit('upgrade', { kind: 'energy' }); commit(); },
     addShard(area, pid) {
       area = area || 'Area'; const list = (S.shards[area] ||= []); if (pid && !list.includes(pid)) list.push(pid); else if (!pid) list.push('x' + list.length);
@@ -248,12 +249,12 @@ export function createQuest(ctx, world) {
       Q.dashT -= dt; const d = Q._dashDir; p.vel.x = d.x * DASH_SPEED; p.vel.z = d.z * DASH_SPEED; if (p.vel.y < 0.4) p.vel.y = 0.4; p.controlLock = Math.max(p.controlLock || 0, 0.02);
       Q.dashing = true; if (Q.dashT <= 0 || grounded) { Q.dashT = 0; Q.dashing = false; p.vel.x *= 0.62; p.vel.z *= 0.62; }
     } else Q.dashing = false;
-    const act = inp?.action?.pressed;
+    const act = divePressed(inp);
     if (act && freeAction(p)) {
       // grapple first (an anchor in reach), then the air dash
-      if (Q.has('grapple')) { const a = bestAnchor(p); if (a && (grounded || Q.spend(getAbility('grapple')?.cost ?? 1))) { startZip(p, a); inp.action.pressed = false; return; } }
+      if (Q.has('grapple')) { const a = bestAnchor(p); if (a && (grounded || Q.spend(getAbility('grapple')?.cost ?? 1))) { startZip(p, a); consumeDive(inp); return; } }
       if (Q.has('dash') && !grounded && !dashUsed && p.stateClass === 'air' && p.state !== 'pound' && !p._launchFlight && Q.spend(getAbility('dash')?.cost ?? 1)) {
-        dashUsed = true; inp.action.pressed = false; p.diveUsed = true;
+        dashUsed = true; consumeDive(inp); p.diveUsed = true;
         const f = p.forward; Q._dashDir = new THREE.Vector3(f.x, 0, f.z).normalize(); Q.dashT = DASH_TIME; Q.dashing = true;
         p.vel.y = Math.max(p.vel.y, 1.5); sfx('whoosh', { pitch: 1.3 }); try { ctx.particles?.burst?.('sparkle', p.pos.clone().add(_v.set(0, 0.8, 0)), { count: 14, color: 0xff8a2a, speed: 3 }); } catch (e) {}
         try { ctx.events?.emit?.('playerMove', { name: 'cometDash' }); } catch (e) {}

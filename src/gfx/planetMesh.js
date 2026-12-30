@@ -6,6 +6,7 @@ import {bladeSeed} from './grassBlades.js';
 const V=THREE.Vector3;
 // Push a point of a sharp box out to the rounded planet. Layers above or below the surface keep their distance from it.
 export function bend(shape,p,out=new V()){
+ if(shape.warp)return shape.warp(p,out); // land that follows a 2D Path (gfx/bandLand.js)
  const {lo,hi}=shape;out.copy(p).clamp(lo,hi);
  const x=p.x-out.x,y=p.y-out.y,z=p.z-out.z,l=Math.hypot(x,y,z);
  if(l<1e-9)return out;
@@ -45,6 +46,15 @@ export function grassSkin(geo,part,scale){
  const mesh=new THREE.Mesh(toPart(geo,scale),grass.curved());mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);if(blades)g.add(blades);
  if(grass.st.roundDress)dressed(g,grass.st.roundDress({sample,area,materials:grass,shift:{cover:grass.shift},seed,scale}),scale);
  return g;
+}
+
+// Land as a planet is grass all over, or, with no face of grass chosen, bare earth all over
+export function wholeSkin(geo,part,scale){
+ const pr=part?.props;if(!Array.isArray(pr?.grass)||pr.grass.length)return grassSkin(geo,part,scale);
+ const earth=terrainEarth(pr.$look?.palette,pr.style,pr.sides),strata=pr.sides==='v1',P=geo.attributes.position,N=geo.attributes.normal,uv=[],color=[];
+ for(let i=0;i<P.count;i++){const shade=.72+.28*Math.min(1,Math.max(0,(N.getY(i)+1)/1.4));uv.push((P.getX(i)+P.getZ(i))/4,strata?.37:0);color.push(shade,shade,shade)}
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
+ const mesh=new THREE.Mesh(toPart(geo,scale),strata?earth.strata():earth.stepped(1)[0].mat);mesh.castShadow=mesh.receiveShadow=true;return new THREE.Group().add(mesh);
 }
 
 // A whole rounded block in one smooth skin, or only the given faces of it
@@ -159,7 +169,7 @@ export function planetSkin(def,part,shape,build){
   // Grass all round, unless the maker chose the faces. Then it is the block as it was, layers and all, with its edges bent round
   const all=grassFacesOf(faces??['top']);
   if(all.length===6||all.length===1&&all[0]==='top')return grassSkin(roundedBlock(shape),part,scale);
-  if([...shape.size].sort((a,b)=>a-b)[1]<4)return patchedBlock(shape,part,scale,all); // too tight a curve for layers and a thick lip of grass
+  if(!all.length||[...shape.size].sort((a,b)=>a-b)[1]<4)return patchedBlock(shape,part,scale,all); // all earth: one round skin, as a Ring's (the edges of its layers drew hard lines round it), or too tight a curve for layers and a thick lip of grass
  }
  const model=build();
  if(!def.id.startsWith('vw_')&&!def.grassFaces){

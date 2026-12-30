@@ -8,10 +8,38 @@ const { FirstPerson } = await import('../../../src/play/firstPerson.js');
 const { snapshotCarry, restoreCarry } = await import('../../../src/systems/hub.js'), V3 = THREE.Vector3;
 let fail = 0; const ok = (n, c, d = '') => { if (!c) fail++; console.log(`  ${c ? 'ok  ' : 'FAIL'} ${n}${d ? '  (' + d + ')' : ''}`); };
 const part = (type, pos, scale = [1, 1, 1], props = {}) => ({ id: type + pos.join(), type, pos, scale, props, rot: 0, yaw: 0 }), LOOK = { palette: { wood: '#2255ff', grip: '#ff2255' } };
-const WEAPONS = ['bow', 'slingshot', 'squeaky_mallet', 'toy_blaster', 'grappling_hook', 'boardwalk_shotgun'];
+const WEAPONS = ['bow', 'slingshot', 'squeaky_mallet', 'toy_blaster', 'grappling_hook', 'boardwalk_shotgun', 'discus'];
 const play = async (who, parts, ext = {}) => { const w = await makeWorld({ version: 1, name: 'weapons', settings: { killY: -40 }, ext, parts: [{ ...part('start', [0, 0, 0]), props: { who } }, ...parts] }), si = stubInput(); setInput(w, si); const tick = (n) => { while (n-- > 0) w.update(1 / 60); }; tick(20); return { w, p: w.player, si, tick, eq: w.ctx.equipment }; };
 const ground = part('block', [0, -1, 0], [40, 1, 40]), sea = [part('block', [0, -6, 0], [40, 1, 40]), part('water_sea', [0, 1.5, 0])];
 
+for (const who of ['lad', 'lass']) {
+  const { w, p, tick, eq, si } = await play(who, [ground]), m = p.model;
+  for (const id of ['grappling_hook', 'toy_blaster', 'bow', 'boardwalk_shotgun']) {
+    eq.reset(); eq.give(id); eq.give('squeaky_mallet');
+    eq.select(eq.list.indexOf(id)); si.move.z = 1; tick(30);
+    const running = eq.active === id && Math.hypot(p.vel.x, p.vel.z) > 1;
+    eq.select(eq.list.indexOf('squeaky_mallet')); tick(1);
+    ok(who + ' running from ' + id + ' into mallet', running && m.heldRec.stance === 'mallet' &&
+      m.lad.stance.S?.rest && m.lad.stance.w > 0 && m.lad.stance.c === 0);
+    tick(15);
+    if ('left' in eq) ok(who + ' spare ' + id, eq.left === id ? m.leftWeapon?.parent === m.leftGrip : eq.stowed === id && m.stowedWeapon?.parent === m.backGrip);
+  }
+  if ('left' in eq) {
+    eq.reset(); for (const id of ['wooden_sword', 'toy_blaster', 'squeaky_mallet']) eq.give(id);
+    tick(5);
+    for (let i = 0; i < 3; i++) {
+      const { held, leftWeapon, stowedWeapon } = m;
+      eq.cycle(); tick(3);
+      ok(who + ' rotates all three models', leftWeapon === m.held && stowedWeapon === m.leftWeapon && held === m.stowedWeapon &&
+        m.held.parent === m.grip && m.leftWeapon.parent === m.leftGrip && m.stowedWeapon.parent === m.backGrip && m.tipNode.parent === m.held);
+    }
+    eq.give('base_jetpack', null, { found: true }); tick(3);
+    ok(who + ' back gear replaces the spare', m.backObj?.parent === m.sockets.back && !m.stowedWeapon && !m.backGrip.children.length);
+    eq.reset(); tick(3);
+    ok(who + ' clears the spare sockets', !m.leftGrip.children.length && !m.backGrip.children.length);
+  }
+  w.dispose();
+}
 for (const who of ['lad', 'lass']) {
   const { w, p, tick, eq } = await play(who, [ground]), m = p.model;
   for (const id of ['bow', 'slingshot']) {

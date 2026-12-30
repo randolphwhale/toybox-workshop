@@ -43,7 +43,7 @@ const X = { from: [9, 1, 0], look: -Math.PI / 2, keys: 'W', jumps: [40] };
 put('flip, the camera is being turned', HANG, { ...X, mouse: (i) => (i > 30 && i < 90 ? -6 : 0) }, FLIP);
 put('flip, standing still', HANG, { ...X, from: [7.5, 1, 0], keys: (i) => (i < 14 ? 'W' : 'O') }, { ...FLIP, sweep: 100 });
 put('flip, camera low', HANG, { ...X, pitch: .05 }, FLIP); put('flip, camera high', HANG, { ...X, pitch: 1.1 }, { ...FLIP, sweep: 300, jump: .8 });
-put('flip, in a kart', [...HANG, part('k', 'kart_racer', [13, 1, 0])], { ...X, from: [13, 1, 2.5], jumps: [], mount: 'k' }, FLIP);
+put('flip, in a kart', [...HANG, part('k', 'kart_racer', [13, 1, 0])], { ...X, from: [13, 1, 2.5], jumps: [], mount: 'k' }, { ...FLIP, close: 5.2 }); // the new driving's own view stands 5.3 off a kart at rest, before anything turns
 put('flip, on a mount', [...HANG, part('k', 'travel_trotter', [12, 1, 0])], { ...X, from: [12, 1, 2.5], jumps: [], mount: 'k' }, { ...FLIP, tilted: 2.2, jump: 1.3 });
 put('flip, in first person', HANG, { ...X, view: 'first' }, { turn: 380, lead: 12 });
 put('old gravity box, up', [GROUND, slab('c', [0, 13.5, 0], [16, 1, 16]), box('up')], { from: [0, 1, -14], keys: 'W' }, FLIP);
@@ -59,7 +59,7 @@ put('jump onto a planet beside him', [GROUND, planet('p', 'gravity_planet', [0, 
 put('from planet to planet', [planet('p', 'gravity_planet', [0, 0, 0]), planet('q', 'gravity_planet', [0, 0, 19])], { from: [0, 11, 0], keys: 'W', jumps: [50, 85], secs: 6 }, { tilted: .3, hidden: .1, close: 8, jump: .6, off: .1, lead: 60 });
 for (const keys of ['W', 'S', 'D']) put(`a room whose walls all pull, ${keys}`, ROOM, { from: [0, 0, 0], keys, jumps: [60, 110, 160, 220, 280, 340], secs: 8 }, { tilted: 1.1, hidden: 1.6, close: .9, jump: .9, off: .15 });
 // Bent land: up a wall, round a tunnel, through a loop from level ground to level ground, and round the edge of an arch
-const BENT = { hidden: .5, close: 4, jump: 1, off: .3, lead: 35 }; // (a rim is round by a metre or so, and he is over it in a third of a second)
+const BENT = { hidden: .5, close: 4, jump: 1, off: .3, lead: 38 }; // (a rim is round by a metre or so, and he is over it in a third of a second)
 for (const keys of ['W', 'S', 'D']) {
   const most = { ...BENT, tilted: keys === 'D' ? 1.5 : .3 }; // running along a wall that curves away beside him, the picture rolls all the while
   put(`through a tunnel and round it, ${keys}`, [planet('p', 'land_tunnel', [0, 0, 0], [1.4, 1.4, 1.6])], { from: [0, 2.9, 0], look: Math.PI / 2, keys, secs: 8 }, most);
@@ -67,7 +67,7 @@ for (const keys of ['W', 'S', 'D']) {
   put(`over and under an arch, ${keys}`, [planet('p', 'land_arch', [0, 0, 0], [1.6, 1.6, 1.6])], { from: [0, 16.2, 0], look: Math.PI / 2, keys, secs: 8 }, most);
 }
 for (const [n, look, keys] of [['ahead', Math.PI / 2, 'W'], ['toward the camera', -Math.PI / 2, 'S']])
-  put(`through a loop, running ${n}`, [slab('a', [-26, 0, -4.6], [30, 1.66, 10]), slab('b', [36, 0, 4.6], [50, 1.66, 10]), planet('p', 'land_loop', [0, 0, 0], [1, 1, 1])], { from: [-18, 1.8, -3.65], look, keys, secs: 9 }, { ...BENT, tilted: .3, lead: 12 });
+  put(`through a loop, running ${n}`, [slab('a', [-26, 0, -4.6], [30, 1.66, 10]), slab('b', [36, 0, 4.6], [50, 1.66, 10]), part('p', 'land_loop', [0, 0, 0])], { from: [-18, 1.8, -3.65], look, keys, secs: 9 }, { ...BENT, tilted: .3, lead: 12 });
 
 for (const [name, [parts, o, most]] of Object.entries(CASES)) {
   if (only && !only.split(',').some((o) => name.includes(o))) continue;

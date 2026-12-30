@@ -8,6 +8,7 @@ import {readArtwork} from '../parts/polygonDecor.js';
 import {appearance} from "./appearance.js";
 import {terrainFaces} from "./terrainFaces.js";
 import {cameraSection} from './cameraSection.js';
+import {leadsToSection} from './leadsTo.js';
 import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizeSpec, sizedName } from '../parts/sizes.js';
 import {patternEditor} from './Pattern.js';
 // Stream F / S4, rebuilt by v3 Wave 2 stream V2-03 (Palette and props). Right-hand property panel, generated from def.props.
@@ -46,6 +47,8 @@ import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
 import { heroWords, heroOf } from './heroWords.js';
 import { dyingControls, dyingSummary } from './dyingSection.js';
+import { DIES, kindName, pieceSays } from './comeBackSection.js';
+import { canChange } from '../play/deathRule.js';
 import { inForce, openGame } from './SystemsDisplays.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS, powerupName } from '../play/powerups.js';
@@ -56,11 +59,15 @@ import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
 import { insideSection } from './insideSection.js';
 import { speciesSection } from './species.js';
 import { eachInside } from '../parts/insideRules.js';
+import { openWeaponsMenu, weaponsNow, weaponSays, DIES_SAYS } from './weapons/WeaponsMenu.js';
+import { handsOf } from '../systems/hands.js';
+import { getWeapon } from '../systems/api.js';
 import { openWardrobeMenu, wardrobeSummary, wardrobeWhen } from './wardrobe/WardrobeMenu.js';
 import { garmentOf, ownOf } from '../play/player/ladwear.js';
 import { moveLabel } from '../play/player/moveset.js';
 import { levelSettingsSections } from './LevelSettings.js';
 import { scaleLimitsOf, clampScale } from '../terrain/index.js';
+import { measuresOf } from '../parts/measures.js';
 import { normalizeMotion, legacyMotion } from '../motion/Mover.js';
 import { getPanel, listPanels } from './panels/registry.js';
 import { getTool } from './tools/registry.js';
@@ -961,6 +968,13 @@ export function renderProps(ui, ed) {
     const piv = ed.selectionPivot(parts);
     const posVals = parts.length === 1 ? parts[0].pos : [piv.x, piv.y, piv.z];
     const tf = [];
+    // settings that are the size of the piece in metres stand here and not under Settings. Of several parts: those they all have as their size
+    const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p, ed.store.getLevel()) : spec.default); // some defaults depend on the piece, such as the pull settings of a new planet and an older moon
+    const specFor = (spec, p) => (spec.defaultFor ? { ...spec, default: usual(p, spec) } : spec);
+    const { shared, partial } = defs.every(Boolean) ? propUnion(defs, parts) : { shared: [], partial: [] };
+    const sizing = parts.map((p, i) => measuresOf(defs[i], p).keys), isSize = (e) => sizing.every((keys) => keys.includes(e.key));
+    const settingRow = (e) => { const vals = parts.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, parts[0]); return propRow(e.key, spec, vals, commitIO(e.key, propLabel(e.key, spec), null, spec), {}, d0); };
+    const measured = shared.filter(isSize).sort((a, b) => sizing[0].indexOf(a.key) - sizing[0].indexOf(b.key)), settings = shared.filter((e) => !isSize(e));
     tf.push(row(parts.length === 1 ? 'Position' : 'Group pos', vec3Inputs(posVals.map((x) => +x), (i, r) => { const target = applyTyped(r, posVals[i]); const dlt = target - posVals[i]; ed.editSelected((p) => { const n = [...p.pos]; n[i] = +(n[i] + dlt).toFixed(3); return { pos: n }; }, 'Move'); }), false, parts.length === 1 ? 'In metres. X and Z move along the ground, Y is the height.' : 'The middle of the selection. Typing moves every part by the same amount.'));
     const rots = parts.map((p) => p.rot || 0);
     tf.push(row('Facing', h('div', { class: 'tb-rotbtns' }, [0, 1, 2, 3].map((r) => h('button', { class: 'tb-iconbtn' + (same(rots) && rots[0] === r ? ' on' : ''), 'data-tip': `Face ${r * 90}°`, 'data-key': 'R',
@@ -973,7 +987,7 @@ export function renderProps(ui, ed) {
       const p = parts[0]; const sm = d0?.scaleMode ?? 'none'; const sc = p.scale || [1, 1, 1];
       const [smin, smax] = scaleLimitsOf(d0); // one limit source with the gizmo (def.scaleLimits, default [0.25, 64])
       const sspec = { type: 'number', min: smin, max: smax, soft: [smin, Math.min(smax, 8)], hard: [smin, smax], hardWhy: smax < 64 ? 'this part\'s size limit' : 'the size limit for every part', step: ed.snap ? 0.25 : 0.05, unit: 'x' };
-      const S = (label, idxs, tip = 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.') => { const ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: d0.scaleFit ? d0.scaleFit(n) : n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, tip, { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
+      const S = (side, idxs, tip = 'A multiplier: 1 = normal size, 2 = twice as big. Type 150% or x2 too.') => { const label = d0.sizeNames?.[idxs[0]] || side, ctl = control(sspec, [sc[idxs[0]]], xIO((pp, v) => { const n = [...(pp.scale || [1, 1, 1])]; for (const i of idxs) n[i] = v; return { scale: d0.scaleFit ? d0.scaleFit(n) : n }; }, 'Resize'), { key: '_s' + idxs.join(''), label, ui }); const r = row(label, ctl, false, tip, { scrub: true }); ctl._scrub?.(r.querySelector('label')); const n = noteFor('_s' + idxs.join('')); return n ? [r, n] : r; };
       if (hasFixedSizes(d0)) tf.push(...sizeRows(parts, [d0], (id) => ed.editSelected(() => sizePatch(d0, id), 'Resize')));
       else if (sm === 'uniform') tf.push(S('Size', [0, 1, 2]));
       else if (sm === 'radial') tf.push(S('Radius', [0, 2]));
@@ -984,8 +998,10 @@ export function renderProps(ui, ed) {
         tf.push(S('Width', [0], `Wider: more ${what} of the same size.`), S('Depth', [2], `Deeper: more ${what} of the same size.`), h('p', { class: 'tb-row-note' }, `Size makes the ${what} larger. Width and Depth add more of them.`));
       } else if (sm === 'xyz' && d0.scaleTies) { const [i, j] = d0.scaleTies, k = 3 - i - j; tf.push(S(k === 2 ? 'Thickness' : 'Width', [i, j])); tf.push(S(k === 2 ? 'Length' : 'Height', [k])); }
       else if (sm === 'xyz') { tf.push(S('Width', [0])); tf.push(S('Height', [1])); tf.push(S('Depth', [2])); }
-      if (sm !== 'none') { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall${d0?.repeats ? `, ${d0.repeats.count(p).join(' × ')} ${d0.repeats.what}` : hasFixedSizes(d0) ? '' : ' (1 = normal)'}`)); }
+      tf.push(...measured.map(settingRow));
+      if (sm !== 'none' || measured.length) { const ds = ed.scene3d.sizeOf?.(p) || d0?.size; if (ds) tf.push(h('p', { class: 'tb-row-note' }, `Size now ${+(+ds[0]).toFixed(2)} × ${+(+ds[2]).toFixed(2)} m, ${+(+ds[1]).toFixed(2)} m tall${d0?.repeats ? `, ${d0.repeats.count(p).join(' × ')} ${d0.repeats.what}` : hasFixedSizes(d0) || sm === 'none' ? '' : ' (1 = normal)'}`)); }
     } else {
+      tf.push(...measured.map(settingRow));
       const sized = parts.filter((p) => hasFixedSizes(ed.def(p.type)));
       if (sized.length) tf.push(...sizeRows(sized, sized.map((p) => ed.def(p.type)), (id) => ed.editSelected((p) => { const dd = ed.def(p.type); return hasFixedSizes(dd) ? sizePatch(dd, id) : {}; }, 'Resize ' + sized.length), sized.length < parts.length ? `${sized.length} of ${parts.length}` : ''));
       const scalable = parts.filter((p) => (ed.def(p.type)?.scaleMode ?? 'none') !== 'none' && !hasFixedSizes(ed.def(p.type)));
@@ -1008,14 +1024,7 @@ export function renderProps(ui, ed) {
     kids.push(...renderSections(ui, ed, parts, defs, true));
     // def props: shared first, then the ones only some parts have
     if (defs.every(Boolean)) {
-      const { shared, partial } = propUnion(defs, parts);
-      // Some defaults depend on the piece, such as the pull settings of a new planet and an older moon
-      const usual = (p, spec) => (spec.defaultFor ? spec.defaultFor(p, ed.store.getLevel()) : spec.default);
-      const specFor = (spec, p) => (spec.defaultFor ? { ...spec, default: usual(p, spec) } : spec);
-      if (shared.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...shared.map((e) => {
-        const vals = parts.map((p) => p.props?.[e.key] ?? usual(p, e.spec)), spec = specFor(e.spec, parts[0]);
-        return propRow(e.key, spec, vals, commitIO(e.key, propLabel(e.key, spec), null, spec), {}, d0);
-      })));
+      if (settings.length) kids.push(sec(parts.length > 1 && types.length > 1 ? 'Shared settings' : 'Settings', ...settings.map(settingRow)));
       if (partial.length && types.length > 1) {
         const rows = partial.map((e) => {
           const ids = new Set([...e.defs].map((d) => d.id)); const sel = parts.filter((p) => ids.has(p.type));
@@ -1045,8 +1054,9 @@ export function renderProps(ui, ed) {
       ...(hasFixedSizes(d) ? sizeRows([ed.placePart()], [d], (id) => { const s = sizePatch(d, id); ed.placeScale = s.scale; ed.placeProps = { ...ed.placeProps, ...s.props }; if (id === 'm') delete ed.placeProps.$size; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); }) : [])));
     const cur = d && ed.defaultProps(d, ed.placeProps), next = { type: ed.placeType, props: cur, scale: ed.placeScale };
     const ps = Object.entries(d?.props || {}).filter(([k]) => !k.startsWith('$') && !k.startsWith('_')).map(([k, s]) => [k, propSpec(s)]).filter(([, s]) => !s.hidden && propVisible(s, next));
-    if (ps.length) {
-      kids.push(sec('Settings', ...ps.map(([k, s]) => {
+    const sizes = measuresOf(d, next).keys, inOrder = sizes.map((k) => ps.find((x) => x[0] === k)).filter(Boolean);
+    for (const [title, list] of [['Placement', inOrder], ['Settings', ps.filter(([k]) => !sizes.includes(k))]]) if (list.length) {
+      kids.push(sec(title, ...list.map(([k, s]) => {
         const io = { live: (v) => { ed.placeProps[k] = v; ed.refreshGhostType(); ed.refreshHover(); }, commit: (v) => { Object.assign(ed.placeProps,s.presets?.[v]); ed.placeProps[k] = v; ed.refreshGhostType(); ed.refreshHover(); ui.schedulePanel(true); } };
         return propRow(k, s, [cur[k]], io, {}, d);
       })));
@@ -1123,6 +1133,7 @@ function brushPanel(ui, ed, kids, acts) {
 registerPropSection(appearance);
 registerPropSection(terrainFaces);
 registerPropSection(cameraSection);
+registerPropSection(leadsToSection);
 registerPropSection(insideSection);
 registerPropSection(speciesSection);
 
@@ -1158,6 +1169,20 @@ registerPropSection({
   }
 });
 
+// a weapon lying about: how many hands it takes, what the Weapons window says about its kind, and what becomes of this very one when he dies ($dies)
+registerPropSection({
+  id:'weapon',title:'As a weapon',icon:'gear',order:1,color:'#ff8a3d',
+  appliesTo:c=>c.parts.every(p=>p.type.startsWith('gear_')&&getWeapon(p.type.slice(5))),
+  isOn:c=>c.has('$dies'),summary:c=>c.parts.length>1?'':handsOf(getWeapon(c.parts[0].type.slice(5)))===2?'Both hands':getWeapon(c.parts[0].type.slice(5)).slot==='back'?'On the back':'One hand',
+  render(el,c){
+    const l=c.ed.store.getLevel(),W=heroWords(l),id=c.parts[0].type.slice(5),says=c.parts.length===1&&weaponSays(weaponsNow(l),id),now=c.parts[0].props?.$dies||'';
+    if(says)el.append(h('p',{class:'tb-xnote'},W(`Every ${getWeapon(id).label} here ${says}.`)));
+    el.append(h('div',{class:'tb-row tb-row-col'},h('label',{style:{width:'auto'}},W('When he dies, this one is')),h('select',{class:'tb-select','data-dies':'',onchange:e=>{const v=e.target.value||undefined;c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dies:v}}));c.ed.commitEdit('When he dies')}},
+      [['','As set for its kind'],...Object.entries(DIES_SAYS)].map(([v,t])=>h('option',{value:v,selected:now===v},t)))),
+      h('button',{class:'tb-act',style:{width:'100%'},'data-open':'weapons',onclick:()=>openWeaponsMenu(c.ed,{scope:'level',weapon:id}),html:icon('gear',16)+' Open Weapons'}));
+  }
+});
+
 // what dying costs in a zone ($dying, game/dying.js): goes by where he last stood, so falling out of it counts as well
 registerPropSection({
   id:'zoneDying',title:'Dying here',order:2,color:'#e0533f',
@@ -1167,6 +1192,20 @@ registerPropSection({
     const l=c.ed.store.getLevel(),st=inForce(l).dying||{};
     el.append(...dyingControls({own:c.parts[0].props?.$dying,below:st,scope:'zone',base:'level',inGame:!!openGame(),who:heroWords(l)('Lad'),put:(v,label)=>{c.ed.beginEdit();c.ed.liveEdit(()=>({props:{$dying:v}}));c.ed.commitEdit(label)}}),
       h('p',{class:'dy-note'},heroWords(l)('It goes by where Lad last stood, so falling out of this zone still counts. A checkpoint inside brings him back to that spot.')));
+  }
+});
+
+// one piece that does not do what its kind does when the hero dies ($dies, play/deathRule.js)
+registerPropSection({
+  id:'dies',title:'When the hero dies',icon:'undo',order:60,color:'#e0533f',
+  appliesTo:c=>c.parts.every((p,i)=>canChange(c.defs[i])),
+  isOn:c=>c.has('$dies'),summary:c=>{const v=c.values('$dies');return v.some(x=>x!==v[0])?'Mixed':DIES[v[0]]||'As its kind'},
+  render(el,c){
+    const l=c.ed.store.getLevel(),now={...l,settings:inForce(l)},v=c.values('$dies'),mixed=v.some(x=>x!==v[0]),same=c.defs.every(d=>kindName(d)===kindName(c.defs[0]));
+    const usual=same?`As ${kindName(c.defs[0])} do here (${DIES[pieceSays(c.defs[0],now)].toLowerCase()})`:'As its kind does here';
+    el.append(h('select',{class:'tb-select',style:{width:'100%'},'data-dies':'','aria-label':'When the hero dies',onchange:e=>{if(e.target.value!=='-')c.set('$dies',e.target.value||undefined,'When the hero dies')}},
+      mixed?h('option',{value:'-',selected:true},'Mixed'):null,h('option',{value:'',selected:!mixed&&!v[0]},usual),Object.entries(DIES).map(([k,t])=>h('option',{value:k,selected:!mixed&&v[0]===k},t))),
+      h('p',{class:'tb-xnote',style:{marginTop:'7px'}},(mixed?'':(v[0]||pieceSays(c.defs[0],now))==='stay'?'Once beaten, collected, opened or moved, it stays that way. What that set off stays too.':'It goes back to how it was at the checkpoint.')+' For every piece of a kind: Level settings, When the hero dies.'));
   }
 });
 
