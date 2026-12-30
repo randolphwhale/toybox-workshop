@@ -30,13 +30,23 @@ function traces({ base, light, dark, line, pad, seed, mask = false }) {
 const flat = (o) => ({ ...o, key: o.key + 'flat', glsl: o.glsl.replace('smoothstep(0.45, 0.85, a.y)', 'smoothstep(0.72, 0.92, a.y)') });
 const green = () => traces({ base: BOARD, light: '#36b87a', dark: '#14754b', line: '#f2c14e', pad: '#ffd978', seed: 11 }), violet = () => traces({ base: CHIP, light: '#665ea0', dark: '#2f2960', line: '#46e6f0', pad: '#a6fbff', seed: 29 });
 // On the dark board everything drawn in the bright colour shines
-const BARE = { key: 'labBare', glsl: 'float tbGlow = 0.0;\n' + LIT(0.25).glsl };
+const BARE = { key: 'labBare', glsl: LIT(0.25).glsl.replace('max(tbGlow, 0.00)', '0.6 * smoothstep(0.12, 0.45, c.r - c.b)').replace(/^/, 'float tbGlow = 0.0;\n') }; // (the gold holds a little light, or the board is dull at night)
 const NEON = { key: 'labNeon', glsl: LIT(0.3).glsl.replace('max(tbGlow, 0.00)', 'smoothstep(0.12, 0.45, c.g - c.r)').replace(/^/, 'float tbGlow = 0.0;\n') };
 const laminate = paint('circuitEdge', CORE, /* glsl */`
   if (abs(n.y) > 0.8) return ${V('#c4dcae')}; float x = tbAlong(p, n); vec2 q = vec2(x, p.y) / 0.25, i = floor(q), f = abs(q - i - 0.5); float over = mod(i.x + i.y, 2.0), near = 1.0 - smoothstep(0.02, 0.09, w); vec3 o = ${V('#d2e8bd')};
   o *= 1.0 + near * (0.07 * (over - 0.5) - 0.07 * smoothstep(0.36, 0.5, over > 0.5 ? f.x : f.y)); return o; `, ALONG);
 const resin = paint('circuitChip', BODY, /* glsl */`
   if (abs(n.y) > 0.8) return ${V('#544e8c')}; vec3 o = ${V(BODY)} * (0.94 + 0.12 * tbN(p * 0.8)); return o; `, ALONG);
+// The same with the models painted on, for land that has none in front of its walls (hills, rings, blocks that a hill leans on): the board's
+// layers, and the chip's legs with a light over them
+const layered = paint('circuitLayers', CORE, /* glsl */`
+  if (abs(n.y) > 0.8) return ${V('#c4dcae')}; float y = p.y / 1.3 - 0.35, r = floor(y), h = (y - r - 0.5) * 1.3, x = tbAlong(p, n) / 0.62, f = (x - floor(x) - 0.5) * 0.62, even = mod(r, 2.0); vec3 o = ${V(CORE)};
+  if (even > 0.5) { o = mix(o, ${V('#b98a2c')}, tbIn(tbRect(vec2(f, h + 0.03), vec2(0.18, 0.4), 0.05), w)); o = mix(o, ${V('#f2c14e')}, tbIn(tbRect(vec2(f, h), vec2(0.18, 0.4), 0.05), w)); }
+  return mix(o, (h > 0.0) == (even > 0.5) ? ${V('#2aa86c')} : ${V('#e08a4e')}, tbIn(0.55 - abs(h), w)); `, ALONG);
+const legged = paint('circuitLegs', BODY, /* glsl */`
+  if (abs(n.y) > 0.8) return ${V('#544e8c')}; float x = tbAlong(p, n), f = x - floor(x) - 0.5, y = p.y / 3.0, r = floor(y), h = (y - r) * 3.0; vec3 o = ${V(BODY)} * (0.94 + 0.12 * tbN(p * 0.8));
+  float d = min(tbRect(vec2(f, h - 1.75), vec2(0.24, 0.42), 0.05), tbRect(vec2(f, h - 0.85), vec2(0.12, 0.7), 0.05)); o *= 1.0 - 0.3 * tbIn(d - 0.06, 0.05 + w); o = mix(o, ${V('#dfe6f3')} * (0.86 + 0.14 * smoothstep(0.2, -0.2, f)), tbIn(d, w));
+  float l = tbLine(h - 2.55, 0.05, w); tbGlow = 0.9 * l; return mix(o, ${V('#46e6f0')}, l); `, ALONG);
 const GOLD = '#f2c14e', STEEL = '#c9d3e6';
 function rims(q) { const S = newBatch(); mould(S, q.runs, colour(GOLD), bar(-0.06, 0.05, -0.16, 0, 0.02), { over: OVER });
   for (const s of posts(q.runs, { every: 0.62, over: OVER, ends: 0.3, least: 0.7, max: 320 })) block(S, s, 0, -0.16 - Math.min(0.72, s.high * 0.4) / 2, 0.36, Math.min(0.72, s.high * 0.4), 0.09, colour(GOLD));
@@ -63,6 +73,6 @@ export default {
   sides: { tint: { warm: [1.03, 1.02, 0.98], cool: [0.92, 0.96, 1], freq: [1 / 7, 1 / 4, 1 / 7] } },
   vary: { label: 'Part',
     v2: { label: 'Board', cover: { paint: even(BOARD), material: { finish: BARE, shade: [1, 0.9, 0.85], paint: flat(overlay('labGreen', green, 12, BOARD, 'ground', 1.06)) } }, dress: rims, blades: standingParts(['#4f7de8', '#e8795a'], ['#ff5a6e', '#ffd24a']),
-      sides: wall(CORE, laminate, laminate) },
-    v1: { label: 'Chip', design: { cover: CHIP, earth: { v1: BODY, v2: BODY } }, cover: { paint: even(CHIP), material: { finish: NEON, shade: [0.95, 0.95, 0.8], paint: flat(overlay('labViolet', violet, 12, CHIP, 'ground', 1.15)) } }, dress: legs, blades: standingParts(['#5d6fe0', '#8d63d8'], ['#ff6fc0', '#7dffb0']), sides: wall(BODY, resin, resin) } },
+      sides: wall(CORE, laminate, layered) },
+    v1: { label: 'Chip', design: { cover: CHIP, earth: { v1: BODY, v2: BODY } }, cover: { paint: even(CHIP), material: { finish: NEON, shade: [0.95, 0.95, 0.8], paint: flat(overlay('labViolet', violet, 12, CHIP, 'ground', 1.15)) } }, dress: legs, blades: standingParts(['#5d6fe0', '#8d63d8'], ['#ff6fc0', '#7dffb0']), sides: wall(BODY, resin, legged) } },
 };

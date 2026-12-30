@@ -23,6 +23,12 @@ const tank = paint('fluidTank', PINK, /* glsl */`
   vec2 u = tbBubbles(q, 0.75, 1.0, w); o = mix(o, ${V('#ffd3ee')}, 0.3 * u.x + 0.65 * min(1.0, u.y)); float g = fract((q.x * 0.8 + q.y) / 5.5), s = tbLine(g - 0.3, 0.05, 0.004 + w) + 0.7 * tbLine(g - 0.385, 0.014, 0.004 + w); tbGlow = 0.72; return mix(o, ${V('#ffe6f6')}, 0.32 * s); `, ALONG + BUBBLES);
 const dark = paint('fluidDark', NAVY, /* glsl */`
   if (abs(n.y) > 0.8) return ${V('#2f3580')}; float x = tbAlong(p, n) / 3.0, i = floor(x), f = (x - i - 0.5) * 3.0, d = abs(f) - 1.47; vec3 o = ${V(NAVY)} * (0.93 + 0.14 * tbH1(i * 3.0)); o = mix(o, ${V('#5a63bd')}, 0.8 * tbLine(d + 0.06, 0.03, w)); return mix(${V('#262b68')}, o, tbIn(d, w)); `, ALONG);
+// The same with the tubes painted on, for land that has no models in front of its walls (hills, rings, blocks that a hill leans on)
+const piped = paint('fluidPiped', NAVY, /* glsl */`
+  if (abs(n.y) > 0.8) return ${V('#2f3580')}; float x = tbAlong(p, n) / 3.0, i = floor(x), f = (x - i - 0.5) * 3.0, y = p.y / 2.37, r = floor(y), h = (y - r) * 2.37 - 0.4, k = clamp(floor(h / 0.56 + 0.5), 0.0, 2.0), a = h - k * 0.56, c = mod(k + r * 3.0, 4.0);
+  vec3 o = mix(${V('#262b68')}, ${V(NAVY)}, tbIn(abs(f) - 1.47, w)); o *= 1.0 - 0.4 * tbIn(abs(a + 0.1) - 0.24, 0.05 + w); vec3 q = c < 0.5 ? ${V('#a6f23a')} : c < 1.5 ? ${V('#ff66bd')} : c < 2.5 ? ${V('#ffc93c')} : ${V('#4fe0ff')};
+  q *= 0.62 + 0.38 * smoothstep(-0.2, 0.06, a); q = mix(q, vec3(1.0), 0.65 * tbLine(a - 0.09, 0.025, w)); float t = tbIn(abs(a) - 0.2, w); tbGlow = 0.45 * t; o = mix(o, q, t);
+  float m = tbRect(vec2(f, a), vec2(0.13, 0.25), 0.05), b = tbIn(m, w); tbGlow *= 1.0 - b; return mix(o, ${V('#eef3ff')} * (0.8 + 0.2 * smoothstep(-0.2, 0.05, a)), b); `, ALONG);
 const WHITE = '#eef3ff';
 function tanks(q) { // white frames round the glass
   const S = newBatch(); mould(S, q.runs, colour(WHITE), bar(-0.06, 0.15, -0.34, -0.0, 0.05), { over: OVER }); mould(S, q.runs, colour('#c8d4f6'), bar(-0.06, 0.17, 0, 0.32, 0.06), { over: OVER, from: 'foot', least: 1.1 });
@@ -42,5 +48,5 @@ export default {
   shape: { overhang: OVER, capT: 0.4, capR: 0.34, capBevel: 0.17, bodyR: 0.34, bodyBevel: 0.12 }, lipShade: 0.76, sideTop: 1.04, sideBottom: 0.82,
   cover: { paint: even(DECK), patch: 8, tint: { warm: [1.05, 1.02, 1], cool: [0.9, 0.93, 1], soft: [0.2, 0.8] }, material: { finish: LIT(0.3), shade: [1, 0.95, 0.75], paint: floor } }, curved: { paint: bent },
   sides: { tint: { warm: [1.02, 1.02, 1], cool: [0.92, 0.92, 1], freq: [1 / 7, 1 / 4, 1 / 7] } },
-  vary: { label: 'Liquid', v2: { label: 'Tanks', sides: wall(PINK, tank, tank, { material: { finish: LIT(0.4) } }), dress: tanks }, v1: { label: 'Tubes', sides: wall(NAVY, dark, dark), dress: tubes } },
+  vary: { label: 'Liquid', v2: { label: 'Tanks', sides: wall(PINK, tank, tank, { material: { finish: LIT(0.4) } }), dress: tanks }, v1: { label: 'Tubes', sides: wall(NAVY, dark, piped), dress: tubes } },
 };
