@@ -28,14 +28,14 @@ export function movementGuide(p) {
     move('Swim',four);
     if (deep || enabled('waterJump')) button('jump',deep ? 'Rise' : 'Hop out');
     button('crouch',deep ? 'Sink' : 'Dive under');
-    if (p._unarmed?.() === false) button('attack',p.loadout?.carry?.item ? 'Throw' : 'Attack',false);
+    if (p._unarmed?.() === false) button('attack',p.loadout?.carry?.item ? 'Put down' : 'Attack',false);
     if (enabled('swimDash')) button('spin',deep ? 'Swim dash' : 'Splash');
     button('action','Interact',false);
   } else if (ledge) {
     title = 'Ledge';
     move('Shimmy',across);
     if (enabled('jump')) button('jump','Pull up');
-    button('action','Let go');
+    button('dive','Let go');
     button('crouch','Drop');
   } else {
     const C = p.climb, k = C?.kind, bars = k === 'bars';
@@ -53,7 +53,7 @@ export function movementGuide(p) {
       button('jump',bars ? 'Swing off' : perch || over ? 'Pole jump' : C?.canHop ? 'Hop up' : 'Jump off');
     }
     if (!over) button('crouch',bars ? 'Drop' : 'Slide down',!bars);
-    button('action','Let go');
+    button('dive','Let go');
     if (k === 'net' && !over && enabled('spin')) button('spin',C.crossable ? 'Spin through' : 'Spin');
   }
   return { title, context, rows, hints };
