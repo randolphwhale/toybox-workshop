@@ -4,7 +4,7 @@
 //              drop (metres of open wall below that), deep (how far in there is land to hide things in), over (where Pipes have hollowed it out: a test of whether one opens the wall there), bend (part of a corner) }], closed, long }
 //   sweep(B, edge, profile, tint)   a moulding: profile = [[out, up], ...], closed, metres from the edge's own line at the height of the lip's underside, clockwise as
 //                                   seen with `out` to the right. foot: heights are measured from the foot of the wall instead. B: a batch (desertKit.js newBatch). Corners are mitred, open ends are shut.
-//   places(edge, every, opts)       evenly spaced spots on each side between two corners: [{ p, out, along, lip, drop, w (metres between two), i, n, low, room (the lip's lowest place within w, and the open wall below that) }]
+//   places(edge, every, opts)       evenly spaced spots on each side between two corners: [{ p, out, along, lip, drop, w (metres between two), i, n, low, room (the lip's lowest place within w, and the open wall below that), tilt (how steeply it climbs) }]
 const round3 = (v) => Math.round(v * 1000) / 1000, key = (p) => p.map(round3).join();
 
 function finish(points, closed) {
@@ -56,7 +56,7 @@ export function places(edge, every, { margin = 0.3, least = 0.6, max = 160, corn
   let from = 0; const cuts = []; for (let i = 1; i < P.length; i++) { const bend = P[i].bend || P[i - 1].bend, sharp = P[i].s - P[i - 1].s < 1e-3; if (bend || sharp) { if (P[i - 1].s > from) cuts.push([from, P[i - 1].s]); from = P[i].s; } } if (edge.long > from) cuts.push([from, edge.long]);
   const whole = edge.closed && cuts.length === 1 && cuts[0][1] - cuts[0][0] > edge.long - 0.01;
   for (const [a, b] of cuts) { const L = b - a - (whole ? 0 : 2 * margin); if (b - a < least) continue; const n = Math.max(1, Math.round(Math.max(0, L) / every)); for (let i = 0; i < n; i++) out.push({ ...at(whole ? a + (i + 0.5) / n * L : a + margin + (n === 1 ? L / 2 : (i + 0.5) / n * L)), w: L / n, i, n }); }
-  for (const q of out) { const a = at(Math.max(0, q.s - q.w / 2 + 0.01)), b = at(Math.min(edge.long, q.s + q.w / 2 - 0.01)); q.low = Math.min(a.lip, b.lip, q.lip); q.room = q.low - Math.max(a.lip - a.drop, b.lip - b.drop, q.lip - q.drop); }
+  for (const q of out) { const a = at(Math.max(0, q.s - q.w / 2 + 0.01)), b = at(Math.min(edge.long, q.s + q.w / 2 - 0.01)); q.low = Math.min(a.lip, b.lip, q.lip); q.tilt = Math.abs(a.lip - b.lip) / Math.max(0.1, b.s - a.s); q.room = q.low - Math.max(a.lip - a.drop, b.lip - b.drop, q.lip - q.drop); }
   const open = P.find((q) => q.over)?.over; if (open) for (let i = out.length - 1; i >= 0; i--) { const q = out[i], n = Math.max(2, Math.ceil(q.w / 0.4)); if (Array.from({ length: n + 1 }, (_, k) => (k / n - 0.5) * q.w).some((d) => open({ x: q.p[0] + q.along[0] * d - q.out[0] * 0.2, z: q.p[2] + q.along[2] * d - q.out[2] * 0.2, nx: q.out[0], nz: q.out[2] }))) out.splice(i, 1); } // (nothing stands in front of a way through)
   if (corners) for (let i = 1; i < P.length; i++) if (P[i].bend && !P[i - 1].bend) { let j = i; while (P[j + 1]?.bend) j++; out.push({ ...at((P[i].s + P[j].s) / 2), corner: true, w: 0, i: 0, n: 1 }); }
   return out;
