@@ -7,6 +7,8 @@ import { createBoard } from './board.js';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(MONS), KINDS = { weapon: 'Weapon', spell: 'Spell', technique: 'Technique' };
 const save = (() => { try { return JSON.parse(localStorage.getItem('summons.proto2')) || {}; } catch { return {}; } })();
+const NOW = { ramrod: 'kettle', king: 'chum', spitter: 'melon', flipshell: 'dolmoss', shellby: 'bobber', flit: 'kite', wobbler: 'lemon' }; // teams saved before the seven were redesigned
+if (save.team) save.team = save.team.map((k) => NOW[k] || k); if (save.kit) save.kit = Object.fromEntries(Object.entries(save.kit).map(([k, v]) => [NOW[k] || k, v]));
 const keep = () => { try { localStorage.setItem('summons.proto2', JSON.stringify({ team, kit, opt })); } catch {} };
 let team = (save.team || ['flurry', 'slime', 'gloomp', 'robinette', 'gumbo']).filter((k) => MONS[k]), kit = save.kit || { slime: { items: ['pasta'], gear: 'battery' }, flurry: { moves: [0, 1, 'hammer', 3], gear: 'collar' }, gloomp: { gear: 'cloak', items: ['snare'] }, robinette: { gear: 'shoes', items: ['bomb'] }, gumbo: { moves: [0, 1, 2, 'barrier'], gear: 'scarf' } };
 const opt = { level: 'gentle', mode: 'speed', size: '5', map: 'garden', board: '9', cower: 'some', pass: 'free', rows: '3', match: '0', dodge: 'on', ...save.opt };
@@ -31,7 +33,7 @@ const hooks = { sound, say, banner };
 // ---------- little pictures of what a move reaches
 function shapePic(m) {
   const n = 9, c = 4, on = new Set(), hit = new Set(), k = (x, y) => y * n + x, add = (s, x, y) => { if (x >= 0 && y >= 0 && x < n && y < n) s.add(k(x, y)); }, D = [[0, -1], [1, 0], [0, 1], [-1, 0]], X = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
-  const u = { x: c, y: c, sp: 'wobbler', team: 0, kind: 'mon', bag: ['bun'], goo: 0 }, blank = { n, units: [u], items: [], traps: [], barriers: [], order: [], turn: 0, mode: 'speed', ground: new Uint8Array(81).fill(m.shape === 'blink' ? 5 : 0) }, r = Math.min(4, m.r || 1);
+  const u = { x: c, y: c, sp: 'lemon', team: 0, kind: 'mon', bag: ['bun'], goo: 0 }, blank = { n, units: [u], items: [], traps: [], barriers: [], order: [], turn: 0, mode: 'speed', ground: new Uint8Array(81).fill(m.shape === 'blink' ? 5 : 0) }, r = Math.min(4, m.r || 1);
   if (['line', 'beam', 'dash', 'pull'].includes(m.shape)) for (const d of D) for (let i = 1; i <= r; i++) add(on, c + d[0] * i, c + d[1] * i); else if (m.shape === 'diag') for (const d of X) for (let i = 1; i <= r; i++) add(on, c + d[0] * i, c + d[1] * i);
   else if (['touch', 'fan', 'flip', 'hurl', 'step', 'suplex'].includes(m.shape)) for (const d of D) add(on, c + d[0], c + d[1]); else if (['swap', 'aid', 'build', 'trap', 'call', 'spy'].includes(m.shape)) { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.abs(x - c) + Math.abs(y - c); if (d && d <= m.r) add(on, x, y); } } else if (m.shape === 'hop') for (const d of D) add(on, c + d[0] * 2, c + d[1] * 2); else for (const [x, y] of targets(blank, u, m)) add(on, x, y);
   const ex = { line: [c, c - r], diag: [c + r, c - r], beam: [c, c - 1], touch: [c, c - 1], fan: [c, c - 1], lob: [c + 1, c - Math.max(1, (m.max || 1) - 1)], leap: [c + 1, c - 2], ring: [c, c], barrier: [c + 1, c - 1], step: [c, c - 1] }[m.shape]; if (ex) for (const [x, y] of area(blank, u, { ...m, r }, ...ex)) add(hit, x, y);

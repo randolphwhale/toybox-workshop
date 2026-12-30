@@ -2,17 +2,10 @@
 import * as THREE from 'three';
 import * as K from '../../src/successor/models/kit.js';
 import heximp from '../../src/successor/models/pieces/pet_heximp.js';
-import ramrod from '../../src/successor/models/pieces/enemy_charger.js';
-import king from '../../src/successor/models/pieces/boss_core.js';
 import tumblet from '../../src/successor/models/pieces/pet_tumblet.js';
-import spitter from '../../src/successor/models/pieces/enemy_turret.js';
-import flipshell from '../../src/successor/models/pieces/cw_flipshell.js';
 import deckcrab from '../../src/successor/models/pieces/pet_deckcrab.js';
-import shellby from '../../src/successor/models/pieces/enemy_shell.js';
 import toad from '../../src/successor/models/pieces/travel_bounder.js';
 import zoomstrut from '../../src/successor/models/pieces/travel_zoomstrut.js';
-import flit from '../../src/successor/models/pieces/enemy_flyer.js';
-import wobbler from '../../src/successor/models/pieces/enemy_walker.js';
 import crate from '../../src/successor/models/pieces/base_crate.js';
 import bomb from '../../src/successor/models/pieces/base_bomb.js';
 import rock from '../../src/successor/models/world/rock.js';
@@ -20,21 +13,21 @@ import tree from '../../src/successor/models/world/tree.js';
 import chest from '../../src/successor/models/world/rpg_loot_chest.js';
 import knight from '../../src/successor/models/pieces/rpg_companion_recruit.js';
 import hocus from '../../src/successor/models/pieces/rpg_quest_giver.js';
-import { CREATURES as NEW } from './creatures.js';
+import { CREATURES } from './creatures.js';
+import { DOTS } from './dots.js';
 import { MONS, THINGS, ITEMS, COLOURS, HUES, SYMBOLS } from './data.js';
 
+const NEW = { ...CREATURES, ...DOTS };
 const { V3 } = K; let N = 9, HALF = 4; // the board can also be 12 or 16 wide: resizeBoard()
 // model, height it is drawn at, and which of its own animations to use for what
 const LOOK = {
-  heximp: { m: heximp, h: 1.12, move: 'walk', hit: 'attack', hurt: 'hurt', win: 'happy' }, ramrod: { m: ramrod, h: 1.0, move: 'charge', hit: 'windup', win: 'idle' },
-  king: { m: king, h: 1.42, move: 'walk', hit: 'roar', hurt: 'hurt', win: 'roar' }, tumblet: { m: tumblet, h: 0.95, move: 'roll', hit: 'tumble', hurt: 'hurt', win: 'tumble' },
-  spitter: { m: spitter, h: 1.12, move: 'idle', hit: 'spit', win: 'aim' }, flipshell: { m: flipshell, h: 0.8, move: 'walk', hit: 'bounced', win: 'walk' },
-  deckcrab: { m: deckcrab, h: 0.85, move: 'walk', hit: 'attack', win: 'happy' }, shellby: { m: shellby, h: 0.9, move: 'walk', hit: 'bounced', cower: 'tuck', win: 'walk' },
+  heximp: { m: heximp, h: 1.12, move: 'walk', hit: 'attack', hurt: 'hurt', win: 'happy' },
+  tumblet: { m: tumblet, h: 0.95, move: 'roll', hit: 'tumble', hurt: 'hurt', win: 'tumble' },
+  deckcrab: { m: deckcrab, h: 0.85, move: 'walk', hit: 'attack', win: 'happy' },
   toad: { m: toad, h: 0.95, move: 'walk', hit: 'attack', win: 'idle' }, zoomstrut: { m: zoomstrut, h: 1.45, move: 'run', hit: 'charge', win: 'jump' },
-  flit: { m: flit, h: 1.25, move: 'idle', hit: 'swoop', win: 'alert' }, wobbler: { m: wobbler, h: 1.0, move: 'walk', hit: 'alert', win: 'alert' },
   knight: { m: knight, h: 1.35, move: 'walk', hit: 'attack', hurt: 'bounced', win: 'join' }, hocus: { m: hocus, h: 1.35, move: 'idle', hit: 'offer', hurt: 'bounced', win: 'cheer' }, mossy: { m: NEW.slime, h: 0.95, opts: { look: 'green' } } };
-for (const [k, h] of Object.entries({ slime: 0.85, gloomp: 1.2, flurry: 1.4, gumbo: 0.95, munch: 0.98, robinette: 1.25, mole: 1.05 })) LOOK[k] = { m: NEW[k], h };
-for (const k of ['slime', 'mossy', 'gloomp', 'flurry', 'gumbo', 'munch', 'robinette', 'mole']) Object.assign(LOOK[k], { move: 'walk', hit: 'attack', hurt: 'hurt', win: 'happy' });
+for (const [k, h] of Object.entries({ slime: 0.85, gloomp: 1.2, flurry: 1.4, gumbo: 0.95, munch: 0.98, robinette: 1.25, mole: 1.05, kettle: 1.1, chum: 1.5, melon: 1.0, dolmoss: 1.05, bobber: 1.05, kite: 1.45, lemon: 1.1 })) LOOK[k] = { m: NEW[k], h };
+for (const k of ['slime', 'mossy', 'gloomp', 'flurry', 'gumbo', 'munch', 'robinette', 'mole', ...Object.keys(DOTS)]) Object.assign(LOOK[k], { move: 'walk', hit: 'attack', hurt: 'hurt', win: 'happy' }); LOOK.bobber.cower = 'tuck';
 const has = (m, a) => (a && m.anims?.includes(a) ? a : null);
 const pos = (x, y) => V3(x - HALF, 0, y - HALF);
 const std = (c) => K.mat(c), mesh = (g, m, p) => { const o = new THREE.Mesh(g, typeof m === 'string' ? std(m) : m); o.castShadow = o.receiveShadow = true; if (p) o.position.set(...p); return o; };
@@ -50,7 +43,7 @@ const BUILD = {
   campfire() { const g = group(); for (let i = 0; i < 3; i++) { const l = mesh(K.rbox(0.72, 0.15, 0.15, 0.06), '#8a5a34', [0, 0.09 + i * 0.05, 0]); l.rotation.y = i * Math.PI / 3; g.add(l); }
     const f = new THREE.Group(); f.position.y = 0.2; f.add(mesh(K.loft([[0, 0.12, 0.12], [0.14, 0.23, 0.23], [0.36, 0.13, 0.13], [0.62, 0.01, 0.01]], { seg: 14, rings: 8 }), K.glow('#ff6a2b')), mesh(K.loft([[0, 0.07, 0.07], [0.1, 0.14, 0.14], [0.24, 0.08, 0.08], [0.4, 0.01, 0.01]], { seg: 12, rings: 8 }), K.glow('#ffd34d'), [0, 0, 0.12])); g.add(f); g.userData.tick = (t) => f.scale.set(1 + 0.06 * Math.sin(t * 9), 1 + 0.12 * Math.sin(t * 7), 1 + 0.06 * Math.sin(t * 9)); return g; },
   sprout() { const g = group(cyl(0.3, 0.22, 0.3, '#d9713c'), cyl(0.34, 0.34, 0.08, '#ee8a4f', [0, 0.26, 0]), cyl(0.035, 0.045, 0.34, '#2f9e4a', [0, 0.3, 0])), top = new THREE.Group(); top.position.y = 0.6; for (const s of [-1, 1]) { const l = mesh(leafGeo(), '#58c55a'); l.rotation.z = -s * 1.05; top.add(l); } top.add(ball(0.09, '#ffd34d', [0, 0.06, 0])); g.add(top); g.userData.tick = (t) => { top.rotation.z = 0.1 * Math.sin(t * 1.7); }; return g; },
-  seedling() { const g = spitter.build({ size: 's' }), w = group(g); g.scale.setScalar(0.62); w.userData.tick = (t) => spitter.animate(g, t, { anim: 'idle' }); return w; },
+  seedling() { const g = NEW.melon.build({}), w = group(g); fit(g, 0.62, 0.62); w.userData.tick = (t) => NEW.melon.animate(g, t, { anim: 'idle' }); return w; },
   castle() { const c = '#eccb83', d = '#d9b265', g = group(cyl(0.36, 0.42, 0.3, c, [0, 0, 0], 8), cyl(0.22, 0.26, 0.3, c, [0, 0.3, 0], 8)); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.add(cyl(0.11, 0.13, 0.42, d, [Math.cos(a) * 0.34, 0, Math.sin(a) * 0.34], 10), mesh(new THREE.ConeGeometry(0.14, 0.18, 10).translate(0, 0.51, 0), '#5fb4ef', [Math.cos(a) * 0.34, 0, Math.sin(a) * 0.34])); } g.add(cyl(0.015, 0.015, 0.36, '#8a5a34', [0, 0.58, 0], 6), mesh(K.rbox(0.2, 0.12, 0.02, 0.008), '#2b86e0', [0.11, 0.86, 0])); return g; },
   steel() { const m = K.mat('#aebccd', { finish: 'metal' }), d = K.mat('#71829a', { finish: 'metal' }), g = group(mesh(K.rbox(0.74, 0.74, 0.74, 0.05), m, [0, 0.38, 0])); for (const s of [-1, 1]) for (const [a, b] of [[0, s], [s, 0]]) { g.add(mesh(K.rbox(a ? 0.06 : 0.78, 0.1, a ? 0.78 : 0.06, 0.02), d, [a * 0.36, 0.08, b * 0.36]), mesh(K.rbox(a ? 0.06 : 0.78, 0.1, a ? 0.78 : 0.06, 0.02), d, [a * 0.36, 0.68, b * 0.36])); const x = mesh(K.rbox(0.86, 0.09, 0.05, 0.02), d, [a * 0.36, 0.38, b * 0.36]); x.rotation.set(0, a ? Math.PI / 2 : 0, 0.72, 'YXZ'); g.add(x); } return g; },
   iceblock: () => group(mesh(K.rbox(0.78, 0.76, 0.78, 0.1, 3), ICE, [0, 0.39, 0]), mesh(K.rbox(0.3, 0.05, 0.02, 0.01), K.glow('#ffffff', { opacity: 0.8 }), [-0.14, 0.6, 0.4])),
@@ -81,7 +74,7 @@ const SHAPE2 = { hp: () => K.extrude([[0, -0.2], [0.19, 0.0], [0.2, 0.13], [0.1,
 function starGeo2() { const g = starGeo(); g.scale(0.72, 0.72, 0.9); return g; }
 function box(o) { const b = new THREE.Box3(), q = new THREE.Box3(); o.updateMatrixWorld(true); o.traverseVisible((m) => { if (!m.isMesh) return; if (m.isSkinnedMesh) { m.computeBoundingBox(); q.copy(m.boundingBox).applyMatrix4(m.matrixWorld); } else { m.geometry.computeBoundingBox(); q.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); } b.union(q); }); return b; }
 function fit(o, h, w = 1.05) { o.scale.setScalar(1); const b = box(o), z = b.getSize(V3(0, 0, 0)), k = Math.min(h / z.y, w * 1.12 / Math.max(z.x, z.z)); o.scale.multiplyScalar(k); const c = b.getCenter(V3(0, 0, 0)); o.position.set(-c.x * k, 0, -c.z * k); return k; }
-export function makeMon(sp) { const L = LOOK[sp], o = L.m.build(L.opts || {}); try { L.m.animate(o, 0.6, { anim: 'idle', dt: 0 }); } catch (e) { console.warn(sp, e); } const g = group(o); fit(o, L.h, sp === 'king' || sp === 'flurry' ? 1.3 : 1.05); return { g, o, L }; }
+export function makeMon(sp) { const L = LOOK[sp], o = L.m.build(L.opts || {}); try { L.m.animate(o, 0.6, { anim: 'idle', dt: 0 }); } catch (e) { console.warn(sp, e); } const g = group(o); fit(o, L.h, sp === 'chum' || sp === 'flurry' ? 1.3 : 1.05); return { g, o, L }; }
 
 // ---------- the painted board: ground and highlights are two pictures laid on the tiles
 const PX = 96;
@@ -198,7 +191,7 @@ export function createBoard(canvas, tagLayer) {
         case 'storm': banner('The storm hurts everyone'); await wait(700); break;
         case 'turn': if (v) { v.cower = false; retag(v); } break;
         case 'spread': for (const [x, y] of e.tiles) ground[y * N + x] = e.c; drawGround(); if (v) puff(v.root.position, COLOURS[e.c].light, 4); sound('paint'); await wait(130); break;
-        case 'walk': if (v) { if (v.under) v.body.visible = false; setAnim(v, has(v.m.L.m, v.m.L.move) || 'idle'); for (let i = 1; i < e.path.length; i++) { const a = e.path[i - 1], b = e.path[i]; face(v, b[0] - a[0], b[1] - a[1]); if (!v.hidden) sound('step'); await go(v, a, b, v.hidden ? 60 : 135, v.m.L.move === 'idle' && v.u.sp !== 'flit' ? 0.12 : 0.03); } setAnim(v, 'idle'); } break;
+        case 'walk': if (v) { if (v.under) v.body.visible = false; setAnim(v, has(v.m.L.m, v.m.L.move) || 'idle'); for (let i = 1; i < e.path.length; i++) { const a = e.path[i - 1], b = e.path[i]; face(v, b[0] - a[0], b[1] - a[1]); if (!v.hidden) sound('step'); await go(v, a, b, v.hidden ? 60 : 135, v.m.L.move === 'idle' && v.u.sp !== 'kite' ? 0.12 : 0.03); } setAnim(v, 'idle'); } break;
         case 'use': {
           await settle(); if (!v) break; say(e.name, v.u, e.c); face(v, e.to[0] - v.u.x || e.dir[0], e.to[1] - v.u.y || e.dir[1]);
           if (!['dash', 'leap', 'hop', 'blink'].includes(e.shape)) { setAnim(v, has(v.m.L.m, v.m.L.hit) || 'idle'); const d = V3(e.dir[0], 0, e.dir[1]).multiplyScalar(['touch', 'fan', 'flip', 'hurl', 'step', 'suplex'].includes(e.shape) ? 0.32 : 0.1), p = v.root.position.clone(); await tween(260, (k) => { v.root.position.copy(p).addScaledVector(d, Math.sin(k * Math.PI)); v.body.scale.set(1 + 0.12 * Math.sin(k * 6.28), 1 - 0.14 * Math.sin(k * 6.28), 1 + 0.12 * Math.sin(k * 6.28)); }); v.root.position.copy(p); v.body.scale.setScalar(1); setTimeout(() => { if (v.anim !== 'idle') setAnim(v, 'idle'); }, 500 / speed); }

@@ -2,19 +2,19 @@
 // One small rig serves all of them: hop > body, with arms, feet and one moving extra (`x`) named on the group.
 import * as THREE from 'three';
 import * as K from '../../src/successor/models/kit.js';
-const { V3, TAU } = K, { sin, cos, abs, max, min, PI } = Math, INK = '#231a2e';
-const me = (g, m, p = [0, 0, 0], r = [0, 0, 0], s = null) => { const o = new THREE.Mesh(g, typeof m === 'string' ? K.mat(m, g.attributes.color ? { vertexColors: true } : {}) : m); o.position.set(...p); o.rotation.set(...r); if (s) o.scale.set(...(typeof s === 'number' ? [s, s, s] : s)); o.castShadow = o.receiveShadow = true; return o; };
-const jo = (parent, p = [0, 0, 0], ...kids) => { const g = new THREE.Group(); g.position.set(...p); g.userData.home = g.position.clone(); if (kids.length) g.add(...kids); parent?.add(g); return g; };
-const rig = () => { const root = new THREE.Group(), hop = jo(root), body = jo(hop); return { root, J: { hop, body, lids: [] } }; };
+const { V3, TAU } = K, { sin, cos, abs, max, min, PI } = Math; export const INK = '#231a2e';
+export const me = (g, m, p = [0, 0, 0], r = [0, 0, 0], s = null) => { const o = new THREE.Mesh(g, typeof m === 'string' ? K.mat(m, g.attributes.color ? { vertexColors: true } : {}) : m); o.position.set(...p); o.rotation.set(...r); if (s) o.scale.set(...(typeof s === 'number' ? [s, s, s] : s)); o.castShadow = o.receiveShadow = true; return o; };
+export const jo = (parent, p = [0, 0, 0], ...kids) => { const g = new THREE.Group(); g.position.set(...p); g.userData.home = g.position.clone(); if (kids.length) g.add(...kids); parent?.add(g); return g; };
+export const rig = () => { const root = new THREE.Group(), hop = jo(root), body = jo(hop); return { root, J: { hop, body, lids: [] } }; };
 const smooth = { seg: 26, rings: 18 };
 // an eye that sits on the surface: white, dark, spark; the dark one can be squeezed shut
 function eye(R, on, x, y, z, w, h, { white = '#ffffff', ink = INK, yaw = x * 1.3, pitch = 0, look = 0 } = {}) {
   const g = jo(on, [x, y, z]); g.rotation.set(pitch, yaw, 0, 'YXZ'); if (white) g.add(me(K.ball(w, h, w * 0.42), white)); const k = white ? 0.62 : 1, p = jo(g, [look * w * 0.3, 0, white ? w * 0.22 : 0]); p.add(me(K.ball(w * k, h * k, w * 0.3), typeof ink === 'string' ? K.mat(ink) : ink), me(K.ball(w * 0.24 * k * 1.4, h * 0.22 * k * 1.4, w * 0.1), K.glow('#ffffff'), [w * 0.24 * k, h * 0.36 * k, w * 0.27])); R.J.lids.push(g); return g;
 }
-const curve = (pts, r, c) => me(K.tube(pts.map((p) => V3(...p)), r, r, { seg: 6, rings: 12 }), c);
+export const curve = (pts, r, c) => me(K.tube(pts.map((p) => V3(...p)), r, r, { seg: 6, rings: 12 }), c);
 const smile = (on, y, z, w, d = 0.05, c = INK, r = 0.016) => on.add(curve([[-w, y, z - w * w * 0.9], [-w * 0.5, y - d * 0.8, z], [0, y - d, z + 0.01], [w * 0.5, y - d * 0.8, z], [w, y, z - w * w * 0.9]], r, c));
-const horn = (l, r) => K.loft([[0, r, r], [l * 0.4, r * 0.78, r * 0.78, l * 0.03], [l * 0.8, r * 0.36, r * 0.36, l * 0.12], [l, 0.004, 0.004, l * 0.2]], { seg: 10, rings: 8 });
-const leaf = (l, w) => K.loft([[0, 0.02, 0.02], [l * 0.25, w * 0.7, 0.035], [l * 0.55, w, 0.03], [l * 0.85, w * 0.45, 0.02], [l, 0.004, 0.004]], { seg: 10, rings: 10 });
+export const horn = (l, r) => K.loft([[0, r, r], [l * 0.4, r * 0.78, r * 0.78, l * 0.03], [l * 0.8, r * 0.36, r * 0.36, l * 0.12], [l, 0.004, 0.004, l * 0.2]], { seg: 10, rings: 8 });
+export const leaf = (l, w) => K.loft([[0, 0.02, 0.02], [l * 0.25, w * 0.7, 0.035], [l * 0.55, w, 0.03], [l * 0.85, w * 0.45, 0.02], [l, 0.004, 0.004]], { seg: 10, rings: 10 });
 
 const slime = (o) => {
   const R = rig(), { body } = R.J, green = o.look === 'green', hi = green ? '#a8ee7c' : '#8fe0ff', lo = green ? '#3fae4c' : '#2f86e6';
@@ -29,7 +29,7 @@ const gloomp = () => {
   const R = rig(), { body } = R.J;
   const g = K.loft([[0.16, 0.02, 0.02, -0.2], [0.22, 0.12, 0.11, -0.13], [0.32, 0.27, 0.25, -0.04], [0.48, 0.37, 0.34], [0.66, 0.39, 0.36], [0.84, 0.32, 0.3], [0.98, 0.19, 0.19, -0.05], [1.08, 0.095, 0.095, -0.13], [1.12, 0.05, 0.05, -0.23], [1.08, 0.012, 0.012, -0.31]], { seg: 30, rings: 28 });
   body.add(me(K.gradY(g, 0.2, 1.0, '#8468c4', '#3a2d58'), K.mat('#ffffff', { rim: 0.35, vertexColors: true })));
-  for (const s of [-1, 1]) { eye(R, body, s * 0.145, 0.72, 0.325, 0.085, 0.115, { white: null, ink: K.glow('#ffe06a'), yaw: s * 0.4 }); body.add(me(K.ball(0.032, 0.062, 0.02), INK, [s * 0.135, 0.71, 0.352], [0, s * 0.4, 0])); }
+  for (const s of [-1, 1]) { eye(R, body, s * 0.145, 0.72, 0.335, 0.05, 0.08, { white: null, ink: K.glow('#ffe06a'), yaw: s * 0.4 }); }
   // a wide grin with two teeth
   const mouth = K.extrude([[-0.17, 0.05], [-0.08, 0.015], [0, 0.005], [0.08, 0.015], [0.17, 0.05], [0.12, -0.06], [0, -0.115], [-0.12, -0.06]], 0.05, { bevel: 0.012, curve: true }); body.add(me(mouth, '#1c1430', [0, 0.555, 0.335], [0.06, 0, 0])); for (const s of [-1, 1]) body.add(me(new THREE.ConeGeometry(0.032, 0.07, 8), '#ffffff', [s * 0.075, 0.545, 0.366], [PI, 0, 0]));
   for (const s of [-1, 1]) { const a = jo(body, [s * 0.36, 0.52, 0.08]); a.add(me(K.loft([[0, 0.05, 0.05], [0.09, 0.075, 0.07], [0.19, 0.105, 0.085], [0.26, 0.07, 0.06], [0.285, 0.02, 0.02]], { seg: 14, rings: 10 }), '#7a5fb8', [0, 0, 0], [0.5, 0, -s * 1.9])); R.J[s < 0 ? 'armL' : 'armR'] = a; }
@@ -39,7 +39,7 @@ const flurry = () => {
   const R = rig(), { body } = R.J, W = '#f6fbff', S = '#c9e2f5', B = '#5fa8dc';
   body.add(me(K.gradY(K.loft([[0.14, 0.3, 0.27], [0.22, 0.46, 0.4], [0.42, 0.53, 0.46], [0.64, 0.5, 0.43], [0.86, 0.42, 0.37], [1.06, 0.33, 0.3], [1.2, 0.18, 0.17], [1.25, 0.05, 0.05]], { seg: 34, rings: 26, f: (u, v) => 1 + 0.035 * sin(u * TAU * 9) * K.sstep(0.02, 0.2, v) * (1 - K.sstep(0.35, 0.6, v)) }), 0.15, 0.75, S, W), '#ffffff'));
   body.add(me(K.ball(0.25, 0.225, 0.1), B, [0, 0.86, 0.315], [-0.12, 0, 0])); // face
-  for (const s of [-1, 1]) { eye(R, body, s * 0.095, 0.9, 0.405, 0.055, 0.07, { yaw: s * 0.2 }); body.add(me(horn(0.24, 0.07), '#ffd98a', [s * 0.22, 1.08, 0], [0, s * 0.4, -s * 0.75]), me(K.ball(0.095, 0.034, 0.045), W, [s * 0.1, 1.0, 0.39], [0, 0, -s * 0.16])); }
+  for (const s of [-1, 1]) { eye(R, body, s * 0.1, 0.885, 0.403, 0.034, 0.052, { white: null, yaw: s * 0.3 }); body.add(me(horn(0.24, 0.07), '#ffd98a', [s * 0.22, 1.08, 0], [0, s * 0.4, -s * 0.75]), me(K.ball(0.095, 0.034, 0.045), W, [s * 0.1, 1.0, 0.39], [0, 0, -s * 0.16])); }
   body.add(me(K.extrude([[-0.12, 0.025], [0, 0.005], [0.12, 0.025], [0.08, -0.055], [0, -0.08], [-0.08, -0.055]], 0.04, { bevel: 0.01, curve: true }), '#24405c', [0, 0.785, 0.405], [0.1, 0, 0])); for (const s of [-1, 1]) body.add(me(new THREE.ConeGeometry(0.024, 0.06, 8), '#ffffff', [s * 0.065, 0.765, 0.435]));
   for (let i = 0; i < 3; i++) body.add(me(leaf(0.24 - i * 0.03, 0.07), W, [(i - 1) * 0.07, 1.18, 0], [0.1, 0, (1 - i) * 0.55]));
   for (const s of [-1, 1]) { const a = jo(body, [s * 0.4, 0.82, 0.04]); a.add(me(K.gradY(K.loft([[-0.56, 0.05, 0.05], [-0.52, 0.15, 0.14], [-0.4, 0.185, 0.17], [-0.22, 0.15, 0.15], [0, 0.14, 0.15], [0.09, 0.06, 0.06]], { seg: 18, rings: 14 }), -0.5, -0.1, S, W), '#ffffff', [0, 0, 0], [0, 0, s * 0.42]), me(K.ball(0.1, 0.085, 0.05), B, [s * 0.2, -0.43, 0.13])); R.J[s < 0 ? 'armL' : 'armR'] = a; const f = jo(R.J.hop, [s * 0.23, 0, 0.05]); f.add(me(K.loft([[0, 0.17, 0.22, 0.03], [0.07, 0.19, 0.25, 0.03], [0.17, 0.14, 0.16], [0.24, 0.05, 0.05]], { seg: 18, rings: 10 }), S)); for (let i = -1; i < 2; i++) f.add(me(K.ball(0.05, 0.045, 0.05), B, [i * 0.095, 0.05, 0.255 - abs(i) * 0.03])); R.J[s < 0 ? 'footL' : 'footR'] = f; }
@@ -49,7 +49,7 @@ const gumbo = () => {
   const R = rig(), { body } = R.J, P = '#ffa6cb', D = '#f0679f', H = '#ffc7de';
   body.add(me(K.gradY(K.loft([[0.12, 0.2, 0.2], [0.19, 0.36, 0.34], [0.36, 0.44, 0.41], [0.56, 0.42, 0.39], [0.74, 0.31, 0.29], [0.84, 0.15, 0.14], [0.87, 0.03, 0.03]], { seg: 30, rings: 20 }), 0.15, 0.8, '#ff8dbb', H), '#ffffff'));
   body.add(me(K.loft([[0, 0.125, 0.09], [0.07, 0.14, 0.105], [0.11, 0.125, 0.09]], { seg: 20, rings: 8 }), D, [0, 0.47, 0.355], [PI / 2, 0, 0])); for (const s of [-1, 1]) body.add(me(K.ball(0.026, 0.038, 0.012), '#a23468', [s * 0.048, 0.47, 0.472]));
-  for (const s of [-1, 1]) { eye(R, body, s * 0.165, 0.62, 0.325, 0.065, 0.085, { yaw: s * 0.42, pitch: -0.25 }); const e = jo(body, [s * 0.23, 0.76, 0.02]); e.add(me(K.loft([[0, 0.09, 0.04], [0.09, 0.115, 0.04, 0.02], [0.19, 0.08, 0.03, 0.07], [0.25, 0.01, 0.01, 0.14]], { seg: 14, rings: 10 }), D, [0, 0, 0], [0.25, s * 0.35, -s * 0.5])); }
+  for (const s of [-1, 1]) { eye(R, body, s * 0.165, 0.62, 0.335, 0.038, 0.06, { white: null, yaw: s * 0.42, pitch: -0.25 }); const e = jo(body, [s * 0.23, 0.76, 0.02]); e.add(me(K.loft([[0, 0.09, 0.04], [0.09, 0.115, 0.04, 0.02], [0.19, 0.08, 0.03, 0.07], [0.25, 0.01, 0.01, 0.14]], { seg: 14, rings: 10 }), D, [0, 0, 0], [0.25, s * 0.35, -s * 0.5])); }
   // the bubble: it grows, wobbles and pops
   const x = jo(body, [0, 0.35, 0.43]); x.add(me(K.ball(0.17), K.mat('#ff4f9d', { finish: 'gloss', env: 0.1 }), [0, 0, 0.15]), me(K.ball(0.04, 0.03, 0.01), K.glow('#ffffff'), [-0.06, 0.08, 0.285], [-0.4, -0.4, 0.5])); R.J.bubble = x;
   body.add(curve([[0, 0.42, -0.38], [0.05, 0.46, -0.45], [0.02, 0.52, -0.47], [-0.04, 0.48, -0.49], [0, 0.42, -0.54]], 0.028, D));
@@ -62,7 +62,7 @@ const munch = () => { // a treasure chest that bites
   const lid = jo(base, [0, 0.36, -0.3]); R.J.x = lid; const arch = (r, w) => { const p = []; for (let i = 0; i <= 14; i++) { const a = PI * i / 14; p.push([cos(a) * r, sin(a) * r * 0.82]); } return K.extrude(p, w, { bevel: 0.03 }); };
   lid.add(me(arch(0.33, 0.86), C, [0, 0.02, 0.3], [0, PI / 2, 0])); for (const s of [-1, 1]) lid.add(me(arch(0.35, 0.1), G, [s * 0.36, 0.02, 0.3], [0, PI / 2, 0])); lid.add(me(K.rbox(0.96, 0.08, 0.68, 0.035), D, [0, 0.03, 0.3]), me(K.rbox(0.17, 0.17, 0.07, 0.03), G, [0, 0.12, 0.62]), me(K.ball(0.03, 0.04, 0.02), '#5a1636', [0, 0.12, 0.66]));
   const tooth = new THREE.ConeGeometry(0.052, 0.12, 8); for (let i = 0; i < 6; i++) { lid.add(me(tooth, '#ffffff', [-0.35 + i * 0.14, -0.045, 0.59], [PI, 0, 0])); if (i < 5) base.add(me(tooth, '#ffffff', [-0.28 + i * 0.14, 0.41, 0.29])); }
-  for (const s of [-1, 1]) eye(R, base, s * 0.18, 0.5, 0.05, 0.085, 0.1, { yaw: s * 0.1, white: '#fff3a8', pitch: -0.15 });
+  for (const s of [-1, 1]) eye(R, lid, s * 0.19, 0.195, 0.588, 0.042, 0.066, { white: null, yaw: 0, pitch: -0.62 });
   const t = jo(base, [0.02, 0.37, 0.1]); R.J.tongue = t; t.add(me(K.tube([V3(0, 0, 0), V3(0, 0.05, 0.16), V3(0.01, 0.02, 0.29), V3(0.03, -0.12, 0.34)], (v) => 0.1 * (1 - 0.35 * v), 0.03, { seg: 10, rings: 14 }), '#ff7aa8'));
   for (const [x, z, k] of [[-1, 1, 'footL'], [1, 1, 'footR'], [-1, -1, 'backL'], [1, -1, 'backR']]) { const f = jo(R.J.hop, [x * 0.32, 0, z * 0.2]); f.add(me(K.ball(0.1, 0.085, 0.1), G, [0, 0.075, 0])); R.J[k] = f; }
   return R;
@@ -95,14 +95,21 @@ const mole = () => {
 const gate = (u, a, b, c, d) => K.sstep(a, b, u) * (1 - K.sstep(c, d, u));
 function animate(o, t, { anim = 'idle' } = {}) {
   const J = o.userData.J, soft = J.soft || 1, w = t * TAU * 1.9, hit = anim === 'attack' ? min(1, t / 0.5) : 0, hurt = anim === 'hurt' ? max(0, 1 - t / 0.7) : 0, win = anim === 'happy', go = anim === 'walk';
-  const wind = gate(hit, 0, 0.3, 0.3, 0.5), out = gate(hit, 0.35, 0.55, 0.6, 1), hop = J.hop, b = J.body; let sq = 0.022 * sin(t * 2.6) * soft, y = 0, tilt = 0, roll = 0;
+  const wind = gate(hit, 0, 0.3, 0.3, 0.5), out = gate(hit, 0.35, 0.55, 0.6, 1), hop = J.hop, b = J.body; let sq = 0.022 * sin(t * 2.6) * soft * (J.stiff || 1), y = 0, tilt = 0, roll = 0;
   if (go) { y = abs(sin(w)) * 0.09 * soft; sq += 0.07 * cos(w * 2) * soft; roll = J.footL ? sin(w) * 0.08 : 0; tilt = 0.08; } if (win) { const q = (t * 1.7) % 1; y = 0.34 * 4 * q * (1 - q); sq += q < 0.1 || q > 0.9 ? 0.16 : -0.05; }
   sq += 0.18 * wind * soft - 0.12 * out * soft + 0.2 * hurt * sin(t * 22) * soft; tilt += -0.22 * wind + 0.36 * out - 0.3 * hurt; if (J.float) y += J.float * (1 + sin(t * 2.3));
   hop.position.y = y; b.rotation.set(tilt, 0, roll); b.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
   for (const [k, s] of [['L', -1], ['R', 1]]) { const a = J['arm' + k], f = J['foot' + k], q = J['back' + k]; if (a) a.rotation.set((go ? sin(w) * 0.5 * s : 0.05 * sin(t * 2.6 + s)) + 1.0 * wind - 1.9 * out - (win ? 2.5 : 0), 0, s * (0.06 + 0.05 * sin(t * 2.1) + 0.5 * hurt + (win ? 0.4 : 0))); for (const [g, d] of [[f, 0], [q, PI]]) if (g) { const p = w + (s > 0 ? PI : 0) + d; g.position.copy(g.userData.home); if (go) { g.position.z += cos(p) * 0.09; g.position.y += max(0, -sin(p)) * 0.1; } if (win) g.position.y += y; } }
   if (J.x) { if (o.userData.kind === 'munch') { J.x.rotation.x = -(0.42 + 0.06 * sin(t * 2.2) + 0.55 * wind + (go ? 0.16 * abs(sin(w)) : 0) + (win ? 0.25 * abs(sin(t * 9)) : 0)) * (1 - 0.92 * out); J.tongue.scale.z = 1 + 0.08 * sin(t * 3) - 0.6 * out; J.tongue.rotation.y = 0.18 * sin(t * 1.7); } else if (o.userData.kind === 'mole') J.x.position.y = J.x.userData.home.y + 0.05 * (go ? abs(cos(w)) : 0) + 0.16 * hurt; else J.x.rotation.z = 0.12 * sin(t * 2.3) + 0.25 * (go ? sin(w * 2) : 0); }
+  // what only some of them have: a lid and steam, a spark, lips that purse, a tail on a string, a ring to spin in
+  if (J.lid) J.lid.position.y = J.lid.userData.home.y + 0.03 * max(0, sin(t * 17)) * (go || hit ? 1 : 0.25) + 0.1 * out;
+  if (J.puff) { const u = (t * (go || hit ? 1.5 : 0.5)) % 1; J.puff.scale.setScalar(0.35 + 0.75 * sin(u * PI)); J.puff.position.y = J.puff.userData.home.y + 0.16 * u; J.puff.rotation.y = t; }
+  if (J.spark) { J.spark.scale.set(1, 0.6 + 0.7 * abs(sin(t * 13)) + out, 1); J.spark.visible = t % 1.9 < 1.25 || hit > 0 || win; }
+  if (J.lips) J.lips.scale.setScalar(1 - 0.25 * wind + 0.7 * out); if (J.head) J.head.rotation.x = 0.35 * wind - 0.3 * out + 0.03 * sin(t * 2.1);
+  if (J.tail) J.tail.forEach((q, i) => { q.rotation.z = 0.22 * sin(t * 3 - i * 0.9); q.rotation.x = 0.1 * sin(t * 2.1 - i * 0.7) + (go ? 0.3 : 0); });
+  if (J.ring) { hop.rotation.y = TAU * 2 * K.sstep(0.3, 0.95, hit) * (hit < 1 ? 1 : 0); if (anim === 'tuck') { b.scale.set(1.08, 0.66, 1.08); } }
   if (J.bubble) { const u = (t * 0.32 + 0.35) % 1, k = u < 0.86 ? 0.2 + 0.85 * K.sstep(0, 0.8, u) + 0.03 * sin(t * 9) : max(0.12, 0.2 - (u - 0.86)); J.bubble.scale.setScalar(k * (1 + 0.35 * out)); }
   const shut = hurt > 0.3 || (anim === 'idle' && t % 3.7 > 3.58); for (const l of J.lids) l.scale.y = shut ? 0.14 : 1;
 }
-const wrap = (kind, f) => ({ id: 'sum_' + kind, build(o = {}) { const R = f(o); R.root.userData.J = R.J; R.root.userData.kind = kind; return R.root; }, animate, anims: ['idle', 'walk', 'attack', 'hurt', 'happy'] });
+export const wrap = (kind, f) => ({ id: 'sum_' + kind, build(o = {}) { const R = f(o); R.root.userData.J = R.J; R.root.userData.kind = kind; return R.root; }, animate, anims: ['idle', 'walk', 'attack', 'hurt', 'happy', 'tuck'] });
 export const CREATURES = { slime: wrap('slime', slime), gloomp: wrap('gloomp', gloomp), flurry: wrap('flurry', flurry), gumbo: wrap('gumbo', gumbo), munch: wrap('munch', munch), robinette: wrap('robinette', robinette), mole: wrap('mole', mole) };

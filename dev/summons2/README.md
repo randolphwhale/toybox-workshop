@@ -12,6 +12,7 @@ A playable page outside the game. Nothing here is imported by Toybox. The first 
 | `rules.js` | The whole game: state in, state out, with a list of events. `view(state, side)` is what one side may know (no rival traps or cloaked creatures) |
 | `brain.js` | The computer player. It only ever sees `view()` |
 | `creatures.js` | Seven new models: slime (blue and green), Gloomp, Flurry, Gumbo, Munch, Robinette, Moletrician |
+| `dots.js` | Seven more, in place of borrowed overworld enemies: Kettlehorn, Mount Chum, Meloncholy, Dolmoss, Bobber, Kitewatt, Lemonaid. `dots()` sets the plain dot eyes that mark a Sum Mon (w: Kirby / Adventure Time dot eyes, a rule that may be broken when it suits a design) |
 | `board.js` | The 3D board: shows a state, plays events |
 | `main.js`, `page.html` | Screens and controls |
 | `puzzles.js` | Six one-turn puzzles |
