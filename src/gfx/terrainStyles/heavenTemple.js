@@ -2,8 +2,8 @@
 //   Columns  a row of half columns with gold rings, in front of a rosy wall
 //   Arches   an arcade: round arches with a sky-blue wall behind them. On a tall wall the rows stand on one another
 import * as THREE from 'three';
-import { along, blend, colour, GOLD, picture, rgb, smooth, soft, STONE_LIGHT } from './heavenKit.js';
-import { flatPaint, oneWall, overlay, put, standing, template, turned } from './desertKit.js';
+import { floorPaint, along, blend, colour, GOLD, picture, rgb, smooth, soft, STONE_LIGHT } from './heavenKit.js';
+import { flatPaint, oneWall, put, standing, template, turned } from './desertKit.js';
 import { places, sweep } from './edges.js';
 import { rng } from '../terrainPaint.js';
 
@@ -23,16 +23,16 @@ const S = colour(STONE), S2 = colour('#efdccb'), G = colour(GOLD);
 const BEAM = [[-0.62, 0.05], [-0.06, 0.05], [-0.06, -0.06], [-0.13, -0.17], [-0.13, -0.42], [-0.62, -0.42]], RING = [[-0.2, -0.17], [-0.085, -0.17], [-0.05, -0.215], [-0.085, -0.26], [-0.2, -0.26]];
 const FOOT = [[-0.62, 0.34], [-0.2, 0.34], [-0.13, 0.27], [-0.1, 0.0], [-0.1, -0.05], [-0.62, -0.05]];
 // ---- one half column, a metre high and one wide: shaft with soft flutes. Its head and foot are pieces of their own, so that they never stretch
-const shaft = () => template('heavenShaft', () => turned([[0, -0.02], [0.44, -0.02], [0.44, 0.25], [0.42, 0.6], [0.37, 1.02], [0, 1.02]], 20, { shape: (a) => 1 - 0.09 * (0.5 + 0.5 * Math.cos(a * 10)) }));
-const base = () => template('heavenBase', () => turned([[0, 0], [0.62, 0, 1], [0.62, 0.16, 1], [0.52, 0.18], [0.57, 0.25], [0.56, 0.33], [0.46, 0.37], [0, 0.37]], 16));
-const ring = () => template('heavenRing', () => turned([[0, -0.07], [0.42, -0.07], [0.5, 0], [0.42, 0.07], [0, 0.07]], 16));
-const head = () => template('heavenHead', () => turned([[0, 0], [0.37, 0], [0.4, 0.06], [0.52, 0.2], [0.56, 0.24, 1], [0.6, 0.24, 1], [0.6, 0.38], [0, 0.38]], 16));
+const shaft = () => template('heavenShaft', () => turned([[0, -0.02], [0.44, -0.02], [0.425, 0.55], [0.37, 1.02], [0, 1.02]], 20, { shape: (a) => 1 - 0.09 * (0.5 + 0.5 * Math.cos(a * 10)) }));
+const base = () => template('heavenBase', () => turned([[0, 0], [0.62, 0, 1], [0.62, 0.16, 1], [0.52, 0.18], [0.57, 0.25], [0.56, 0.33], [0.46, 0.37], [0, 0.37]], 10));
+const ring = () => template('heavenRing', () => turned([[0, -0.07], [0.42, -0.07], [0.5, 0], [0.42, 0.07], [0, 0.07]], 10));
+const head = () => template('heavenHead', () => turned([[0, 0], [0.37, 0], [0.4, 0.06], [0.52, 0.2], [0.56, 0.24, 1], [0.6, 0.24, 1], [0.6, 0.38], [0, 0.38]], 10));
 const UP = [0, 1, 0];
 const spot = (q, back, y) => [q.p[0] - q.out[0] * back, y, q.p[2] - q.out[2] * back];
 function mouldings(B, e, least) { const tall = e.points.every((v) => v.drop > least); sweep(B.stone, e, BEAM, S); sweep(B.gold, e, RING, G); return tall; }
 function columns(B, edges) {
   for (const e of edges) { const tall = mouldings(B, e, 1.0); if (tall) sweep(B.stone, e, FOOT, S2, { foot: true });
-    for (const q of places(e, 1.9, { margin: 0.42, least: 0.7, max: 130 })) { const y1 = q.low - 0.4, H = q.room - 0.4, y0 = y1 - H + (tall ? 0.33 : 0); if (H < 0.7) continue; const w = Math.min(0.72, 0.34 + H * 0.12), back = Math.min(OVER + 0.17, q.deep * 0.5), d = Math.min(w, (q.deep - back) / 0.62), at = (y, k = w) => standing(spot(q, back, y), UP, [w, k, d], Math.atan2(q.out[0], q.out[2])), h = y1 - y0;
+    for (const q of places(e, 1.9, { margin: 0.42, least: 0.7, max: 100 })) { const y1 = q.low - 0.4, H = q.room - 0.4, y0 = y1 - H + (tall ? 0.33 : 0); if (H < 0.7) continue; const w = Math.min(0.72, 0.34 + H * 0.12), back = Math.min(OVER + 0.17, q.deep * 0.5), d = Math.min(w, (q.deep - back) / 0.62), at = (y, k = w) => standing(spot(q, back, y), UP, [w, k, d], Math.atan2(q.out[0], q.out[2])), h = y1 - y0;
       put(B.stone, base(), at(y0), S); put(B.stone, head(), at(y1 - 0.36 * w), S); put(B.stone, shaft(), at(y0 + 0.34 * w, h - 0.66 * w), S); put(B.gold, ring(), at(y1 - 0.36 * w), G); if (h > 2.2) put(B.gold, ring(), at(y0 + 0.4 * w), G); } }
 }
 // ---- one bay of the arcade: a plate with a round arch cut out of it. w and h in metres
@@ -53,7 +53,7 @@ function arches(B, edges) {
 }
 const pier = () => template('heavenPier', () => turned([[0, -0.01], [0.62, -0.01, 1], [0.62, 1.01, 1], [0, 1.01]], 12));
 
-const floor = overlay('heavenMarble', marble, 12, FLOOR, 'ground', 1.0);
+const floor = floorPaint('heavenMarble', marble, 12, FLOOR);
 export default {
   id: 'heaven_temple', label: 'Heaven: Temple', words: { cover: 'Marble', earth: 'Wall' }, design: { cover: FLOOR, earth: { v1: SKY, v2: ROSE } },
   shape: { overhang: OVER, capT: 0.4, capR: 0.34, capBevel: 0.12, bodyR: 0.5, bodyBevel: 0.12 }, lipShade: 0.86, sideTop: 1, sideBottom: 0.88, blades: false,
