@@ -12,9 +12,12 @@
 // something sold; no goal or bonus counts that. spendCoins(n) -> bool (false = can't afford), canAfford(n).
 // Events: 'coin' {coins, found, added} for coins picked up or taken, 'purse' {coins, added, why} for every change of the counter.
 // The coin bonus (settings.coinBonus, core/coinBonus.js): every 100 found => +1 heart unless the maker chose otherwise.
+// Health (settings.health, core/health.js): hearts, or points shown as a number or a bar. `hearts` counts ordinary hits either way; health and
+// maxHealth are what the player reads. Event 'health' {change, health} in the same amounts, for the pop-up numbers.
 // checkpoint is {pos: Vector3, yaw} or null (PlayerController falls back to its spawn point).
 import * as THREE from 'three';
 import { coinBonus } from '../core/coinBonus.js';
+import { healthOf, healthWords } from '../core/health.js';
 
 const toV = (p) => (p && p.isVector3 ? p.clone() : Array.isArray(p) ? new THREE.Vector3(+p[0] || 0, +p[1] || 0, +p[2] || 0) : new THREE.Vector3());
 
@@ -26,7 +29,7 @@ export class GameState {
     try { this.host?.sim?.reset?.(); } catch (e) {}
     this.coins = 0; this.keys = 0; this.stars = 0; this.found = 0;
     this.recovery=0;this.wound=0;
-    this.baseHearts = 3; this._heartDebt = 0; this.hearts = 3; this.time = 0;
+    this.setHealth(healthOf(this.host?.level?.settings)); this.time = 0;
     this.finished = false; this.checkpoint = null; this._cpPrev = []; this.deaths = 0;
     this._bonuses = 0;
     const sc = { player: 0, rival: 0 }, self = this;
@@ -46,18 +49,30 @@ export class GameState {
     this._gateToastT = -10; this._winGate = null;
     this._scoreBox = sc; // the two team scores, reachable for the checkpoint rewind
   }
-  // Hearts he can have: his own (baseHearts: 3, plus the containers he found, for good) and what ctx.effects adds while it lasts.
+  // how health works from here on (core/health.js healthOf), starting full. The RPG kit has a health of its own and asks for plain hearts
+  setHealth(h = healthOf()) { this.healthKind = h; this.startHearts = h.points ? h.max / h.hit : h.max; this.baseHearts = this.startHearts; this._heartDebt = 0; this.hearts = this.baseHearts; }
+  // points are whole: a tenth of a hit left over is a point, never less
+  _whole(hearts) { const h = this.healthKind; return h.points ? Math.round(hearts * h.hit) / h.hit : hearts; }
+  get health() { const h = this.healthKind; return h.points ? Math.round(this.hearts * h.hit) : this.hearts; }
+  get maxHealth() { const h = this.healthKind; return h.points ? Math.round(this.maxHearts * h.hit) : this.maxHearts; }
+  // an amount of what the player reads (hearts or points) as hearts, for heal() and damage(): rules count in what is on screen
+  toHearts(n) { const h = this.healthKind; return h.points ? n / h.hit : n; }
+  healthText(n = 1) { return healthWords(this.healthKind, n); } // "1 heart", "10 health"
+  // what one hit takes, in hearts: n = how hard (1 = ordinary), power = the enemy's own (systems/toughness.js)
+  hitHearts(n, power = 1) { const h = this.healthKind; return h.points ? Math.max(1 / h.hit, n * power) : power === 1 ? n * h.hit : Math.max(1, Math.round(n * h.hit * power)); }
+  // Hearts he can have: his own (baseHearts: what he starts with, plus the containers he found, for good) and what ctx.effects adds while it lasts.
   // Setting maxHearts sets his own share, so that the total comes out as asked.
-  get maxHearts() { const e = this.ctx?.effects, own = this.baseHearts; return Math.max(1, Math.min(own + (e?.total('hearts') || 0), Math.max(10, own), e?.total('heartLimit') ?? Infinity)); }
+  get maxHearts() { const e = this.ctx?.effects, own = this.baseHearts; return this._whole(Math.max(1, Math.min(own + (e?.total('hearts') || 0), this.healthKind.points ? Infinity : Math.max(10, own), e?.total('heartLimit') ?? Infinity))); }
   set maxHearts(v) { this.baseHearts = Math.max(1, (+v || 1) - (this.ctx?.effects?.total('hearts') || 0)); }
-  // one more heart container of his own, up to `most`; false when he has that many
-  addHeart(most = 6) { if (this.baseHearts >= most) return false; this.baseHearts++; return true; }
+  // one more heart container of his own, up to three more than he starts with (hearts never pass ten); false when he has that many
+  get mostHearts() { const top = this.startHearts + 3; return this.healthKind.points ? top : Math.min(10, top); }
+  addHeart(most = this.mostHearts) { if (this.baseHearts >= most - 1e-6) return false; this.baseHearts++; return true; }
   fillHearts() { this._heartDebt = 0; this.hearts = this.maxHearts; }
   // an effect gave or took hearts: they come and go filled. Taking never knocks him out, and what was let off is owed, so that putting
   // a hat off and on again never heals.
   heartsMoved(d) {
     if (d && this.hearts > 0 && !this.wound) {
-      const want = this.hearts + d - this._heartDebt; this.hearts = Math.max(1, want); this._heartDebt = this.hearts - want;
+      const want = this.hearts + d - this._heartDebt; this.hearts = Math.max(1, this._whole(want)); this._heartDebt = this.hearts - want;
     }
     this.hearts = Math.min(this.hearts, this.maxHearts);
   }
@@ -66,10 +81,11 @@ export class GameState {
   get ctx() { return this.host?.ctx; }
   _emit(name, payload) { try { this.ctx?.events?.emit(name, payload); } catch (e) { console.error(e); } }
   _sound(name, opts) { try { this.ctx?.audio?.play(name, opts || {}); } catch (e) {} }
-  _purse(n, why) { const was = this.coins; this.coins = Math.max(0, was + n); if (this.coins !== was) this._emit('purse', { coins: this.coins, added: this.coins - was, why }); }
+  _note(what, n, why) { this.ctx?.rewind?.stays.note(what, n, why); } // where it came from, for a death that puts back some things only (play/stays.js)
+  _purse(n, why) { const was = this.coins; this.coins = Math.max(0, was + n); this._note('coins', this.coins - was, why); if (this.coins !== was) this._emit('purse', { coins: this.coins, added: this.coins - was, why }); }
   addCoins(n = 1) {
     n = Number.isFinite(+n) ? +n : 1;
-    if (n > 0) this.found += n;
+    if (n > 0) { this.found += n; this._note('found', n); }
     this._purse(n > 0 ? Math.round(n * Math.max(1, this.host?.level?.ext?.balance?.sparks ?? 1)) : n, n > 0 ? 'coin' : 'lost');
     this._emit('coin', { coins: this.coins, found: this.found, added: n });
     const B = coinBonus(this.ctx?.settings);
@@ -89,8 +105,8 @@ export class GameState {
     if (B.give === 'heart' || B.give === 'life') { // lives without a limit: a heart instead
       if (this.recovery) { this.heal(); return; }
       if (this.hearts >= this.maxHearts) this.addHeart();
-      this.hearts = Math.min(this.maxHearts, this.hearts + 1);
-      this.toast(said + ' +1 heart');
+      this.hearts = this._whole(Math.min(this.maxHearts, this.hearts + 1));
+      this.toast(`${said} +${this.healthText()}`);
     } else if (B.give === 'channel') { this.toast(said); rules?.run?.({ do: 'pulse', channel: B.channel }); } else {
       this.toast(said); rules?.run?.({ do: 'give', value: B.give, n: 1 });
       return; // the rule brings its own sound and words
@@ -105,21 +121,23 @@ export class GameState {
     this._purse(-n, 'spend');
     return true;
   }
-  addKey() { this.keys++; this._emit('key', { keys: this.keys }); return this.keys; }
-  useKey() { if (this.keys <= 0) return false; this.keys--; this._emit('key', { keys: this.keys }); return true; }
-  addStar() { this.stars++; this._emit('star', { stars: this.stars }); return this.stars; }
+  addKey() { this.keys++; this._note('keys', 1); this._emit('key', { keys: this.keys }); return this.keys; }
+  useKey() { if (this.keys <= 0) return false; this.keys--; this._note('keys', -1); this._emit('key', { keys: this.keys }); return true; }
+  addStar() { this.stars++; this._note('stars', 1); this._emit('star', { stars: this.stars }); return this.stars; }
   recover(dt){
     if(!this.recovery||!this.wound)return;
     this.wound=this.wound<=dt+1e-9?0:this.wound-dt;
     if(!this.wound&&this.hearts>0)this.hearts=this.maxHearts;
   }
-  heal(n = 1) { if(this.recovery&&n>0){this.wound=0;return this.hearts=this.maxHearts} n = Number.isFinite(+n) ? +n : 1; this.hearts = Math.min(this.maxHearts, Math.max(0, this.hearts + n)); return this.hearts; }
+  heal(n = 1) { if(this.recovery&&n>0){this.wound=0;return this.hearts=this.maxHearts} n = Number.isFinite(+n) ? +n : 1; this._health(this._whole(Math.min(this.maxHearts, Math.max(0, this.hearts + n)))); return this.hearts; }
+  // hearts change while he plays; coming back after a defeat is no healing to tell about
+  _health(to, moved = to - this.hearts) { const h = this.healthKind, was = this.hearts, by = h.points ? Math.round(moved * h.hit) : moved; this.hearts = to; if (was > 0 && by) this._emit('health', { change: by, health: this.health }); }
   // used by PlayerController.hurt when present
   damage(n = 1) {
     if(this.recovery&&n>0){
       if(this.wound>0||this.hearts<=0)return this.hearts=0;
       this.wound=this.recovery;return this.hearts=1;
-    } n = Number.isFinite(+n) ? +n : 1; this.hearts = Math.max(0, this.hearts - n); return this.hearts; }
+    } n = Number.isFinite(+n) ? +n : 1; this._health(this._whole(Math.max(0, this.hearts - n)), -n); return this.hearts; }
   // S2 sweep: a checkpoint remembers what it stands on (anchor: the supporting collider and its owner, in the owner's frame), so
   // respawnPoint() follows a checkpoint that rides a mover and skips one whose support vanished (crumbled / rule-hidden / removed)
   // or that has nothing under it at all. Earlier checkpoints are kept (newest last) as fallbacks; then the level start.
@@ -220,7 +238,7 @@ export class GameState {
 //    Opt out per level: settings.realRandom = true.
 // 2. Replay: world.sim.record() starts recording the input facade each render frame; world.sim.stopRecording() -> rec
 //    { v:1, level, seed, dt (number, or one per frame when it varied), frames:[[mx, mz, held, lookDx, lookDy]], hashes:[[frame, hash]] } (format shared with
-//    dev/qa/replay.mjs; held bits in REPLAY_BUTTONS order). scheme:2 marks recordings made since running and the spin button: two more
+//    dev/qa/replay.mjs; held bits in REPLAY_BUTTONS order). scheme:3 marks recordings with a dive button of its own; scheme:2 marks recordings made since running and the spin button: two more
 //    held bits (REPLAY_EXTRA) and, on frames that pick a spell, [.., spellSel, spellCycle]. Without it the old attack = spin rule plays. world.sim.play(rec, {onEnd}) feeds the rows back into the input
 //    facade (World's real Input keeps polling but its values are overwritten before every frame) and checks hashes;
 //    world.sim.playing / .replayFrame / .mismatch. stateHash(world) hashes hero + entity poses (32-bit).
@@ -230,7 +248,7 @@ export class GameState {
 //    known)}; world.sim.perf() returns a fresh snapshot.
 // =====================================================================================================================
 export const REPLAY_BUTTONS = ['jump', 'crouch', 'action', 'attack', 'aim', 'cast', 'swap', 'drop', 'whistle', 'respawn'];
-const REPLAY_EXTRA = ['run', 'spin'], REPLAY_ALL = [...REPLAY_BUTTONS, ...REPLAY_EXTRA];
+const REPLAY_EXTRA = ['run', 'spin', 'dive'], REPLAY_ALL = [...REPLAY_BUTTONS, ...REPLAY_EXTRA], LINKED = 1 << 20; // LINKED: Interact and dive were one press (a controller)
 const MIX = (h) => { h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); return (h ^ (h >>> 16)) >>> 0; };
 const strHash = (s) => { s = String(s); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -326,7 +344,7 @@ export function installSimServices(world) {
   // ---- replay
   const R = { rec: null, play: null };
   const snap = (inp) => {
-    let held = 0; REPLAY_ALL.forEach((k, i) => { if (inp?.[k]?.held) held |= 1 << i; });
+    let held = 0; REPLAY_ALL.forEach((k, i) => { if (inp?.[k]?.held) held |= 1 << i; }); if (inp?.dive?.linked) held |= LINKED;
     const pick = inp?.spellSel >= 0 || inp?.spellCycle ? [inp.spellSel ?? -1, inp.spellCycle || 0] : [];
     return [r3(inp?.move?.x || 0), r3(inp?.move?.z || 0), held, r3(inp?.look?.dx || 0), r3(inp?.look?.dy || 0), ...pick];
   };
@@ -335,6 +353,7 @@ export function installSimServices(world) {
     inp.oldScheme = old; if (!old) { inp.spellSel = sel; inp.spellCycle = cycle; }
     inp.move.x = mx; inp.move.z = mz; if (inp.look) { inp.look.dx = ldx; inp.look.dy = ldy; } inp.lookActive = !!(ldx || ldy);
     REPLAY_ALL.forEach((k, i) => { const b = inp[k]; if (!b) return; if (old && i >= REPLAY_BUTTONS.length) { b.held = b.pressed = b.released = false; return; } const bit = 1 << i, h = !!(held & bit), was = !!(prev & bit); b.held = h; if (h && !was) b.pressed = true; if (!h && was && 'released' in b) b.released = true; });
+    if (inp.dive) { inp.dive.linked = !(scheme >= 3) || !!(held & LINKED); if (!(scheme >= 3)) for (const k of ['pressed', 'held', 'released']) inp.dive[k] = inp.action[k]; } // recorded when Interact was also the dive
     return held;
   };
   const upd0 = world.update;
@@ -398,7 +417,7 @@ export function installSimServices(world) {
     rekey(key) { if (depth > 0) enter(MIX(base ^ (typeof key === 'number' ? key : strHash(key ?? 'rekey'))), 0); },
     reset() { spawnN = 0; frames = 0; seedC = null; },
     stateHash: () => stateHash(world),
-    record(o = {}) { if (o.restart) restartClean(); R.play = null; R.rec = { v: 1, scheme: 2, level: world.level?.name ?? '', seed: seed0(), every: o.hashEvery || 30, dt: [], frames: [], hashes: [] }; return true; },
+    record(o = {}) { if (o.restart) restartClean(); R.play = null; R.rec = { v: 1, scheme: 3, level: world.level?.name ?? '', seed: seed0(), every: o.hashEvery || 30, dt: [], frames: [], hashes: [] }; return true; },
     stopRecording() { const r = R.rec; R.rec = null; if (r) { delete r.every; if (r.dt.length && r.dt.every((d) => d === r.dt[0])) r.dt = r.dt[0]; } return r; },
     get recording() { return !!R.rec; },
     play(rec, o = {}) {

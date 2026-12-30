@@ -19,6 +19,7 @@ import { picture, pixelSize, PIXEL_LINES } from './ui/handheld/pane.js';
 import { configureUi, closeAll as closeAllModals, pausesSim, requestLock, anyOpen as uiAnyOpen, top as uiTop } from './input/uiStack.js';
 import { tickCursor } from './input/cursor.js';
 import { getBindings } from './input/Bindings.js';
+import { keepPictures } from './gfx/keepPictures.js';
 import { ShaderWarmup } from './gfx/shaderWarmup.js';
 import { joinClusters } from './terrain/joins.js';
 import { loadGround } from './gfx/groundFile.js';
@@ -90,6 +91,7 @@ export class App {
     r.debug.checkShaderErrors = !!navigator.webdriver; // reading each shader's error log stalls the first frames: only automated runs do it
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping; // successor look: no filmic curve, like the approved Lad style test (legacy used ACESFilmic at 1.05)
     container.appendChild(r.domElement);
+    this.keep = keepPictures(r, THREE.Texture, () => { picture.times++; dispatchEvent(new Event('resize')); for (const c of document.querySelectorAll('.hh-pane')) c.pane?.again(); }); // painted textures survive a reset of the graphics card
     installDrawCells(r); // merged ground: only the parts in view, and only the shadows that can be seen (gfx/drawCells.js)
     installDepthOrder(r); // fx_overlap: overlapping parts never z-fight (per-draw depth sink, gfx/depthOrder.js)
     picture.source = () => ({ w: r.domElement.width, h: r.domElement.height, size: this._uiPixelSize() }); // the play interface is drawn on the same pixels
@@ -307,6 +309,9 @@ export class App {
       p.teleport(opts.spawnAt); if (opts.spawnYaw != null) p.yaw = opts.spawnYaw;
       this.world.ctx.game.setCheckpoint?.(opts.spawnAt.clone(), p.yaw);
       this.world.ctx.camera?.snapBehind?.();
+      const door = opts.spawnPart && this.world.entities.find((e) => e.part?.id === opts.spawnPart); // he came out of this door: it does not take him straight back
+      if (door?.def?.doorway?.front) this.world.ctx.camera?.snapFront?.();
+      door?.arrived?.();
     }
     this._afterStart();
     this._warm('Getting the level ready\u2026');
@@ -369,7 +374,7 @@ export class App {
         if (this.mode === 'play') { this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear(); closeAllModals('play'); }
         this._clearFront();
         if (!o.game&&!o.areaSave) { if (this.editor) this.editor.replaceLevel(v.level, o.home ? 'Back to the Attic' : 'Travel to ' + (v.level.name || 'level')); else this.store.load(v.level); }
-        const opts = { travel: true, spawnAt: o.spawnAt || null, spawnYaw: o.spawnYaw, level: o.game||o.areaSave ? v.level : null,areaSave:o.areaSave };
+        const opts = { travel: true, spawnAt: o.spawnAt || null, spawnYaw: o.spawnYaw, spawnPart: o.spawnPart, level: o.game||o.areaSave ? v.level : null,areaSave:o.areaSave };
         try { this.env.setLevelSky(v.level.settings); } catch (e) {} // before the level starts: its first rules may change the sky
         if (this.mode === 'play') { this._startWorld(opts); this.lock(); } else this.enterPlay(opts);
         const got = o.carry ? PLAY.carrySummary(o.carry) : '';
@@ -598,6 +603,7 @@ export class App {
   frame() {
     tickCursor();
     const dt = Math.min(this.clock.getDelta(), 1 / 20);
+    if (this.keep.busy) { this._pauseFrame = this._cabinetFrame = null; return; } // the graphics card was reset: the game waits until its textures are back
     if (!this._sceneHold && this._warming()) return;
     // W5: the pause menu really pauses (the world used to keep running behind it)
     if (this.mode === 'play' && this.front) this._frontFrame(dt);
