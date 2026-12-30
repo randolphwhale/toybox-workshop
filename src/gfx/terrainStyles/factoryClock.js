@@ -1,0 +1,50 @@
+// Factory: clockwork. The inside of a giant machine, all brass and enamel.
+//   cogs     plum casing with deep openings, full of brass, copper and cream cog wheels whose teeth mesh. The floor is cream and rose enamel with cogs let into it.
+//   pistons  teal casing with rows of pistons at different heights and red flywheels. The floor is cream and sea green.
+import * as F from './factoryKit.js';
+const { tone, shade } = F;
+const CREAM = '#f7e3ba', PLUM = '#b3658f', TEAL = '#3f9a98', IN = 0.4;
+const enamel = (other, line) => (g, put, R, w, h) => { const n = 8, W = w / n; g.fillStyle = shade(line, 0.9); g.fillRect(0, 0, w, h); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) F.panel(g, i * W + 0.02, j * W + 0.02, W - 0.04, W - 0.04, 0.12, (i + j) % 2 ? other : CREAM, 0.98 + R() * 0.03, 0.03);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) put(i * W, j * W, 0.3, (x, y) => { g.fillStyle = shade(line, 0.62); g.beginPath(); g.arc(x + 0.012, y + 0.018, 0.125, 0, F.TAU); g.fill(); g.fillStyle = shade(line, 1.12); g.beginPath(); g.arc(x, y, 0.12, 0, F.TAU); g.fill(); g.fillStyle = shade(line, 0.94); g.beginPath(); g.arc(x, y, 0.085, 0, F.TAU); g.fill(); g.strokeStyle = shade(line, 0.55); g.lineWidth = 0.024; g.lineCap = 'round'; const t = (i * 5 + j * 3) % 7 * 0.45, c = Math.cos(t) * 0.055, s = Math.sin(t) * 0.055; g.beginPath(); g.moveTo(x - c, y - s); g.lineTo(x + c, y + s); g.stroke(); }); F.worn(g, put, R, w, h, 24, 0.04); };
+const casing = (hex) => (g, put, R, w, h) => { g.fillStyle = shade(hex, 0.62); g.fillRect(0, 0, w, h); for (let j = 0; j < h / 1.5; j++) for (let i = 0; i < w / 1.5; i++) F.panel(g, i * 1.5 + 0.02, j * 1.5 + 0.02, 1.46, 1.46, 0.08, hex, 0.58, 0.025); };
+const flatCog = (g, x, y, N, M, t, c) => { const r = N * M / 2; for (const [dx, dy, k] of [[0.02, 0.035, 0.5], [0, 0, 1]]) { g.fillStyle = shade(c, k); g.beginPath(); for (let i = 0; i < N; i++) for (const [a, q] of [[-0.3, r - M * 0.95], [-0.17, r + M * 0.8], [0.17, r + M * 0.8], [0.3, r - M * 0.95]]) { const u = t + (i + a) / N * F.TAU; g.lineTo(x + dx + Math.cos(u) * q, y + dy + Math.sin(u) * q); } g.fill(); } g.fillStyle = shade(c, 0.55); g.beginPath(); g.arc(x, y, r * 0.62, 0, F.TAU); g.fill(); for (let i = 0; i < 5; i++) { const u = t + i / 5 * F.TAU; g.strokeStyle = c; g.lineWidth = M * 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(u) * r * 0.68, y + Math.sin(u) * r * 0.68); g.stroke(); } g.fillStyle = shade(c, 1.25); g.beginPath(); g.arc(x, y, r * 0.24, 0, F.TAU); g.fill(); };
+const cogsFlat = (g, put, R, w, h) => { casing(PLUM)(g, put, R, w, h); for (let i = 0; i < 2; i++) { const x = (i + 0.36) * w / 2, y = h * 0.55, t = 0.1, at = -0.62, r = (18 + 11) * 0.1 / 2; flatCog(g, x, y, 18, 0.1, t, i ? '#dd8450' : '#efb441'); flatCog(g, x + Math.cos(at) * r, y + Math.sin(at) * r, 11, 0.1, F.mesh(18, t, at, 11), i ? '#efb441' : '#f8e6c2'); } g.fillStyle = PLUM; for (let i = 0; i < 2; i++) g.fillRect(i * w / 2, 0, 0.24, h); g.fillRect(0, 0, w, 0.24); };
+const pistonsFlat = (g, put, R, w, h) => { casing(TEAL)(g, put, R, w, h); for (let i = 0; i < 6; i++) { const x = (i + 0.5) * w / 6, u = [0.5, 1.1, 0.8, 1.3, 0.6, 1][i], b = (x0, ww, y, hh, c) => { const f = g.createLinearGradient(x0 - ww, 0, x0 + ww, 0); f.addColorStop(0, shade(c, 0.6)); f.addColorStop(0.4, shade(c, 1.3)); f.addColorStop(1, shade(c, 0.55)); g.fillStyle = f; g.fillRect(x0 - ww, y, ww * 2, hh); }; b(x, 0.09, 0.2, h - 0.6, '#f3ead6'); b(x, 0.3, u, 0.42, '#e0563c'); b(x, 0.26, h - 1.15, 1.0, '#efb441'); } g.fillStyle = TEAL; g.fillRect(0, 0, w, 0.24); };
+
+function frameOf(K, w, c, dark, z, size) { // the casing round the openings: corner posts, rails and uprights -> the openings [[s0, s1, y0, y1, R], ...]
+  const { F: P, a, b, y0, y1, H } = w, pw = 0.17 * z ** 0.5, OUT = 0.09, top = y1 - (w.top ? 0.03 : 0), brass = tone('#efb441'), out = [];
+  for (const [on, s] of [[w.ca, a], [w.cb, b]]) if (on) { const [x, zz] = F.cornerAt(w, s, pw - OUT); K.post(x, zz, pw, y0, top, c); F.closeCorner(K, w, s, 2 * pw - OUT - 0.02, IN, y0 + 0.01, top - 0.02, dark); }
+  const A = w.ca ? a + 2 * pw - OUT : a, C = w.cb ? b - 2 * pw + OUT : b; if (C - A < 0.1) return out; if (H < 0.55) { K.box(P, A - 0.02, C + 0.02, y0, top, -IN, 0.06, c); return out; }
+  const e = Math.min(0.26, H * 0.13); K.box(P, A - 0.02, C + 0.02, top - e, top, -IN, 0.07, c); K.box(P, A - 0.02, C + 0.02, y0, y0 + e, -IN, 0.07, c); const lo = y0 + e, hi = top - e, floors = Math.max(1, Math.round((hi - lo) / 2.6)), fh = (hi - lo) / floors, B = F.bays(A, C, size, w.plane, w.k);
+  for (const [f, , i] of B) if (i) K.box(P, f - 0.12, f + 0.12, lo - 0.02, hi + 0.02, -IN, 0.065, c);
+  for (let n = 1; n < floors; n++) K.box(P, A - 0.02, C + 0.02, lo + n * fh - 0.12, lo + n * fh + 0.12, -IN, 0.06, c);
+  const bolt = (s, y) => K.disc(P, s, y, 0.05, 0.03, 0.1, brass, { seg: 6, bevel: 0 }); for (const [f, t, i] of B) { if (H > 0.9) for (const y of [top - e / 2, y0 + e / 2]) for (const k of [0.25, 0.75]) bolt(f + (t - f) * k, y); for (let n = 0; n < floors; n++) out.push([f + (i ? 0.12 : 0), t - (i < B.length - 1 ? 0.12 : 0), lo + n * fh + (n ? 0.12 : 0), lo + (n + 1) * fh - (n < floors - 1 ? 0.12 : 0), F.chance(f + t, w.plane, n, w.k), i + n]); }
+  return out;
+}
+function inlay(K, q, cols) { for (const { F: P, R } of F.floorSpots(q, { g: 2, m: 1.25, share: 0.16, at: 0 })) { const c = tone(cols[R() * cols.length | 0]); K.cog(P, 0, 0, 16, 0.12, R() * 6, -0.02, 0.012, c, { deep: c.map((v) => v * 0.55), spokes: 0 }); K.disc(P, 0, 0, 0.62, 0, 0.018, tone('#fff3d8'), { seg: 20, bevel: 0.006 }); K.disc(P, 0, 0, 0.5, 0, 0.022, c, { seg: 20, bevel: 0.006 }); } }
+function cogs(q) {
+  const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone(PLUM, e), T = ['#efb441', '#dd8450', '#f8e6c2', '#efb441'].map((x) => tone(x)), dark = tone('#5a2f4c', e);
+  for (const w of F.wallsOf(q, 0)) for (const [s0, s1, y0, y1, R] of frameOf(K, w, c, dark, z, 2.7)) { const W = s1 - s0, H = y1 - y0, small = Math.min(W, H); if (small < 0.3) continue;
+    // a train of cogs that fits the opening: each one meshes with one before it, and none touches another
+    const M = Math.min(0.105, small * 0.085), placed = [], room = (s, y, r) => Math.min(s - s0, s1 - s, y - y0, y1 - y) + 0.16 * z >= r + M * 0.8, free = (s, y, r, but) => placed.every((o) => o === but || Math.hypot(o.s - s, o.y - y) > o.r + r + M * 2);
+    const N0 = Math.max(8, Math.min(20, Math.floor((small / 2 + 0.06) * 2 / M) - 1)), r0 = N0 * M / 2, one = { s: W > H * 1.2 ? s0 + r0 + (W * 0.5 - r0) * R() * 0.7 : (s0 + s1) / 2, y: H > W * 1.2 ? y0 + r0 + 0.02 : (y0 + y1) / 2, N: N0, r: r0, t: R() * 6 }; placed.push(one);
+    for (let k = 0; k < 60 && placed.length < 6; k++) { const o = placed[R() * placed.length | 0], N = k < 30 ? 9 + (R() * 6 | 0) : 7 + (R() * 3 | 0), r = N * M / 2, at = R() * F.TAU, s = o.s + Math.cos(at) * (o.r + r), y = o.y + Math.sin(at) * (o.r + r); if (room(s, y, r) && free(s, y, r, o)) placed.push({ s, y, N, r, t: F.mesh(o.N, o.t, at, N) }); }
+    placed.forEach((o, i) => { const col = T[(i + (R() * 2 | 0)) % 4]; K.cog(w.F, o.s, o.y, o.N, M, o.t, -0.3, -0.12, col, { hub: tone('#d8543f'), hole: tone('#ffe9b8'), spokes: o.N > 11 ? 5 : 0, deep: dark.map((v) => v * 0.8) }); });
+  }
+  inlay(K, q, ['#efb441', '#dd8450']); return F.parts(K);
+}
+function pistons(q) {
+  const K = new F.Shop(), z = F.fit(q), e = q.shift.earth, c = tone(TEAL, e), dark = tone('#1f5a60', e), steel = tone('#f3ead6'), brass = tone('#efb441'), red = tone('#e0563c'), copper = tone('#dd8450');
+  for (const w of F.wallsOf(q, 0)) for (const [s0, s1, y0, y1, R, i] of frameOf(K, w, c, dark, z, 2.4)) { const W = s1 - s0, H = y1 - y0, P = w.F, up = [0, 1, 0], out = [0, 0, 0]; out[w.o] = w.sg; if (Math.min(W, H) < 0.3) continue;
+    if (i % 3 === 2 && H > 1 && W > 1) { const r = Math.min(W, H) / 2 - 0.1, s = (s0 + s1) / 2, y = (y0 + y1) / 2; F.wheel(K, P, s, y, r, -0.28, -0.1, red, { dark, hub: brass, spokes: 6, turn: R() * 6 }); const t = R() * 6, x = s + Math.cos(t) * r * 0.56, v = y + Math.sin(t) * r * 0.56; K.bar(P, [x, v], [s + (s1 - s) * 0.7 * (R() < 0.5 ? 1 : -1), y0 - 0.12], 0.13, -0.08, 0.01, steel); K.disc(P, x, v, 0.11, -0.1, 0.05, brass, { seg: 10 }); continue; }
+    const n = Math.max(1, Math.round(W / 0.74)), p = W / n, r = Math.min(0.27, p * 0.4), h = H * 0.4, d = -0.18; for (let m = 0; m < n; m++) { const s = s0 + (m + 0.5) * p, lift = 0.5 + 0.5 * Math.sin((m + i * 3) * 2.1), y = y0 + h + 0.06 + (H - h - Math.min(0.34, H * 0.18) - 0.12) * lift, k = Math.min(0.34, H * 0.18);
+      K.lathe(P(s, y0, d), up, [[0, r * 1.12, 1], [h * 0.14, r * 1.12, 1], [h * 0.14, r, 1], [h * 0.8, r, 1], [h * 0.8, r * 1.12, 1], [h * 0.95, r * 1.12, 1], [h, r * 0.8, 1]], m % 2 ? copper : brass, { seg: 10, out, shine: 0.8 }); K.lathe(P(s, y0 + h * 0.9, d), up, [[0, r * 0.36, 1], [H - h * 0.9, r * 0.36, 1]], steel, { seg: 6, out, shine: 0.8 }); K.lathe(P(s, y, d), up, [[0, r * 0.86, 1], [k * 0.14, r, 1], [k * 0.86, r, 1], [k, r * 0.86, 1]], red, { seg: 10, out, shine: 0.8 }); } }
+  inlay(K, q, ['#3f9a98', '#efb441']); return F.parts(K);
+}
+export default {
+  id: 'factory_clock', label: 'Factory: clockwork', words: { cover: 'Floor', earth: 'Casing' }, design: { cover: CREAM, earth: { v1: TEAL, v2: PLUM } }, row: true,
+  shape: { overhang: 0.18, capT: 0.32, capR: 0.16, capBevel: 0.12, bodyR: 0.12, bodyBevel: 0.06 }, lipShade: 0.8, sideTop: 1.0, sideBottom: 0.88, curved: {}, cover: F.COVER(CREAM), sides: F.SIDES, blades: F.loose(0.03),
+  vary: { label: 'Works',
+    v2: { label: 'Cogs', cover: F.COVER(CREAM, F.floorPaint('enamel-rose', CREAM, enamel('#efb39a', '#dda03e'))), sides: F.both('v2', PLUM, F.wallPaint('clock-plum', PLUM, casing(PLUM), 6, 3), F.wallPaint('clock-cogs', PLUM, cogsFlat, 6, 3), IN), dress: cogs },
+    v1: { label: 'Pistons', cover: F.COVER(CREAM, F.floorPaint('enamel-sea', CREAM, enamel('#a5d3c0', '#dda03e'))), sides: F.both('v1', TEAL, F.wallPaint('clock-teal', TEAL, casing(TEAL), 6, 3), F.wallPaint('clock-pistons', TEAL, pistonsFlat, 6, 3), IN), dress: pistons } },
+};
