@@ -68,11 +68,18 @@ import cloudSunset from './cloudSunset.js';
 import cloudScroll from './cloudScroll.js';
 import cloudStorm from './cloudStorm.js';
 
+import dessertCake from './dessertCake.js';
+import dessertIce from './dessertIce.js';
+import dessertChocolate from './dessertChocolate.js';
+import dessertJelly from './dessertJelly.js';
+import dessertBiscuit from './dessertBiscuit.js';
+import dessertCandy from './dessertCandy.js';
+
 const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && a[k] && typeof v === 'object' && !Array.isArray(v) && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; };
 const bare = { ...meadow, cover: { ...meadow.cover, material: {} } }; // the grass's sunlight on strands is not passed on
 export const STYLES = { meadow: { shape: {}, blades: true, offered: true, ...meadow } };
 export function addStyle(s) { STYLES[s.id] = { ...over({ shape: {}, blades: false, ...bare }, s), offered: !!s.offered }; }
-for (const s of [ice, desert, desertLake, desertTown, desertFossil, desertBloom, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy, cloudBillow, cloudSunset, cloudScroll, cloudStorm]) addStyle(s); // one line per style: import it above and name it here
+for (const s of [ice, desert, desertLake, desertTown, desertFossil, desertBloom, canyon, canyonSlot, canyonBasalt, canyonCopper, iceCrystal, iceLake, iceRock, iceIgloo, bogPeat, bogReed, bogMire, bogLily, beachrocks, beachwood, beachcastle, beachcoral, forest, forestTrees, forestAutumn, forestCanopy, cloudBillow, cloudSunset, cloudScroll, cloudStorm, dessertCake, dessertIce, dessertChocolate, dessertJelly, dessertBiscuit, dessertCandy]) addStyle(s); // one line per style: import it above and name it here
 const VARIED = {}; // 'ice~v1' -> the style with that choice's own options
 export const modeOf = (sides) => (sides === 'v1' || sides === 'strata' ? 'v1' : 'v2');
 // the style as it is under one of its two choices (sides: the part's own setting)

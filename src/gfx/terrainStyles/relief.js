@@ -6,6 +6,7 @@
 // slide(t, h, side) -> [e, a, b]: at this height the slanting edge between two flat facets lies at e, in the cell from a to b. Points along the wall move so that some lie right on it
 // along, up: [spacing] or a function (lo, hi) -> coordinates of the grid lines it needs that way; up left out = one line every 0.5 m
 // mean: the usual depth. A block's corners lie back by just that much, so they stay whole and neither stick out nor crumble
+// bands: true = the depth is nearly the same all along a wall and only changes with the height, so it runs on round the corners undiminished
 // carve(net, prims, much): much under 1 = shallower, for a block that is bent round afterwards
 // reach: how far in from the edge a flat top gives way with it (more than the deepest depth)
 const every = (s) => (lo, hi) => { const o = []; for (let i = Math.ceil(lo / s); i * s <= hi; i++) o.push(i * s); return o; }, asLines = (v) => (typeof v === 'function' ? v : every(v));
@@ -13,7 +14,7 @@ const every = (s) => (lo, hi) => { const o = []; for (let i = Math.ceil(lo / s);
 const LEVELS = [0, -0.25, 0.25, -0.5, 0.5];
 // The surface has its points halfway between grid lines. crease(x): a point exactly at x, where the slope changes. gap(x): one just before and one just after, where the depth jumps
 export const crease = (x) => [x - 0.02, x + 0.02], gap = (x) => [x - 0.04, x, x + 0.04];
-export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, slide = null, ...rest }) {
+export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, slide = null, bands = false, ...rest }) {
   const across = asLines(along), high = asLines(up);
   return {
     ...rest,
@@ -25,14 +26,14 @@ export function relief({ depth, mean = 0.2, reach = 0.5, along = 0.4, up = 0.5, 
       const small = prims.map((P) => { const [u, w] = [(P.a + 1) % 3, (P.a + 2) % 3], s = Math.min(P.hi[u] - P.lo[u], P.hi[w] - P.lo[w]); return { k: Math.min(1, Math.max(0.12, (s - 0.6) / 3)), far: Math.min(reach, s * 0.42) }; });
       // and the corners of a block stay whole. A corner where the wall runs on into the next block is none
       const real = new Map(), corner = (i, c, h) => { const key = i * 4 + c + '|' + Math.round(h * 4); let o = real.get(key); if (o === undefined) { const P = prims[i], a = P.a, e = Math.min(0.3, (P.hi[a] - P.lo[a]) / 2); h = Math.max(P.lo[a] + e, Math.min(P.hi[a] - e, Math.round(h * 4) / 4)); const u = (P.a + 1) % 3, w = (P.a + 2) % 3, su = c & 1 ? 1 : -1, sw = c & 2 ? 1 : -1, p = su > 0 ? P.hi[u] : P.lo[u], q = sw > 0 ? P.hi[w] : P.lo[w]; real.set(key, o = !inside(i, p + su * 0.08, q - sw * 0.12, h) && !inside(i, p - su * 0.12, q + sw * 0.08, h) && [p, q]); } return o; };
-      const whole = (i, p, q, h) => { let m = 1; for (let c = 0; c < 4; c++) { const o = corner(i, c, h); if (!o) continue; const d = Math.max(Math.abs(p - o[0]), Math.abs(q - o[1])); if (d < 0.75) { const f = Math.max(0, (d - 0.2) / 0.55); m = Math.min(m, f * f * (3 - 2 * f)); } } return m; };
+      const whole = (i, p, q, h) => { let m = 1; if (bands) return m; for (let c = 0; c < 4; c++) { const o = corner(i, c, h); if (!o) continue; const d = Math.max(Math.abs(p - o[0]), Math.abs(q - o[1])); if (d < 0.75) { const f = Math.max(0, (d - 0.2) / 0.55); m = Math.min(m, f * f * (3 - 2 * f)); } } return m; };
       // cover: only a rim that hangs free is shaped. One that turns into more cover, or runs into a wall, stays put
       const held = prims.map((P) => (P.s ? P.s.cells.flatMap((c) => c.e.flatMap((kind, m) => (kind === 'in' || kind === 'free' || kind === 'low' ? [] : [m < 2 ? [c[m ? 'p1' : 'p0'], c[m ? 'p1' : 'p0'], c.q0, c.q1] : [c.p0, c.p1, c[m > 2 ? 'q1' : 'q0'], c[m > 2 ? 'q1' : 'q0']]]))) : []));
       const loose = (i, p, q) => { let m = 1; for (const [a, b, c, d] of held[i]) m = Math.min(m, Math.max(0, Math.hypot(Math.max(a - p, p - b, 0), Math.max(c - q, q - d, 0)) - 0.3) / 0.5); return m; };
       // the same for one side of a box, s = the way it moves. Behind the side, its relief ends sooner towards a corner, where the next side's begins: they never pull at the same place.
       // Just above and below another block, that block's corners count too, or its foot would stand open where the relief under it lies deeper
       const near = prims.map((P, i) => prims.flatMap((Q, k) => (k === i || (!Q.s && !P.s && Q.a === P.a && [0, 1, 2].every((x) => Q.lo[x] < P.hi[x] + 0.6 && Q.hi[x] > P.lo[x] - 0.6)) ? [k] : [])));
-      const freed = (i, s, c, h, far) => { let m = 1; for (const b of near[i]) { const { a, lo, hi } = prims[b], up = Math.max(lo[a] - h, h - hi[a], 0); if (up > 0.6) continue; const level = Math.min(hi[a] - 0.05, Math.max(lo[a] + 0.05, h));
+      const freed = (i, s, c, h, far) => { let m = 1; if (bands) return m; for (const b of near[i]) { const { a, lo, hi } = prims[b], up = Math.max(lo[a] - h, h - hi[a], 0); if (up > 0.6) continue; const level = Math.min(hi[a] - 0.05, Math.max(lo[a] + 0.05, h));
         for (const dh of LEVELS) for (let k = 0; k < 4; k++) { const o = corner(b, k, level + dh); if (!o) continue; const back = Math.abs(c[s] - o[s]); if (back > far) continue; const f = Math.min(1, Math.max(0, (Math.abs(c[1 - s] - o[1 - s]) - back - 0.2) / 0.55)), e = f * f * (3 - 2 * f); m = Math.min(m, e + (1 - e) * Math.min(1, Math.max(0, up + Math.abs(dh) - 0.1) * 2)); } } return m; };
       // Walls stand on boxes. Each side of the box moves in on its own, and what lies behind it gives way less and less, so nothing can fold over, however tight the corner
       // slide: in each cell of a wall one column of points goes onto the slanting edge and the others spread out evenly either side of it. Not where another block begins or ends
