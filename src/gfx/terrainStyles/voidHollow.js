@@ -23,7 +23,7 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ if (abs(n.y) < 0.9) return c; float w = fw
 export default {
   id: 'voidHollow', label: 'Void: Hollow', words: { cover: 'Skin', earth: 'Hollows' },
   design: { cover: TOP, earth: { v1: SIDE, v2: SIDE } },
-  shape: { overhang: 0.2, capT: 0.44, capR: 0.5, capBevel: 0.2, bodyR: 0.4, bodyBevel: 0.13 },
+  shape: { overhang: 0.16, capT: 0.44, capR: 0.5, capBevel: 0.2, bodyR: 0.4, bodyBevel: 0.13 },
   lipShade: 0.6, sideTop: 1.1, sideBottom: 0.78,
   cover: { paint: quiet(TOP, ['#bff7df', '#94e2c2'], '38'), patch: 8, tint: { warm: [1.05, 1.0, 0.95], cool: [0.87, 0.97, 1.03], soft: [0.2, 0.8] }, glow: 0x0c2018, material: { paint: RINGS } },
   sides: { tint: { warm: [1.08, 1.02, 0.95], cool: [0.84, 0.94, 1.06], freq: [1 / 7, 1 / 4, 1 / 7] }, glow: 0x0c2624, grain, material: {},

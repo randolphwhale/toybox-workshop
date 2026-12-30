@@ -16,7 +16,7 @@ vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ fl
 const CORONA = (light, key) => inside('Corona' + key, EDGE + /* glsl */`
 vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ return mix(lit, ${light}, max(smoothstep(3.6, 5.0, tbBend(p, n)), 0.9 * smoothstep(0.74, 0.92, 1.0 - f) * (1.0 - smoothstep(0.95, 0.995, max(abs(n.x), max(abs(n.y), abs(n.z))))))) /* not on a flat face seen from low down */; }`);
 const LEVELS = inside('Levels', /* glsl */`
-vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ if (abs(n.y) > 0.9) return lit; float y = p.y / 1.4, i = floor(y + 0.5), d = abs(y - i - 0.3 * (tbH(vec3(i, 4.0, 6.0)) - 0.5)) * 1.4 / max(0.4, length(n.xz)), w = max(0.03, px * 0.6); return mix(lit, ${GOLD} * 0.95, (1.0 - smoothstep(w * 0.7, w, d)) * min(1.0, 0.05 / px)); }`);
+vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ if (abs(n.y) > 0.62) return lit; float y = p.y / 1.4, i = floor(y + 0.5), d = abs(y - i - 0.3 * (tbH(vec3(i, 4.0, 6.0)) - 0.5)) * 1.4 / max(0.4, length(n.xz)), w = max(0.03, px * 0.6); return mix(lit, ${GOLD} * 0.95, (1.0 - smoothstep(w * 0.7, w, d)) * min(1.0, 0.05 / px)); }`);
 const LEDGE = inside('Ledge', EDGE + /* glsl */`
 vec3 voidFinish(vec3 p, vec3 n, vec3 lit, vec3 c, float f, vec3 r, float px){ float k = smoothstep(5.0, 8.0, tbBend(p, n)) * step(0.2, abs(n.y)); return mix(lit, ${GOLD} * 0.95, k); }`);
 const FALL = (round) => inside('Fall' + round, /* glsl */`
@@ -35,7 +35,7 @@ const line = (light, key) => ({ runs, K, seed }) => {
 export default {
   id: 'voidEclipse', label: 'Void: Eclipse', words: { cover: 'Dusk', earth: 'Dark' },
   design: { cover: TOP, earth: { v1: SIDE, v2: SIDE } },
-  shape: { overhang: 0.18, capT: 0.36, capR: 0.4, capBevel: 0.12, bodyR: 0.3, bodyBevel: 0.09 },
+  shape: { overhang: 0.16, capT: 0.36, capR: 0.4, capBevel: 0.12, bodyR: 0.3, bodyBevel: 0.09 },
   lipShade: 0.7, sideTop: 1.2, sideBottom: 0.6,
   cover: { paint: quiet(TOP, ['#6f6abf', '#56519f'], '3c'), patch: 8, tint: { warm: [1.1, 1.0, 1.04], cool: [0.85, 0.95, 1.05], soft: [0.2, 0.8] }, glow: 0x16143a },
   sides: { tint: { warm: [1.1, 1.0, 1.05], cool: [0.85, 0.95, 1.05], freq: [1 / 7, 1 / 5, 1 / 7] }, glow: 0x08071a, grain, material: {},

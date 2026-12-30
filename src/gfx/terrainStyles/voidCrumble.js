@@ -28,7 +28,7 @@ function drifting({ runs, K, seed, shift }) {
   return S.mesh(dust(shift?.earth), 'void-cubes');
 }
 export default {
-  id: 'voidCrumble', label: 'Void: Crumbling', words: { cover: 'Plates', earth: 'Blocks' },
+  id: 'voidCrumble', label: 'Void: Crumble', words: { cover: 'Plates', earth: 'Blocks' },
   design: { cover: TOP, earth: { v1: SIDE, v2: SIDE } },
   shape: { overhang: 0.14, capT: 0.4, capR: 0.1, capBevel: 0.055, bodyR: 0.1, bodyBevel: 0.05 },
   lipShade: 0.6, sideTop: 1.12, sideBottom: 0.6,
