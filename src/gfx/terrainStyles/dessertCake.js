@@ -3,7 +3,7 @@
 // Frilled (the whole cake is iced in overlapping frills, from pale cream to strawberry).
 import { canvas, rng, softField, soften } from '../terrainPaint.js';
 import { relief, spot } from './relief.js';
-import { PRESSED, RUN, RING, LEVEL, cloudy, wrap, glsl3, every, poured, warmShade, stand, plantMaterial, lin, sprinkle } from './dessertKit.js';
+import { PRESSED, RUN, ANY, LEVEL, cloudy, wrap, glsl3, every, poured, warmShade, stand, plantMaterial, lin, sprinkle } from './dessertKit.js';
 
 const ICING = '#ff9dbb', SPONGE = '#ffd684', FRILL = '#ffe9d6', ROSE = '#ffa6be';
 const TIER = 1.5, CREAM = 0.3; // metres from one layer of cream to the next, and how thick it is
@@ -57,5 +57,5 @@ export default {
   },
   blades: { density: 0.035, max: 110, margin: 0.6, draw: sprinkles, material: plantMaterial },
   dress: (q) => poured(q),
-  vary: { label: 'Cake', v2: { label: 'Sliced' }, v1: { label: 'Frilled', sides: { curved: { paint: OMBRE(RING(24)) } } } },
+  vary: { label: 'Cake', v2: { label: 'Sliced' }, v1: { label: 'Frilled', sides: { curved: { paint: OMBRE(ANY) } } } },
 };

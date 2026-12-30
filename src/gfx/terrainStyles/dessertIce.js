@@ -2,7 +2,7 @@
 // Its two looks: Waffle (crisp golden waffle, pressed in diamonds) and Flavours (thick scooped layers of strawberry, vanilla and chocolate).
 import { canvas, rng, softField, soften } from '../terrainPaint.js';
 import { relief, drift } from './relief.js';
-import { PRESSED, RUN, RING, TURN, LEVEL, SET, cloudy, wrap, glsl3, every, poured, warmShade } from './dessertKit.js';
+import { PRESSED, RUN, ANY, TURN, LEVEL, SET, cloudy, wrap, glsl3, every, poured, warmShade } from './dessertKit.js';
 
 const MINT = '#a6eecb', WAFFLE = '#ffcc7a', CREAM = '#fff0cf';
 function scooped() { // creamy, with short soft furrows where the scoop went over it
@@ -20,7 +20,7 @@ vec3 tbPaint(vec3 p, vec3 n, vec3 c){ vec4 q = tbSet(p, n, 1.55, 0.6); if (q.w <
 const DIAMONDS = (run, s) => ({ key: 'iceWaffle' + run.length, glsl: run + TURN + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float side = 1.0 - smoothstep(0.80, 0.95, abs(n.y)), x = tbRun(p, n) ${s}, y = p.y * 1.02; vec2 g = vec2(x + y, x - y) / 0.94, f = abs(fract(g) - 0.5), id = floor(g); float d = (0.5 - max(f.x, f.y)) * 0.94 * 0.707, px = length(fwidth(p));
   float ridge = 1.0 - smoothstep(0.045, 0.045 + max(0.09, px), d), far = smoothstep(0.35, 0.1, px); // d: metres from the middle of the nearest ridge
-  ridge = max(ridge, ${run === RUN ? 'tbTurn_(n)' : '0.0'}); tbPress(side * far * 0.075 * ridge); vec3 pit = c * vec3(0.90, 0.72, 0.50) * (0.94 + 0.12 * tbH(vec3(id, 3.0))), toast = c * mix(vec3(1.06, 1.05, 1.0), vec3(0.92, 0.72, 0.5), smoothstep(0.55, 0.8, tbN(p * 0.55 + 3.0)));
+  ridge = max(ridge, ${run === RUN ? 'tbTurn_(n)' : 'tbSeam(n)'}); tbPress(side * far * 0.075 * ridge); vec3 pit = c * vec3(0.90, 0.72, 0.50) * (0.94 + 0.12 * tbH(vec3(id, 3.0))), toast = c * mix(vec3(1.06, 1.05, 1.0), vec3(0.92, 0.72, 0.5), smoothstep(0.55, 0.8, tbN(p * 0.55 + 3.0)));
   return mix(c, mix(pit, toast, ridge), side); }` });
 const T = 1, FLAVOUR = { key: 'iceFlavours', glsl: LEVEL + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float side = 1.0 - smoothstep(0.80, 0.95, abs(n.y)), y = tbLevel(p, n) / ${T.toFixed(1)}, i = floor(y), k = mod(i, 3.0), rough = tbN(p * vec3(0.9, 4.2, 0.9) + vec3(0.0, 1.5 * tbN(p * 0.8), 0.0)) + 0.35 * tbN(p * vec3(2.2, 9.0, 2.2) + 7.0), px = length(fwidth(p));
@@ -40,5 +40,5 @@ export default {
     v1: { paint: () => cloudy(CREAM, ['#fff8e4', '#fbe6be'], { a: '40' }), plain: null, material: { ink: PRESSED, paint: FLAVOUR, finish: warmShade('Scoop', 'vec3(1.08, 0.95, 0.95)'), shade: [0.7, 1, 0.9] }, ...scoops },
   },
   dress: (q) => poured(q, { base: 0.17, cell: 0.62, long: [0.13, 0.32], wide: [0.17, 0.2], thick: 0.27, even: true, chance: 1, name: 'scooped-edge' }),
-  vary: { label: 'Sides', v2: { label: 'Waffle', sides: { curved: { paint: DIAMONDS(RING(24), '* 0.94') } } }, v1: { label: 'Flavours' } },
+  vary: { label: 'Sides', v2: { label: 'Waffle', sides: { curved: { paint: DIAMONDS(ANY, '') } } }, v1: { label: 'Flavours' } },
 };

@@ -1,7 +1,7 @@
 // Dessert, jelly: clear fruit jelly with light in it. Deep in the middle, bright where it turns an edge, and a soft shine on every rim.
 // Its two looks: Moulded (turned out of a fluted mould, tier on tier) and Layered (set in layers of five fruits, with slices of fruit in them).
 import { relief } from './relief.js';
-import { PRESSED, RUN, RING, LEVEL, SET, EDGE, cloudy, glsl3, every } from './dessertKit.js';
+import { PRESSED, RUN, ANY, LEVEL, SET, EDGE, cloudy, glsl3, every } from './dessertKit.js';
 
 const RED = '#ff4a6e', PALE = '#ffb0b8';
 // Light goes through: shade stays bright and full of colour, and edges seen at a slant glow
@@ -17,8 +17,8 @@ const TIER = 2, LOBE = 0.86;
 const FLUTED = { key: 'jellyFluted', glsl: LEVEL + /* glsl */`
 vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float m = tbN(p * 0.45 + 3.0) * 0.65 + tbN(p.zyx * 0.23 + 9.0) * 0.35, f = fract(tbLevel(p, n) / ${TIER.toFixed(1)}); c = mix(c * vec3(0.90, 0.62, 0.68), c * vec3(1.0, 1.15, 1.08), smoothstep(0.1, 0.9, m)); return c * mix(vec3(1.02, 1.75, 1.45), vec3(0.80, 0.42, 0.55), smoothstep(0.0, 0.9, f)); }` };
 // On round land the flutes are only painted
-const ROUND = { key: 'jellyRound', glsl: RING(24) + LEVEL + /* glsl */`
-vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float side = 1.0 - smoothstep(0.80, 0.95, abs(n.y)), y = tbLevel(p, n) / ${TIER.toFixed(1)}, w = abs(cos((tbRun(p, n) + 0.5 * mod(floor(y), 2.0)) * 3.14159265)), px = length(fwidth(p)), h = pow(w, 0.6); tbPress(side * smoothstep(0.3, 0.08, px) * 0.16 * h);
+const ROUND = { key: 'jellyRound', glsl: ANY + LEVEL + /* glsl */`
+vec3 tbPaint(vec3 p, vec3 n, vec3 c){ float side = 1.0 - smoothstep(0.80, 0.95, abs(n.y)), y = tbLevel(p, n) / ${TIER.toFixed(1)}, w = abs(cos((tbRun(p, n) + 0.5 * mod(floor(y), 2.0)) * 3.14159265)), px = length(fwidth(p)), h = pow(w * (1.0 - tbSeam(n)), 0.6); tbPress(side * smoothstep(0.3, 0.08, px) * 0.16 * h);
   return c * mix(vec3(1.02, 1.6, 1.4), vec3(0.80, 0.42, 0.55), smoothstep(0.0, 0.9, fract(y))) * mix(vec3(1.0), vec3(0.55, 0.40, 0.45) + 0.55 * h, side); }` };
 const mould = relief({ reach: 0.7, mean: 0.12, along: 0.145, up: every(TIER, [0.04, 0.2, 0.9, TIER - 0.4, TIER - 0.2, TIER - 0.08, TIER - 0.02]), depth: (t, h) => { const j = Math.floor(h / TIER), f = h / TIER - j, c = Math.abs(Math.cos((t / LOBE + (j & 1 ? 0.5 : 0)) * Math.PI)), top = Math.min(1, Math.max(0, (f - 0.82) / 0.18)), foot = Math.max(0, 1 - f / 0.06), round = 0.17 * (1 - Math.sqrt(1 - top * top)) + 0.05 * foot * foot; return [round + 0.2 * (1 - Math.pow(c, 0.62)) + 0.08 * f, 0.66 + 0.42 * Math.pow(c, 0.5)]; } });
 const L = 1;
@@ -44,5 +44,5 @@ export default {
     v2: { paint: () => cloudy('#ffffff', ['#ffffff', '#ffe8ec'], { a: '40', blur: 5 }), layers: [[999, 0, RED]], material: { paint: FLUTED, finish: LOBES, shade: [0.75, 1.7, 1.3] }, ...mould },
     v1: { paint: () => cloudy(PALE, ['#ff8ba6', '#fb7592'], { a: '40', blur: 5 }), plain: null, material: { paint: FRUITS(RUN), finish: CLEAR, shade: [0.6, 0.8, 0.8] }, ...set },
   },
-  vary: { label: 'Jelly', v2: { label: 'Moulded', sides: { curved: { ink: PRESSED, paint: ROUND } } }, v1: { label: 'Layered', sides: { curved: { paint: FRUITS(RING(24)) } } } },
+  vary: { label: 'Jelly', v2: { label: 'Moulded', sides: { curved: { ink: PRESSED, paint: ROUND } } }, v1: { label: 'Layered', sides: { curved: { paint: FRUITS(ANY) } } } },
 };

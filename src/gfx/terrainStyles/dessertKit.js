@@ -16,14 +16,14 @@ export const every = (period, at) => (lo, hi) => { const o = []; for (let i = Ma
 
 // Real relief for the light, without more points in the model: a paint sets tbBump from a height in metres with tbPress(h), and wears this ink
 export const PRESSED = { key: 'pressed', bump: true, glsl: 'vec2 tbBump = vec2(0.0);\nvoid tbPress(float h){ tbBump = vec2(dFdx(h), dFdy(h)); }\nvec3 tbInk(vec2 p, vec3 c){ return c; }\n' };
-// Where a point lies along a wall. On blocks it runs on round every corner; on round land it goes round the middle, in `n` whole parts
+// Where a point lies along a wall. On blocks it runs on round every corner
 export const RUN = 'float tbRun(vec3 p, vec3 n){ return p.x + p.z; }\n';
 // 1 where a block turns a corner: marks that run along the wall make way there, since they come back the other way on the next side
 export const TURN = 'float tbTurn_(vec3 n){ return smoothstep(0.26, 0.42, min(abs(n.x), abs(n.z))); }\n';
-// Land of other shapes has both: round walls (they face away from the middle) go round the middle, flat walls at any turn go straight along
-export const RING = (n) => `float tbRun(vec3 p, vec3 n){ vec2 m = n.xz / max(0.001, length(n.xz)), a = abs(m); float bend = length(fwidth(n)) / max(1e-5, length(fwidth(p))), out_ = abs(dot(m, p.xz)) / max(0.001, length(p.xz));
-  if (min(a.x, a.y) < 0.003 || bend >= 1.0) return p.x + p.z; return bend > 0.012 || out_ > 0.996 ? (atan(p.x, p.z) / 6.28318531 + 0.5) * ${n.toFixed(1)} : dot(p.xz, vec2(m.y, -m.x)); }\n`;
-
+// Land of other shapes (and blocks joined to it) has walls at any turn, round or flat. Which way a wall faces picks one of eight directions to measure
+// along. (Never where its middle is: in play the pieces are merged, and `p` is then a place in the level.) tbSeam: 1 on the lines where the direction changes
+export const ANY = `float tbRun(vec3 p, vec3 n){ float a = floor(atan(n.x, n.z) / 0.78539816 + 0.5) * 0.78539816; return dot(p.xz, vec2(cos(a), -sin(a))); }
+float tbSeam(vec3 n){ float f = fract(atan(n.x, n.z) / 0.78539816), w = length(fwidth(n)); return w > 0.4 ? 0.0 : 1.0 - smoothstep(0.012 + w, 0.024 + 2.0 * w, abs(f - 0.5) * 0.78539816); }\n`;
 // The height a layer is read at. A face cut flat, up or down, shows the layer just inside it, never the one that would begin there
 // (a block's foot goes on 6 cm into the ground: that bit belongs to the layer above it)
 export const LEVEL = 'float tbLevel(vec3 p, vec3 n){ float y = p.y - 0.06 * n.y * smoothstep(0.6, 0.9, abs(n.y)); return y > -0.1 && y < 0.02 ? 0.02 : y; }\n';

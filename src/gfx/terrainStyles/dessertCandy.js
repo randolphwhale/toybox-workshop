@@ -2,7 +2,7 @@
 // round, polished) and Allsorts (sugary slabs of every colour, with liquorice pressed between them).
 import { canvas, rng, softField, soften } from '../terrainPaint.js';
 import { relief } from './relief.js';
-import { PRESSED, RUN, RING, LEVEL, cloudy, wrap, glsl3, every, warmShade, gloss } from './dessertKit.js';
+import { PRESSED, RUN, ANY, LEVEL, cloudy, wrap, glsl3, every, warmShade, gloss } from './dessertKit.js';
 
 const LEMON = '#fff06a', MINT = '#fff4f2', SUGAR = '#fff0e4';
 function sherbet() { return canvas(512, 512, (g, S) => { const R = rng(81); g.fillStyle = LEMON; g.fillRect(0, 0, S, S); softField(g, S, 9, 60, 30, 90, ['#fff48e', '#fde552'], '40'); soften(g, S, S, 3);
@@ -32,5 +32,5 @@ export default {
     v2: { paint: () => cloudy('#ffffff', ['#ffffff', '#ffe9e9'], { a: '40', blur: 4 }), layers: [[999, 0, MINT]], material: { ink: PRESSED, paint: STRIPES(RUN, `${(1 / W).toFixed(4)}`), finish: POLISH, shade: [0.6, 1, 0.9] } },
     v1: { paint: sugared, plain: null, material: { ink: PRESSED, paint: PRESSED_IN, finish: warmShade('Sort', 'vec3(1.06, 0.95, 0.96)'), shade: [0.8, 1, 0.9] }, ...pile },
   },
-  vary: { label: 'Candy', v2: { label: 'Rock', sides: { curved: { paint: STRIPES(RING(24), '0.5') } } }, v1: { label: 'Allsorts' } },
+  vary: { label: 'Candy', v2: { label: 'Rock', sides: { curved: { paint: STRIPES(ANY, `${(1 / W).toFixed(4)}`) } } }, v1: { label: 'Allsorts' } },
 };

@@ -2,7 +2,7 @@
 // hem) and Macaron (towers of pastel macarons: smooth shells on a frilly foot, with cream between the halves).
 import { canvas, rng, softField, soften } from '../terrainPaint.js';
 import { relief } from './relief.js';
-import { PRESSED, RUN, RING, LEVEL, cloudy, wrap, glsl3, every, poured, warmShade } from './dessertKit.js';
+import { PRESSED, RUN, ANY, LEVEL, cloudy, wrap, glsl3, every, poured, warmShade } from './dessertKit.js';
 
 const ICING = '#fff8f0', GINGER = '#eba35e', SHELL = '#cdb2f2', ALMOND = '#fff1df';
 function royal() { return canvas(512, 512, (g, S) => { const R = rng(71); g.fillStyle = ICING; g.fillRect(0, 0, S, S); softField(g, S, 9, 40, 60, 130, ['#fffdf8', '#f4e8e6'], '60'); g.lineCap = 'round'; for (let i = 0; i < 12; i++) { const x = R() * S, y = R() * S, r = 70 + R() * 80, a = R() * 6.28, l = 0.8 + R() * 0.7; wrap(S, S, (ox, oy) => { for (const [d, w, col] of [[0, 20, 'rgba(255,255,255,0.28)'], [15, 12, 'rgba(222,200,206,0.10)']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x + ox, y + oy, r + d, a, a + l); g.stroke(); } }); } soften(g, S, S, 5); }); }
@@ -41,7 +41,7 @@ export default {
     v2: { paint: baked, layers: [[999, 0, GINGER]], material: { ink: PRESSED, paint: PIPED(RUN, '1.30'), finish: SPICE, shade: [0.7, 0.9, 1.05] }, ...slabs },
     v1: { paint: () => cloudy(ALMOND, ['#fff8ec', '#fbe8d2'], { a: '30' }), plain: null, material: { ink: PRESSED, paint: STACK(RUN), finish: SOFT, shade: [0.8, 1, 0.8] }, ...macarons },
   },
-  vary: { label: 'Biscuit', v2: { label: 'Gingerbread', sides: { curved: { paint: PIPED(RING(16), '1.0') } }, dress: (q) => poured(q, { base: 0.07, cell: 0.42, long: [0.16, 0.16], wide: [0.14, 0.14], even: true, chance: 1, name: 'scalloped-icing' }) },
-    v1: { label: 'Macaron', words: { cover: 'Shell', earth: 'Macarons' }, design: { cover: SHELL }, shape: { overhang: 0.17, capT: 0.5, capR: 0.6, capBevel: 0.2 }, sides: { curved: { paint: STACK(RING(24)) } },
+  vary: { label: 'Biscuit', v2: { label: 'Gingerbread', sides: { curved: { paint: PIPED(ANY, '1.0') } }, dress: (q) => poured(q, { base: 0.07, cell: 0.42, long: [0.16, 0.16], wide: [0.14, 0.14], even: true, chance: 1, name: 'scalloped-icing' }) },
+    v1: { label: 'Macaron', words: { cover: 'Shell', earth: 'Macarons' }, design: { cover: SHELL }, shape: { overhang: 0.17, capT: 0.5, capR: 0.6, capBevel: 0.2 }, sides: { curved: { paint: STACK(ANY) } },
       cover: { paint: () => cloudy(SHELL, ['#d5bdf5', '#c7acee'], { a: '40', n: 50, blur: 5 }), glow: 0x1c1430, tint: { warm: [1.04, 1.0, 0.98], cool: [0.94, 0.96, 1.0] }, material: { finish: SOFT } } } },
 };
