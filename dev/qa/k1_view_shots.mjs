@@ -71,7 +71,7 @@ if (want('20') || want('21')) {
   await ev(() => { app.editor.setSelection?.([]); app.editor.ui.refreshAll?.(); }); await sleep(400);
   if (want('20')) {
     // the View group is in the Level Settings (props panel with nothing selected): scroll it into view
-    await ev(() => { const s = [...document.querySelectorAll('.tb-sec-title')].find((e) => e.textContent.trim() === 'View'); s?.scrollIntoView?.({ block: 'center' }); });
+    await ev(() => { const s = [...document.querySelectorAll('.tb-xsec-t')].find((e) => e.textContent.trim() === 'View'); s?.scrollIntoView?.({ block: 'center' }); });
     await sleep(400); await shot('20_editor_view_settings');
   }
   if (want('21')) {
