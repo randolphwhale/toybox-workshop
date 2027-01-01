@@ -1,0 +1,36 @@
+// What is solid of a piece that is joined into one planet with others (terrain/planetJoins.js), for whoever the planet does not pull,
+// and for the camera: upright heights, like those of a single planet (parts/planetOptions.js), but read from the joined shape.
+// So there is no groove between two of them, and the filled corners are solid too.
+import {Vector3 as V} from 'three';
+import {surface} from '../collision/shapes.js';
+import {onSkin,throughShape} from './planetShapes.js';
+
+// Those that have one top and one underside over every spot. A pipe or a ring keeps its own colliders, which are made of several
+const PLAIN=new Set(['block','ball','disc','log','cone','acorn','slope','hill','drawn']);
+
+// The collider of member i, in the piece's own units. null: it keeps those it has
+export function joinedSolid(J,i,scale,flags={}){
+ const m=J.members[i];if(!PLAIN.has(m.shape.kind))return null;
+ const [w,h,d]=m.box.size,[ax,az]=m.box.at,pad=.7*m.edge,W=w+2*pad,H=h+2*pad,D=d+2*pad,step=Math.max(.12,.35*m.edge),p=new V(),cells=new Map(),meet=onSkin(J),through=throughShape(J);
+ const out=(x,y,z)=>p.set(x*m.c+z*m.s+m.pos[0],y+m.pos[1],-x*m.s+z*m.c+m.pos[2]),gap=(x,y,z)=>J.sum(out(x,y,z));
+ // [top, underside] over a spot, in metres of the piece. null: there is nothing
+ function column(x,z){
+  let at=0,best=Infinity;for(let k=0;k<7;k++){const y=-pad+H*(k+.5)/7,g=gap(x,y,z);if(g<best){best=g;at=y}}
+  for(let s=H/14;best>=0&&s>.02;s/=2)for(const y of [at-s,at+s]){const g=gap(x,y,z);if(g<best){best=g;at=y}}
+  if(best>=0)return null;
+  const go=way=>{let y=at,last=at;for(let k=0;k<200;k++){const g=gap(x,y,z);if(g>=0){let a=last,b=y;for(let q=0;q<14;q++){const c=(a+b)/2;if(gap(x,c,z)<0)a=c;else b=c}return a}last=y;y+=way*Math.max(.05,-g*.8);if(y>h+pad||y<-pad)return gap(x,y=Math.max(-pad,Math.min(h+pad,y)),z)<0?y:go2(last,y)}return y};
+  const go2=(a,b)=>{for(let q=0;q<14;q++){const c=(a+b)/2;if(gap(x,c,z)<0)a=c;else b=c}return a};
+  return [go(1),go(-1)];
+ }
+ const corner=(a,b)=>{const k=a*65536+b;let c=cells.get(k);if(c===undefined)cells.set(k,c=column(ax+a*step,az+b*step));return c};
+ const none=[-1e6,1e6],read=which=>(u,v)=>{
+  const x=u*W/2,z=v*D/2,a=Math.floor(x/step),b=Math.floor(z/step),s=x/step-a,t=z/step-b,c=[corner(a,b),corner(a+1,b),corner(a,b+1),corner(a+1,b+1)];let y;
+  if(c.every(Boolean)){y=(c[0][which]*(1-s)+c[1][which]*s)*(1-t)+(c[2][which]*(1-s)+c[3][which]*s)*t}
+  else if(c.some(Boolean)){const own=column(ax+x,az+z);if(!own)return none[which];y=own[which]}else return none[which];
+  if(y>-pad+.01&&y<h+pad-.01){out(ax+x,0,az+z);const y2=meet(p.x,p.y,p.z,0,1,0,y,.15);if(Number.isFinite(y2))y=y2}
+  return (y+pad)/H;
+ };
+ const [a,b,c]=scale,col=surface(W/a,H/b,D/c,read(0),[ax/a,-pad/b,az/c],flags,read(1)),q=new V(),r=new V();
+ col.along=(ox,oy,oz,dx,dy,dz,list)=>{q.copy(out(ax+ox*W/2,-pad+oy*H,az+oz*D/2));r.set(dx*W/2*m.c+dz*D/2*m.s,dy*H,-dx*W/2*m.s+dz*D/2*m.c);return through(q.x,q.y,q.z,r.x,r.y,r.z,list)};
+ col.gap=(x,y,z)=>J.gap(out(x,y,z))*.7-.05;return col;
+}

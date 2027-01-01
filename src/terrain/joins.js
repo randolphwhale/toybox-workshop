@@ -15,10 +15,14 @@
 //   own part of the shape (gfx/passage.js).
 import { pinGround } from '../gfx/pinGround.js';
 import { partYaw } from '../core/math.js';
-import { partGroups } from '../core/LevelStore.js';
+import { goesWith, rigidNames } from './stays.js';
 import { GRASS_FACES, grassFacesOf, landFacesOf } from '../gfx/terrainBlock.js';
 import { dress } from '../gfx/appearance.js';
 import { obstruct, passageThrough } from '../gfx/passage.js';
+import { Group } from 'three';
+import { joinedPlanet } from '../gfx/joinedPlanet.js';
+import { joinedSolid } from '../play/joinedSolids.js';
+import { joinsPlanets, planetSets } from './planetJoins.js';
 import { fatesOf } from './fates.js';
 import { boxOf, isBent, placeAll, placeOne } from './landShapes.js';
 import { fieldOf, hollowSolids } from './hollow.js';
@@ -51,19 +55,15 @@ const TOUCH = 0.02, LEVEL = [0.2, 0.02, 0.2], // walls this close to level with 
 const TURN = { top: 'top', bottom: 'bottom', front: 'right', right: 'back', back: 'left', left: 'front' }; // a quarter turn left
 const obj = (v) => (v && typeof v === 'object' ? v : null);
 
-const rigidName = (p) => { const m = obj(p.props?.$motion); return m?.rigid ? (typeof m.rigid === 'string' ? m.rigid : partGroups(p)[0]) || null : null; };
 // what must be equal for two blocks to join; null = never joins
 // false terrain: 'plain' never shows itself, 'reveal' clears when Lad walks in
 const falseKind = (p) => (obj(p.props?.$look)?.passage ? 'reveal' : p.props?.passage === 'scenery' ? 'plain' : '');
 function joinKey(p, def, rigid, fate) {
   const pr = p.props || {}, look = obj(pr.$look) || {};
   if (!def?.joins || pr.join === 'off' || pr.sectionCount > 1 || pr.surfaceMoon || pr.planet || look.invisible || look.channel) return null;
-  const own = rigidName(p), ride = own ? [own] : partGroups(p).filter((g) => rigid.has(g));
-  if (ride.length > 1 || (obj(pr.$motion) && !own)) return null;
-  let hidden = ''; if (pr.$hidden) { hidden = partGroups(p)[0]; if (!hidden) return null; }
-  const goes = fate ? fate(p) : ''; if (goes === null) return null;
+  const go = goesWith(p, rigid, fate); if (!go) return null;
   const { passage, radius, ...seen } = look; // being false is a secret: it never counts as looking different
-  return JSON.stringify([def.joinsAs || p.type, LOOK.map((k) => { const v = (k === 'passage' && pr[k] === 'scenery' ? null : pr[k]) ?? def.props?.[k]?.default ?? null; return SAME[v] || v; }), seen, ride[0] || '', hidden, goes]);
+  return JSON.stringify([def.joinsAs || p.type, LOOK.map((k) => { const v = (k === 'passage' && pr[k] === 'scenery' ? null : pr[k]) ?? def.props?.[k]?.default ?? null; return SAME[v] || v; }), seen, ...go]);
 }
 
 // Blocks placed or sized by hand end up a little out of line, and a wall that ought to be one face then showed each block's own rounded
@@ -83,7 +83,7 @@ export function level(blocks) {
 }
 
 export function joinClusters(parts, defOf, { skip, fate } = {}) {
-  const rigid = new Set(); for (const p of parts) { const g = rigidName(p); if (g) rigid.add(g); }
+  const rigid = rigidNames(parts);
   const kinds = new Map();
   for (const p of parts) { const def = defOf(p); if (!def?.joins || skip?.(p)) continue; const k = joinKey(p, def, rigid, fate); if (!k) continue; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(p); }
   // Land without walls of its own, a hill, goes with whatever it touches, whichever way the walls there look
@@ -123,9 +123,9 @@ export function joinClusters(parts, defOf, { skip, fate } = {}) {
 }
 
 export function joinTerrain(world) {
-  const defOf = (p) => world.deps.registry?.getDef?.(p.type), all = world.entities.filter((e) => e.part && defOf(e.part)?.joins);
+  const defOf = (p) => world.deps.registry?.getDef?.(p.type), all = world.entities.filter((e) => e.part && (defOf(e.part)?.joins || joinsPlanets(e.part, defOf(e.part))));
   if (all.length < 2) return null;
-  const fate = fatesOf(world.level, defOf), parts = all.map((e) => e.part), byPart = new Map(all.map((e) => [e.part, e])), alone = new Set(), own = new Map(); // own: entity -> its single-block meshes
+  const fate = fatesOf(world.level, defOf), parts = all.map((e) => e.part), every = world.entities.filter((e) => e.part).map((e) => e.part), byPart = new Map(all.map((e) => [e.part, e])), alone = new Set(), own = new Map(); // own: entity -> its single-block meshes
   let shapes = [], dirty = false; const memberOf = new Map(), left = new WeakSet(); // left: gone and dealt with
   const gone = (e) => e.alive === false || !!e.inactive, box = (e) => own.get(e).at;
   for (const e of all) { const meshes = []; e.object3D?.traverse((o) => { if (o.isMesh) meshes.push(o); }); own.set(e, { meshes, at: meshes[0]?.parent || e.object3D }); }
@@ -135,8 +135,10 @@ export function joinTerrain(world) {
   const pose = (e, l) => { const x = e.pos.x - l.pos.x, z = e.pos.z - l.pos.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw); return [x * c - z * s, e.pos.y - l.pos.y, x * s + z * c, e.yaw - l.yaw]; };
   function solve() {
     dirty = false; const want = new Map(joinClusters(parts, defOf, { fate, skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || !e.object3D; } }).map((c) => [c.sig, c]));
+    for (const c of planetSets(every, defOf, { fate, skip: (p) => { const e = byPart.get(p); return alone.has(e) || gone(e) || !e.object3D; } })) want.set(c.sig, c);
     shapes = shapes.filter((s) => { if (want.has(s.sig)) { want.delete(s.sig); return true; } drop(s); return false; });
     for (const c of want.values()) {
+      if (c.planet) { planet(c); continue; }
       const lead = byPart.get(c.lead), members = c.members.map((p) => byPart.get(p)); let model;
       try { model = defOf(c.lead).buildMesh(c.lead, world.ctx.kit, c.blocks); } catch (err) { console.error('[terrain joins]', err); continue; }
       const look = c.lead.props?.$look; const paint = (m) => { if (look) dress(m, look, true, defOf(c.lead), c.lead); return m; }, release = obstruct(world, paint(model), look);
@@ -144,6 +146,15 @@ export function joinTerrain(world) {
       for (const e of members) { unbatch(e); single(e, false); }
       box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); const s = { sig: c.sig, lead, members, model, through, release, rigid: c.rigid, solids: solidsOf(c, members, fake) }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
     }
+    tell();
+  }
+  // Pieces that are one planet together: one model, one shape to stand on, one pull (play/gravity.js)
+  function planet(c) {
+    const lead = byPart.get(c.lead), members = c.members.map((p) => byPart.get(p)); let model;
+    try { model = joinedPlanet(c, (p) => { const m = defOf(p).buildMesh(p, world.ctx.kit); if (p.props?.$look) dress(m, p.props.$look, true, defOf(p), p); return m; }); } catch (err) { console.error('[joined planet]', err); model = null; }
+    const release = model && obstruct(world, model, c.lead.props?.$look); if (model) { for (const e of members) { unbatch(e); single(e, false); } box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); } else model = new Group();
+    const solids = []; members.forEach((e, i) => { const own = [...(e.colliders || [])], d = own.length && joinedSolid(c.shape, i, e.scale.toArray(), { ...own[0].desc.flags }); if (!d) return; for (const o of own) e.removeCollider(o); solids.push([e, put(e, d), own.map((o) => o.desc)]); });
+    const s = { sig: c.sig, set: c, lead, members, model, release, rigid: c.rigid, solids }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);
   }
   const put = (e, d) => { const h = e.addCollider(d); if (e.inactive) h.enabled = false; return h; };
   // What is solid between them besides the pieces themselves, and the land that a Pipe has hollowed out, which takes the place of the whole
@@ -153,10 +164,11 @@ export function joinTerrain(world) {
     if (list.some((b) => b.shape?.kind === 'pipe')) placeAll(list).forEach((p, i) => { const e = members[i], own = [...(e.colliders || [])], d = own.map((c) => c.desc), k = e.scale.toArray(), box = boxOf(list[i].shape, list[i].size), field = d.length === 1 && ['box', 'surface'].includes(d[0].shape); if (fake[i] || !p.hollows?.length || !own.length || !box && !field) return;
       const made = box ? hollowSolids(fieldOf(p, box, k), p, k, box.at) : hollowSolids(d[0], p, k); for (const c of own) e.removeCollider(c); made.forEach((q, j) => out.push([e, put(e, q), j ? null : d])); });
     return out; }
+  const tell = () => { const now = shapes.filter((s) => s.set); if (now.length || world.gravity?.joined?.length) world.gravity?.join(now.map((s) => ({ lead: s.lead, members: s.members, shape: s.set.shape, settings: s.set.settings, loose: s.set.loose }))); };
   // hidden groups join as if shown, so they are ready the moment they appear
   solve();
   return {
-    get shapes() { return shapes; },
+    get shapes() { return shapes; }, tell, // (after the level's gravity was made anew)
     touch(e) { if (!own.has(e)) return; const out = gone(e); if (out && left.has(e)) return; if (out) left.add(e); else left.delete(e); dirty = true; },
     update() {
       for (const s of shapes) if (!s.rigid) for (let i = 0; i < s.members.length; i++) { const p = pose(s.members[i], s.lead), q = s.at[i]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) + Math.abs(p[3] - q[3]) > 0.004) { alone.add(s.members[i]); dirty = true; } } // a rule carried it off

@@ -16,6 +16,7 @@ import { dress } from '../gfx/appearance.js';
 import { fatesOf } from './fates.js';
 import { partGroups } from '../core/LevelStore.js';
 import { planetAt } from '../play/planetUp.js';
+import { planetOn, planetSets } from './planetJoins.js';
 
 export const ROAD = 'land_road';
 export const isRoad = (p) => p?.type === ROAD;
@@ -34,8 +35,8 @@ const obj = (v) => (v && typeof v === 'object' ? v : null);
 // Roads that can come to be apart are laid by themselves: those that move, are hidden or are taken away without the others
 const together = (p, fate) => { const pr = p.props || {}; if (obj(pr.$motion)) return null; const look = obj(pr.$look) || {}; if (look.channel) return null; const goes = fate ? fate(p) : ''; if (goes === null) return null; return JSON.stringify([pr.$hidden ? partGroups(p)[0] || p.id : '', goes, !!look.invisible]); };
 
-export function planetsOf(parts, defOf) {
-  const list = []; for (const p of parts) { const def = defOf(p); if (!def || isRoad(p) || !(def.planetKind || p.props?.wrapGravity || p.props?.surfaceMoon || /planet/.test(p.type))) continue; try { const q = planetAt(p, def); if (q) list.push(q); } catch { /* it can't say */ } }
+export function planetsOf(parts, defOf, fate = null) {
+  const list = planetSets(parts, defOf, { fate }).filter((s) => !s.loose).map(planetOn), taken = new Set(list.flatMap((q) => q.members)); for (const p of parts) { if (taken.has(p)) continue; const def = defOf(p); if (!def || isRoad(p) || !(def.planetKind || p.props?.wrapGravity || p.props?.surfaceMoon || /planet/.test(p.type))) continue; try { const q = planetAt(p, def); if (q) list.push(q); } catch { /* it can't say */ } }
   if (!list.length) return null; return (p) => { let best = null, gap = Infinity; for (const q of list) { if (!q.within(p)) continue; const s = q.stand(p); if (s && s.gap < gap) { gap = s.gap; best = s.up; } } return best ? best.toArray() : [0, 1, 0]; };
 }
 const ends = (L) => (L.closed ? [] : [L.at[0].p, L.at.at(-1).p]);
@@ -80,7 +81,7 @@ function near(l, p) { const G = l.mowGrid ||= (() => { const g = new Map(); l.at
 
 export function joinRoads(world) {
   const defOf = (p) => world.deps.registry?.getDef?.(p.type), mine = world.entities.filter((e) => isRoad(e.part)), carpets = world.entities.filter((e) => e.part && isCarpet(e.part, defOf(e.part))); if (!mine.length && !carpets.length) return null;
-  const fate = fatesOf(world.level, defOf), own = new Map(), byPart = new Map([...mine, ...carpets].map((e) => [e.part, e])), planets = planetsOf(world.entities.filter((e) => e.part).map((e) => e.part), defOf);
+  const fate = fatesOf(world.level, defOf), own = new Map(), byPart = new Map([...mine, ...carpets].map((e) => [e.part, e])), planets = planetsOf(world.entities.filter((e) => e.part).map((e) => e.part), defOf, fate);
   let made = [], dirty = false, roads = [], cut = [];
   for (const e of mine) own.set(e, { meshes: [...(e.object3D?.children || [])], solids: (e.colliders || []).map((c) => c.desc) });
   const gone = (e) => e.alive === false || !!e.inactive, land = () => world.entities.filter((e) => e.part && e.object3D && !gone(e) && isGround(e.part, defOf(e.part)));

@@ -11,6 +11,7 @@ import {CollisionWorld} from '../collision/CollisionWorld.js';
 import {box,sphere} from '../collision/shapes.js';
 import {following,makeFollowers} from './followField.js';
 import {Footholds} from './groundPull.js';
+import {PULL} from './pull.js';
 import {holds,inKart} from './kartOnly.js';
 import {sampleOrbit,orbitFrame,orbitalPart,markOnPlanet,sphereCenter} from './orbits.js';
 import {vectors} from '../parts/gravity.js';
@@ -22,7 +23,9 @@ const up=new V(0,1,0),id=new Q(),qByDir={};
 for(const [key,v]of Object.entries(vectors))qByDir[key]=new Q().setFromUnitVectors(up,new V(...v).negate());
 const props=e=>e._surface?.shell?shellControls(e):e.part.props||{},group=e=>String(props(e).group||'A').trim(),active=e=>e.alive!==false&&!e.inactive;
 // A field that follows a piece is one with it
-const itself=e=>e?._follows||e;
+// and so are pieces joined into one planet: the whole of it stands in for each (join() below)
+const whole=e=>e?._whole||e;
+const itself=e=>whole(e?._follows||e);
 function sameSurface(a,b){
  return itself(a)===itself(b)||!!(a?._surface?.shell&&a._surface.shell===b?._surface?.shell||a?._surface?.neighbors?.includes(b));
 }
@@ -145,7 +148,7 @@ class Space{
   // A planet's own colliders are upright height fields: fine from afar, steep and stepped once turned. Up close every
   // planet stands in as the ball that touches its real surface nearest to the body, like the one being walked on.
   const balls=new Map(),ballOf=o=>{
-   if(!(o?._surface||o?._roundBody)?.shape||o===orbit?.field)return null;
+   o=whole(o);if(!(o?._surface||o?._roundBody)?.shape||o===orbit?.field)return null;
    if(!balls.has(o)){const b=support(o,center);b.near=center.distanceTo(b.center)-b.r<2.5;b.used=false;balls.set(o,b)}
    const b=balls.get(o);return b.near?b:null;
   };
@@ -160,13 +163,13 @@ class Space{
    if(!pair)this.halves.set(key,pair=[-1,1].map(layer=>Object.create(c,{layer:{value:layer},whole:{value:c},...key!==c&&{desc:{value:desc},minY:{value:-Infinity},maxY:{value:Infinity}}})));
    if(key!==c)strips.add(key);return pair;
   };
-  for(const whole of near)for(const c of twice(whole)){
+  for(const one of near)for(const c of twice(one)){
    if(c.removed||!c.enabled||c.minY>center.y+r||c.maxY<center.y-r)continue;
    if(orbit?.field?._surface?.neighbors?.includes(c.owner)&&active(c.owner)&&this.pulls(c.owner)&&(!props(c.owner).enable||world.signals.get(props(c.owner).enable)))continue;
    const shell=orbit?.field?._surface?.shell;
    const member=shell&&c.owner?._surface?.shell===shell&&c.flags.solid&&!c.flags.oneWay&&shell.enabled(c.owner)&&this.pulls(c.owner);
    if(member&&c!==orbit.ground&&boundsNear(c,center,1.2))continue;
-   const patch=shell?c===orbit.ground:orbit?.field?._surface&&c.owner===orbit.field;
+   const patch=shell?c===orbit.ground:orbit?.field?._surface&&whole(c.owner)===orbit.field;
    if(patch&&proxy)continue;
    const ball=!patch&&c.flags.solid?ballOf(c.owner):null;
    if(ball){if(ball.used)continue;ball.used=true}
@@ -203,7 +206,7 @@ class Space{
     a={patch:patch||!!ball,desc:c.desc,width:c.maxX-c.minX,depth:c.maxZ-c.minZ,x:c.cx,z:c.cz,y:c.y0,h:c.h,angle:c.yaw,local};this.entries.set(c,a);
    }
    if(c.layer)a.local.setLayer(c.layer,eye);
-   a.local.carriesAir=carriesAir(c.owner)&&this.pulls(c.owner);
+   a.local.carriesAir=carriesAir(whole(c.owner))&&this.pulls(whole(c.owner));
    a.mark=mark;a.local.vel.copy(c.vel).applyQuaternion(inv);
    if(patch)this.patch=a.local;
    // A reprojected axis-aligned box has no yaw. Recover belt direction
@@ -257,6 +260,10 @@ export class Gravity{
   }
   prepareSurfaces(this.fields);makeShells(this.fields);
   this.fields=this.fields.flatMap(f=>{const all=following(f.part)?makeFollowers(f,w.entities):[];return all.length?all:[f]});
+  this.alone=this.fields;this.gather();
+ }
+ gather(){
+  const w=this.w;
   // Whoever is not in a kart stands on a piece that pulls karts only as on any ordinary ground
   this.footholds=new Footholds(w,this.fields);
   const all=this.fields.filter(f=>!props(f).kartOnly);
@@ -265,7 +272,26 @@ export class Gravity{
    f._surface.shell.enabled=a=>!props(a).enable||w.signals.get(props(a).enable);
   }
  }
+ // Pieces that are one planet together (terrain/planetJoins.js) pull as one field, with one shape and one set of settings.
+ // list: [{ lead, members, shape, settings, loose }], with entities. loose: their pull has been uncoupled from them
+ join(list){
+  for(const e of this.joined||[])delete e._whole;this.joined=[];const all=[];
+  for(const {lead,members,shape,settings,loose} of list){
+   const q=supportRotation(lead),s={shape,q,inv:q.clone().invert(),yaw:lead.yaw,tilt:lead._colTilt,r:shape.r,tight:shape.r<1.6},part=loose?lead.part:{...lead.part,props:{...Object.fromEntries(Object.entries(lead.part.props).filter(([k])=>!PULL.includes(k))),...settings}};
+   const one=Object.defineProperties(Object.create(lead),{part:{value:part},_surface:{value:loose?undefined:s},_roundBody:{value:loose?s:null},_members:{value:members}});
+   for(const e of members){e._whole=one;this.joined.push(e)}if(!loose)all.push(one);
+  }
+  const seen=new Map();
+  this.fields=[...this.alone.flatMap(f=>{
+   if(!f._whole)return [f];if(!f._follows)return [];
+   // a Gravity Shape that follows several pieces of one planet follows that planet
+   if(!seen.has(f.part))seen.set(f.part,new Set());const of=seen.get(f.part),one=f._whole;if(of.has(one))return [];of.add(one);const s=one._surface||one._roundBody;
+   return [Object.defineProperties(Object.create(one),{part:{value:f.part},_follows:{value:f._follows},alive:{get:()=>f.alive},inactive:{get:()=>f.inactive},_surface:{value:s}})];
+  }),...all];
+  this.gather();
+ }
  dispose(){
+  for(const e of this.joined||[])delete e._whole;
   for(const f of this.off)f();
   const p=this.w.player;
   if(p){p.gravityFrame=null;p._gravityField=null;p._orbitRide=null;if(this.oriented)p.model?.root?.quaternion.identity()}

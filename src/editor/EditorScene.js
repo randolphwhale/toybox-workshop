@@ -102,6 +102,8 @@ export function footprint(def, part, w, d) {
 }
 const _box = new THREE.Box3();
 import { joinClusters } from '../terrain/joins.js';
+import { joinsPlanets, planetSets } from '../terrain/planetJoins.js';
+import { joinedPlanet } from '../gfx/joinedPlanet.js';
 import { fatesOf, showsGroups } from '../terrain/fates.js';
 import { placeOf, isStill, ROAD, dressRoad, homeOf, isGround, isRoad, layAll, mow, planetsOf, roadSig, unmow } from '../terrain/roads.js';
 import { isCarpet, layDrawn } from '../terrain/laid.js';
@@ -143,7 +145,8 @@ function lostRoad(line, home, id) {
 }
 const lostLine = (laid) => ({ at: laid.fine.filter((_, i) => i % 4 === 0 || i === laid.fine.length - 1).map((q) => ({ p: q.p, l: [0, 0, 0], h: 0, gone: q.gone })) }); // (a line has one edge)
 function touch(o) { o.updateMatrix(); o.updateMatrixWorld(true); }
-const def_ = (ed, part) => !!ed.defOf(part)?.joins;
+const dressed = (p, def, kit) => { const m = def.buildMesh(p, kit); dress(m, p.props?.$look, false, def, p); return m; };
+const def_ = (ed, part) => !!ed.defOf(part)?.joins || joinsPlanets(part, ed.defOf(part));
 export class EditorScene {
   constructor(scene, registry, kit) {
     this.scene = scene; this.registry = registry; this.kit = kit;
@@ -277,7 +280,7 @@ export class EditorScene {
   }
   change(part) {
     const e = this.entries.get(part.id); if (!e) return this.add(part);
-    if (def_(this, part)) this.unjoin(part.id, true);
+    if (def_(this, part) || this.joined?.has(part.id)) this.unjoin(part.id, true);
     this.followAt = performance.now();
     // geometry depends on props/scale for many defs (texture tiling on scaled land): rebuild when they changed,
     // throttled while a slider / gizmo drag streams changes (the holder scale keeps the size right meanwhile)
@@ -544,15 +547,16 @@ export class EditorScene {
     if (!this.joinDirty) return; const now = performance.now(), hot = this.joinHot || new Map();
     if (!force) { for (const [id, t] of hot) if (now - t > 160 && !this.entries.get(id)?.dirty && !this.anims?.some((a) => a.id === id)) hot.delete(id); } else hot.clear();
     const still = hot.size + ':' + (this.joined?.size || 0); if (hot.size && still === this._joinStill) return; // nothing new came to rest
-    this.joinDirty = hot.size > 0; const parts = []; for (const e of this.entries.values()) if (e.part && this.defOf(e.part)?.joins) parts.push(e.part);
+    this.joinDirty = hot.size > 0; const parts = []; for (const e of this.entries.values()) if (e.part) parts.push(e.part);
     const at = new Map((this.level?.()?.parts || []).map((p, i) => [p.id, i])); parts.sort((a, b) => (at.get(a.id) ?? 1e9) - (at.get(b.id) ?? 1e9)); // in the order that play takes them in: then it finds this land ready made
     const skip = (p) => hot.has(p.id) || p.props?.$hidden || this.entries.get(p.id)?.hidden;
-    const want = new Map((parts.length > 1 ? joinClusters(parts, (p) => this.defOf(p), { skip, fate: fatesOf(this.level?.(), (p) => this.defOf(p)) }) : []).map((c) => [c.sig, c])); this.joined ||= new Map();
+    const defOf = (p) => this.defOf(p), land = parts.filter((p) => defOf(p)?.joins), ask = { skip, fate: fatesOf(this.level?.(), defOf) };
+    const want = new Map([...land.length > 1 ? joinClusters(land, defOf, ask) : [], ...planetSets(parts, defOf, ask)].map((c) => [c.sig, c])); this.joined ||= new Map();
     for (const s of new Set(this.joined.values())) { if (want.has(s.sig)) want.delete(s.sig); else this.dropJoin(s); }
     for (const c of want.values()) {
       const lead = this.entries.get(c.lead.id), ids = c.members.map((p) => p.id); let model;
-      try { model = this.defOf(c.lead).buildMesh(c.lead, this.kit, c.blocks); } catch (err) { console.warn('[editor] terrain joins', err); continue; }
-      dress(model, c.lead.props?.$look, false, this.defOf(c.lead), c.lead); model.name = 'joined'; model.userData.partId = c.lead.id;
+      try { model = c.planet ? joinedPlanet(c, (p) => dressed(p, this.defOf(p), this.kit)) : this.defOf(c.lead).buildMesh(c.lead, this.kit, c.blocks); } catch (err) { console.warn('[editor] terrain joins', err); continue; }
+      if (!c.planet) dress(model, c.lead.props?.$look, false, this.defOf(c.lead), c.lead); model.name = 'joined'; model.userData.partId = c.lead.id;
       model.traverse((o) => { o.raycast = () => {}; o.userData.partId = c.lead.id; if (o.geometry) o.geometry.boundingBox = new THREE.Box3(); }); // an empty box: the lead still measures as itself
       const s = { sig: c.sig, ids, model };
       for (const id of ids) { const e = this.entries.get(id); if (!e.merged) { e.merged = true; try { mergeStatic(e.model); } catch (err) { console.warn('[editor] merge failed for', e.part.type, err); } } for (const o of e.model.children) { o.visible = false; o.userData.inJoin = true; } this.joined.set(id, s); }

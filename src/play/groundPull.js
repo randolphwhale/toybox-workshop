@@ -21,7 +21,7 @@ export class Footholds{
  // The pieces a field makes walkable all round: itself, or whatever solid lies in a field that has a shape of its own
  piecesOf(f){
   let own=this.own.get(f);if(own)return own;
-  own=new Set([f._follows||f]);
+  own=new Set([f._follows||f,...f._whole?._members||[]]);
   if(!f._follows&&!f.colliders?.length){
    const at=new Map();for(const e of this.w.entities)if(e.part&&!at.has(e.part))at.set(e.part,e);
    for(const x of surrounded(f.part,[...at.keys()],(t,p)=>at.get(p)?.def))own.add(at.get(x.part));

@@ -1,7 +1,7 @@
 import {targetOptions} from '../systems/hub.js';
 import {MoonPath} from '../play/surfaceMoon.js';
 import shotIds from './orbitShots.json' with {type:'json'};
-import {orbitSettings,uncoupledSetting} from './orbitSettings.js';
+import {orbitSettings,planetJoinSetting,uncoupledSetting} from './orbitSettings.js';
 import {kartOnlySetting} from './kartOnlySetting.js';
 import * as T from 'three';
 import {terrainBall} from '../gfx/terrainBall.js';
@@ -161,7 +161,7 @@ const gravityDefs=[
   return g;
  },p=>p.props?.coreOnly?[]:[sphere(8)],'land'),
  def('gravity_planetoid','Planetoid','Walk all the way around a little round world of grassy ground. Place Lad just above the north pole. The pull extends beyond the surface.',[16,16,16],'uniform',
- {...orbitSettings,coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,kartOnly:control.kartOnly,priority:control.priority,enable:channel('Only active while ON'),gravityUncoupled:uncoupledSetting},(p,k)=>{
+ {...orbitSettings,coreOnly:{type:'bool',default:false,label:'Gravity only',tip:'Remove the solid globe. Build your own terrain around the centre.'},reach:num('Atmosphere (m)',10,1,100),strength:control.strength,enemies:control.enemies,kartOnly:control.kartOnly,priority:control.priority,enable:channel('Only active while ON'),planetJoin:{...planetJoinSetting,default:true,defaultFor:p=>Object.hasOwn(p?.props||{},'planetJoin'),showIf:p=>!p.props?.coreOnly},gravityUncoupled:uncoupledSetting},(p,k)=>{
   if(p.props?.coreOnly){
    const g=k.group(),wire=new T.Mesh(new T.SphereGeometry(8,16,12),new T.MeshBasicMaterial({color:mint,wireframe:true,transparent:true,opacity:.28}));
    place(g,wire,0,8,0);place(g,k.cyl(.45,.45,.8,gold,12),0,7.6,0);

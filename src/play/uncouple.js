@@ -3,11 +3,12 @@
 import {PIPE_PROPS} from './bends.js';
 import {planetShape} from './planetShapes.js';
 import {GROUND_SETTINGS} from './groundShapes.js';
+import {PULL} from './pull.js';
 import {middleOf} from './followField.js';
 import {isPlanetoid,planetOf,planetSize,rides,uncoupled} from './surfaceMoon.js';
 
 const FIELD=8; // the Gravity Shape's normal size (parts/gravityShape.js)
-const kept=['reach','strength','enemies','kartOnly','priority','enable','blend','falloff','drift','shots','entered'];
+const kept=PULL;
 // How a planet's own usual values differ from the Gravity Shape's
 const moon={falloff:.55,enemies:false};
 

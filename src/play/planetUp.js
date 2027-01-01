@@ -6,7 +6,7 @@ import {Collider} from '../collision/Collider.js';
 import {partYaw} from '../core/math.js';
 import {orbitalPart,sources} from './orbits.js';
 import {makeShells,shellProbe} from './terrainGravity.js';
-import {prepareSurfaces,support,uncoupled,fieldPiece,rides} from './surfaceMoon.js';
+import {prepareSurfaces,support,supportRotation,uncoupled,fieldPiece,rides} from './surfaceMoon.js';
 
 const Y=new V(0,1,0);
 // A planet whose pull has been taken away from it ("Uncouple gravity fields") is an ordinary piece again for placing.
@@ -32,19 +32,25 @@ export function planetAt(part,def){
  prepareSurfaces([e]);makeShells([e]);
  const shell=e._surface?.shell,balls=e._surface?null:sources(e);
  if(balls&&!balls.length)return null;
- const at=p=>p?.isVector3?p.clone():new V(...p);
  const find=p=>{
   if(shell)return shellProbe(shell,p,()=>true,Infinity,true);
   if(e._surface)return support(e,p);
   return balls.reduce((a,b)=>p.distanceTo(b.center)-b.r<p.distanceTo(a.center)-a.r?b:a);
  };
+ return answers(part,find,part.props?.wrapGravity?part.props.wrapReach??8:part.props?.reach??10);
+}
+const at=p=>p?.isVector3?p.clone():new V(...p);
+function answers(part,find,reach){
  const stand=q=>{
   const p=at(q),s=find(p);if(!s)return null;
   const up=p.clone().sub(s.center),far=up.length();if(far<1e-6)up.copy(Y);else up.divideScalar(far);
   return {point:s.center.clone().addScaledVector(up,s.r),up,gap:far-s.r};
  };
- const reach=part.props?.wrapGravity?part.props.wrapReach??8:part.props?.reach??10;
  return {part,stand,up:q=>stand(q)?.up||Y.clone(),within:q=>(stand(q)?.gap??Infinity)<=reach,
   turn:(q,heading=0)=>new Q().setFromUnitVectors(Y,stand(q)?.up||Y).multiply(new Q().setFromAxisAngle(Y,heading))};
+}
+// The same for a shape that stands somewhere, such as that of several pieces joined into one planet (terrain/planetJoins.js)
+export function planetStand(part,{shape,pos,yaw},reach=10){
+ const q=supportRotation({yaw}),f={pos:new V(...pos),yaw,_surface:{shape,q,inv:q.clone().invert(),yaw}};return answers(part,p=>support(f,p),reach);
 }
 export const isPlanet=(part,def)=>!!planetAt(part,def);
