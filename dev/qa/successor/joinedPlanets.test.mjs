@@ -33,6 +33,7 @@ const CASES = {
   'donut and block': [[part('a', 'land_donut', [0, 0, 0], [2.6, 2.6, 2.6]), part('b', T, [14, 0, 0], [1, 6, 1])], 14],
   'cone on block': [[part('a', T, [0, 0, 0], [2, 6, 2]), part('b', 'land_cone', [0, 6, 0], [1.5, 1.5, 1.5])], 14],
   'log on block': [[part('a', T, [0, 0, 0], [2, 6, 2]), part('b', 'land_log', [0, 5.5, 0], [2, 2, 2], 30)], 14],
+  'log across': [[part('a', T, [0, 0, 0], [2, 4, 1]), part('b', 'land_log', [0, 4, 0], [2, 2, 2], 30)], 14],
   'acorn on block': [[part('a', T, [0, 0, 0], [2, 6, 2]), part('b', 'land_acorn', [0, 5.8, 0], [2, 2, 2])], 14],
   'slope and block': [[part('a', T, [0, 0, 0], [1, 5, 1]), part('b', 'land_slope', [0, 0, 8], [1, 1, 1])], 14],
   'tunnel on block': [[part('a', T, [0, 0, 0], [2, 4, 2]), part('b', 'land_tunnel', [0, 3.5, 0], [1.4, 1.4, 1.4])], 14],
@@ -62,8 +63,8 @@ if (want('skin')) for (const [name, [parts]] of Object.entries(CASES)) { if (cas
   s.model.traverse((m) => { if (!m.isMesh || m.name === 'grass-blades') return; meshes.push(m); const a = m.geometry.attributes.position, I = m.geometry.index; count += (I || a).count / 3; for (const x of a.array) if (!Number.isFinite(x)) broken++; for (let i = 0; i < a.count; i += 3) { const g = shapeGap(J, local(s, v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld))); out = Math.max(out, g); inn = Math.min(inn, g); } });
   // looked at from outside all over: the model is there, and where the shape says
   const ray = new THREE.Raycaster(), n = new V(), c = new V(), tri = []; 
-  let miss = 0, far = 0, seen = 0, spots = []; const R = 260, span = J.size;
-  for (let i = 0; i < R; i++) { const a = (i * 0.754877666) % 1, b = (i * 0.569840291) % 1, e = (i * 0.438579) % 1; v.set(J.at[0] + (a - 0.5) * span[0] * 1.1, J.low + (b * 1.1 - 0.05) * (span[1] - J.low), J.at[1] + (e - 0.5) * span[2] * 1.1); let g = 1; for (let k = 0; k < 24 && Math.abs(g) > 1e-3; k++) { g = J.gap(v, n); v.addScaledVector(n, -g * 0.8); } if (Math.abs(g) > 0.01) continue; seen++;
+  let miss = 0, far = 0, seen = 0, spots = []; const R = 1600, span = J.size;
+  for (let i = 0; i < R; i++) { const a = (i * 0.754877666) % 1, b = (i * 0.569840291) % 1, e = (i * 0.438579) % 1; v.set(J.at[0] + (a - 0.5) * span[0] * 1.1, J.low + (b * 1.1 - 0.05) * (span[1] - J.low), J.at[1] + (e - 0.5) * span[2] * 1.1); let g = 1; for (let k = 0; k < 24 && Math.abs(g) > 1e-3; k++) { g = J.gap(v, n); v.addScaledVector(n, -g * 0.8); } if (Math.abs(g) > 0.01 || i > 200 && Math.abs(J.near(v)) > 0.8) continue; seen++; // (most of them where the pieces run into the joint)
     const from = s.lead.object3D.localToWorld(c.copy(v).addScaledVector(n, 0.35).divide(s.lead.scale)).clone(), way = n.clone().negate().applyQuaternion(supportRotation(s.lead)); ray.set(from, way); ray.far = 1; const hit = ray.intersectObjects(meshes, false)[0]; if (!hit) { miss++; spots.push(v.toArray().map((x) => x.toFixed(1)).join()); } else far = Math.max(far, hit.distance - 0.35); }
   let col = 0, tops = 0, colAt = ''; const box = new THREE.Box3(); for (const e of s.members) for (const q of e.colliders) box.union(new THREE.Box3(new V(q.minX, q.minY, q.minZ), new V(q.maxX, q.maxY, q.maxZ)));
   for (let i = 0; i < 300; i++) { const x = box.min.x + ((i * 0.754877666) % 1) * (box.max.x - box.min.x), z = box.min.z + ((i * 0.569840291) % 1) * (box.max.z - box.min.z); let hi = -1e9; for (const e of s.members) for (const q of e.colliders) if (q.contains(x, z) && q.worldTop(x, z) - q.worldBottom(x, z) > 0.01) hi = Math.max(hi, q.worldTop(x, z)); if (hi < -1e8) continue; tops++; const g = Math.abs(shapeGap(J, local(s, v.set(x, hi, z)))); if (g > col) { col = g; colAt = v.toArray().map((x) => x.toFixed(1)).join() + ' ' + shapeGap(J, local(s, v)).toFixed(2); } }

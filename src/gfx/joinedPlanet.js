@@ -52,14 +52,15 @@ export function skin(J, whole = null) {
 
 // Where a piece has the surface to itself. Long triangles are divided where that ends, by a rule that looks only at the two ends of an edge, so that no gaps open
 function ownPart(J, me, tri, emit) {
-  const v = new V(), G = [], alone = (q) => { if (q.alone) return q.alone[0]; v.fromArray(q.position); let g = J.near(v) + LAP * J.r; if (J.owner(v) !== me) g = -Math.max(0.02, Math.abs(g)); q.alone = [g]; return g; };
+  const v = new V(), G = [], alone = (q) => { if (q.alone) return q.alone[0]; v.fromArray(q.position); let g = J.near(v, true) + LAP * J.r; if (J.owner(v) !== me) g = -Math.max(0.02, Math.abs(g)); q.alone = [g]; return g; };
   const dist = (a, b) => Math.hypot(a.position[0] - b.position[0], a.position[1] - b.position[1], a.position[2] - b.position[2]), half = (a, b) => { const m = mixed({ ...a, alone: [0] }, { ...b, alone: [0] }, 0.5); delete m.alone; if (m.normal) { const l = Math.hypot(...m.normal) || 1; m.normal = m.normal.map((x) => x / l); } return m; };
   const edge = (a, b) => { const l = dist(a, b); if (l < 0.45 * J.r) return null; const m = half(a, b), g = alone(m), A = alone(a), B = alone(b); return (g > 0 !== A > 0 || g > 0 !== B > 0 || Math.min(Math.abs(g), Math.abs(A), Math.abs(B)) < l * 1.6) && (l > 0.45 * (J.round(v.fromArray(m.position)))) ? m : null; };
   const cut = (a, b, c, deep) => { alone(a); alone(b); alone(c); const x = deep < 12 && edge(a, b), y = deep < 12 && edge(b, c), z = deep < 12 && edge(c, a), d = deep + 1;
     if (x && y && z) { cut(a, x, z, d); cut(x, b, y, d); cut(z, y, c, d); cut(x, y, z, d); } else if (x && y) { cut(x, b, y, d); cut(a, x, y, d); cut(a, y, c, d); } else if (y && z) { cut(y, c, z, d); cut(b, y, z, d); cut(b, z, a, d); } else if (z && x) { cut(z, a, x, d); cut(c, z, x, d); cut(c, x, b, d); }
     else if (x) { cut(a, x, c, d); cut(x, b, c, d); } else if (y) { cut(b, y, a, d); cut(y, c, a, d); } else if (z) { cut(c, z, b, d); cut(z, a, b, d); }
     else { const long = Math.max(dist(a, b), dist(b, c), dist(c, a)); if (long > J.r && deep < 12 && a.alone[0] > 0 === b.alone[0] > 0 && a.alone[0] > 0 === c.alone[0] > 0) { const m = mixed(half(a, b), { ...c }, 1 / 3); delete m.alone; if (alone(m) > 0 !== a.alone[0] > 0 || Math.abs(m.alone[0]) < long * 0.9) { cut(a, b, m, d); cut(b, c, m, d); cut(c, a, m, d); return; } } // (something small stands in the middle of it)
-      const poly = cutTo([a, b, c], (q) => q.alone[0]); for (let i = 2; i < poly.length; i++) emit([poly[0], poly[i - 1], poly[i]]); } };
+      const poly = cutTo([a, b, c], (q) => q.alone[0]); const low = poly.map((q) => { const under = q.normal ? Math.min(0.04, (LAP * J.r - q.alone[0]) * 0.25) : 0; return under > 0 ? { ...q, position: q.position.map((x, i) => x - q.normal[i] * under) } : q; }); // (out of sight below the new skin)
+      for (let i = 2; i < low.length; i++) emit([low[0], low[i - 1], low[i]]); } };
   cut(...tri, 0);
 }
 
@@ -68,13 +69,13 @@ function paints(list) {
   const S = 1.2, grid = new Map(), key = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512, f = (v) => Math.floor(v / S), T = new THREE.Triangle(), hit = new V(), n = new V(), at = new V();
   for (const t of list) { const P = t.at.map((q) => q.position), lo = [0, 1, 2].map((k) => f(Math.min(...P.map((q) => q[k])))), hi = [0, 1, 2].map((k) => f(Math.max(...P.map((q) => q[k])))); t.flat = new THREE.Triangle(...P.map((q) => new V(...q))); if (t.flat.getArea() < 1e-8) continue; t.up = t.flat.getNormal(new V()); t.seen = 0; for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = key(x, y, z); let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(t); } }
   let mark = 0;
-  return (tri) => { mark++; at.set(0, 0, 0); n.set(0, 0, 0); for (const q of tri) { at.x += q.position[0] / 3; at.y += q.position[1] / 3; at.z += q.position[2] / 3; n.x += q.normal[0]; n.y += q.normal[1]; n.z += q.normal[2]; } n.normalize(); let best = null, far = Infinity; const c = [f(at.x), f(at.y), f(at.z)];
-    for (let r = 0; r < 9 && !(best && far < ((r - 1) * S) ** 2); r++) for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) { if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) !== r) continue; for (const t of grid.get(key(c[0] + x, c[1] + y, c[2] + z)) || []) { if (t.seen === mark) continue; t.seen = mark; t.flat.closestPointToPoint(at, hit); const out = (hit.x - at.x) * n.x + (hit.y - at.y) * n.y + (hit.z - at.z) * n.z, far2 = hit.distanceToSquared(at), d = (out > -0.005 && out < 0.15 ? far2 - out * out - out * 0.01 : far2) + (t.up.dot(n) < 0.2 ? 1 : 0); /* (icing lies a little above the dough, and is what shows) */ if (d < far) { far = d; best = t; } } }
-    return best; };
+  const paint = (tri, like = null) => { mark++; at.set(0, 0, 0); n.set(0, 0, 0); for (const q of tri) { at.x += q.position[0] / 3; at.y += q.position[1] / 3; at.z += q.position[2] / 3; n.x += q.normal[0]; n.y += q.normal[1]; n.z += q.normal[2]; } n.normalize(); let best = null, far = Infinity; const c = [f(at.x), f(at.y), f(at.z)];
+    for (let r = 0; r < 9 && !(best && far < ((r - 1) * S) ** 2); r++) for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) { if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) !== r) continue; for (const t of grid.get(key(c[0] + x, c[1] + y, c[2] + z)) || []) { if (t.seen === mark || like && !alike(like, t)) continue; t.seen = mark; t.flat.closestPointToPoint(at, hit); const out = (hit.x - at.x) * n.x + (hit.y - at.y) * n.y + (hit.z - at.z) * n.z, far2 = hit.distanceToSquared(at), d = (out > -0.005 && out < 0.06 ? far2 - out * out - out * 0.01 : far2) + (1 - t.up.dot(n)) * 0.06 + (t.up.dot(n) < -0.2 ? 1 : 0); /* (icing lies a little above the dough, and is what shows) */ if (d < far) { far = d; best = t; } } }
+    paint.far = Math.sqrt(Math.max(0, far)); return best; }; return paint;
 }
 const bary = new V(), spot = new V();
 function painted(q, t) { // what the corner q would look like if the triangle t went on that far
-  t.flat.getBarycoord(spot.fromArray(q.position), bary); if (!Number.isFinite(bary.x)) bary.set(1, 0, 0); const w = [bary.x, bary.y, bary.z], [a, b, c] = t.at, out = { position: q.position, normal: q.normal };
+  t.flat.getBarycoord(spot.fromArray(q.position), bary); if (!Number.isFinite(bary.x)) bary.set(1, 0, 0); const w = [bary.x, bary.y, bary.z], [a, b, c] = t.at, out = { position: q.position, normal: q.normal }; // (and nothing else of q)
   for (const k in a) if (!out[k] && k !== 'alone') out[k] = a[k].map((x, i) => { const v = x * w[0] + b[k][i] * w[1] + c[k][i] * w[2]; return k === 'color' ? Math.max(Math.min(x, b[k][i], c[k][i]), Math.min(Math.max(x, b[k][i], c[k][i]), v)) : v; });
   if (out.tbN) out.tbN = a.tbN; return out;
 }
@@ -87,7 +88,9 @@ export function joinedPlanet(set, model) {
     if (all.length && all.every((t) => t.mat === grass.wrapped() || t.mat === grass.ball())) { // one lawn with the others of its colour
       const key = palette?.grass ? JSON.stringify(palette.grass) : ''; let L = lawns.get(key); if (!L) lawns.set(key, L = { kind: kinds.length, palette, tris: [] }), kinds.push({ lawn: L, of: [] }); kinds[L.kind].of.push(i);
       for (const t of all) ownPart(J, i, t.at.map(({ position, normal }) => ({ position, normal })), (q) => L.tris.push(q));
-    } else { kinds.push({ of: [i], paint: paints(all), all }); for (const t of all) ownPart(J, i, t.at.map((q) => ({ ...q })), (q) => into(t.o, t.mat, q)); }
+    } else { kinds.push({ of: [i], paint: paints(all.filter((t) => t.o.name !== 'sprinkles')) }); const loose = new Map(), at = new V(); for (const t of all) { const of = t.o.userData.spots?.length; if (!of) { ownPart(J, i, t.at.map((q) => ({ ...q })), (q) => into(t.o, t.mat, q)); continue; } if (!loose.has(t.o)) loose.set(t.o, []); loose.get(t.o).push(t); }
+      // sprinkles are there whole or not at all
+      for (const [o, list] of loose) { const each = list.length / o.userData.spots.length; for (let a = 0; a < list.length; a += each) { const one = list.slice(a, a + each), clear = one.every((t) => t.at.every((q) => { at.fromArray(q.position); return J.near(at) > 0.02 && J.owner(at) === i; })); if (clear) for (const t of one) into(o, t.mat, t.at); } } }
   });
   const nearest = (q, k) => Math.min(...kinds[k].of.map((i) => q.own[i]));
   for (const tri of skin(J)) { if (tri.every((q) => q.near[0] > 0)) continue; const poly = cutTo(tri, (q) => -q.near[0]); if (!poly.length) continue;
@@ -99,11 +102,15 @@ export function joinedPlanet(set, model) {
     g.computeBoundingBox(); g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, mat); mesh.castShadow = like.castShadow; mesh.receiveShadow = like.receiveShadow; mesh.renderOrder = like.renderOrder; root.add(mesh); }
   root.userData.joinedPlanet = true; return root;
 }
-// A triangle of the new skin that lies across the edge of two paints is divided, so that the edge comes out as fine as on the piece
+// A triangle of the new skin that lies across the edge of two paints is divided, and then cut along it, so that the edge is as clean as on the piece
 const hue = (t) => t.hue ||= [0, 1, 2].map((i) => (t.at[0].color ? t.at.reduce((x, q) => x + q.color[i] / 3, 0) : 0)), alike = (a, b) => a === b || a.mat === b.mat && a.o === b.o && hue(a).every((x, i) => Math.abs(x - hue(b)[i]) < 0.12);
 function coat(tri, paint, emit, deep = 0) {
-  const whole = paint(tri); if (!whole) return; if (deep > 2 || tri.every((q) => alike(whole, paint([q, q, q]) || whole))) { emit(whole, tri); return; }
-  const [a, b, c] = tri, x = mixed(a, b, 0.5), y = mixed(b, c, 0.5), z = mixed(c, a, 0.5); for (const t of [[a, x, z], [x, b, y], [z, y, c], [x, y, z]]) coat(t, paint, emit, deep + 1);
+  const whole = paint(tri); if (!whole) return; const own = tri.map((q) => paint([q, q, q]) || whole), other = own.find((t) => !alike(whole, t)); if (!other) { emit(whole, tri); return; }
+  if (!deep) emit(whole, tri.map((q) => ({ ...q, position: q.position.map((v, i) => v - 0.015 * q.normal[i]) }))); // (a lining, so that no speck of sky shows between the small ones)
+  const [a, b, c] = tri; if (deep < 2) { const x = mixed(a, b, 0.5), y = mixed(b, c, 0.5), z = mixed(c, a, 0.5); for (const t of [[a, x, z], [x, b, y], [z, y, c], [x, y, z]]) coat(t, paint, emit, deep + 1); return; }
+  const all = [whole]; for (const t of own) if (!all.some((x) => alike(x, t))) all.push(t);
+  const far = new Map(tri.map((q) => [q, all.map((t) => { paint([q, q, q], t); return Math.min(9, paint.far); })]));
+  all.forEach((t, k) => { let p = tri.map((q) => ({ ...q, far: far.get(q) })); all.forEach((_, o) => { if (o !== k && p.length) p = cutTo(p, (q) => q.far[o] - q.far[k]); }); for (let i = 2; i < p.length; i++) emit(t, [p[0], p[i - 1], p[i]]); });
 }
 // Corners that are the same are kept once
 function sewn(tris) { const pos = [], nor = [], idx = [], ids = new Map(), r = (x) => Math.round(x * 5e3);

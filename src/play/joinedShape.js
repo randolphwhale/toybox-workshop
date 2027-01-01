@@ -179,7 +179,8 @@ export function joinedShape(list){
   core(v,out=new V()){const g=at(v,up),r=Math.max(.3,last.r);return out.copy(v).addScaledVector(up,-Math.max(.02,g+r))},
   rad(v){at(v);return Math.max(.3,last.r)},
   gap:at,round(v){at(v);return last.r},
-  near(v){const f=look(v.x,v.y,v.z),d=G[f];let other=found.second;if(seen.length<N)for(let i=0;i<N;i++)if(W[i]<other&&!seen.includes(i))other=Math.max(W[i],far(d,found.round)); /* (those not looked at closely are at least so far off) */return Math.min(1e3,other)-d-.8*Math.max(0,d)-ALONE*found.round},
+  // drawn: v is a corner of a piece's model, which may lie a little off the surface (bark, icing). The spot on the surface itself is what counts
+  near(v,drawn=false){let f=look(v.x,v.y,v.z);if(drawn&&Math.abs(G[f])>.004){const d=G[f],n=norm[f];f=look(v.x-n.x*d,v.y-n.y*d,v.z-n.z*d)}const d=G[f];let other=found.second;if(seen.length<N)for(let i=0;i<N;i++)if(W[i]<other&&!seen.includes(i))other=Math.max(W[i],far(d,found.round)); /* (those not looked at closely are at least so far off) */return Math.min(1e3,other)-d-.8*Math.max(0,d)-ALONE*found.round},
   sum:v=>sum(v.x,v.y,v.z),
   gaps(v,out=[]){for(let i=0;i<N;i++)out[i]=own(members[i],v.x,v.y,v.z,n1);return out},
   plain:(i,v)=>plain(members[i],v.x,v.y,v.z,n1),owner(v){return look(v.x,v.y,v.z)},
