@@ -12,15 +12,17 @@ import { planetShape } from '../play/planetShapes.js';
 import { planetOf, planetSize, turnsEnemies, uncoupled } from '../play/surfaceMoon.js';
 import { PULL } from '../play/pull.js';
 import { planetStand } from '../play/planetUp.js';
+import { fatesOf } from './fates.js';
 import { goesWith, rigidNames } from './stays.js';
 
 const BALL = 'gravity_planetoid', TOUCH = 0.03, r5 = (v) => Math.round(v * 1e5) / 1e5;
 export const joinsPlanets = (part, def) => part?.props?.planetJoin === true && !part.props.coreOnly && (part.type === BALL || !!def?.planetKind && !!planetOf(def, part));
 
+const OTHER = new Set([...PULL, 'planetJoin', 'gravityUncoupled', '$look', '$motion', '$group', '$hidden', '$lock', '$layer', '$pid', '$tags', '$order']); // what its shape does not depend on
 const made = new WeakMap();
 // A piece by itself: its shape as a planet, its shape with ordinary edges, and the room it takes up
 function bodyOf(part, def) {
-  const size = planetSize(def, part), key = JSON.stringify([part.type, size, { ...part.props, $look: 0, $motion: 0 }]); let b = made.get(part); if (b?.key === key) return b;
+  const size = planetSize(def, part), key = JSON.stringify([part.type, size, Object.entries(part.props || {}).filter(([k]) => !OTHER.has(k))]); let b = made.get(part); if (b?.key === key) return b;
   const ball = part.type === BALL, own = ball ? planetShape('ball', size) : planetOf(def, part), sharp = ball ? own : def.planetShape ? def.planetShape(part, 'sharp') : planetShape(def.planetKind, size, { planet: false, edge: 0, props: part.props }) || own;
   made.set(part, b = { key, shape: own, sharp, box: { size: own.size, at: own.at || [0, 0] } }); return b;
 }
@@ -57,9 +59,14 @@ export function planetSets(parts, defOf, { skip, fate } = {}) {
       const places = set.map((m) => { const x = m.pos[0] - L.pos[0], z = m.pos[2] - L.pos[2]; return { pos: [x * c - z * s, m.pos[1] - L.pos[1], x * s + z * c].map(r5), turn: r5(m.turn - L.turn) }; });
       const body = JSON.stringify(set.map((m, i) => [m.key, places[i]])); let shape = KEPT.get(body); if (!shape) { if (KEPT.size > 60) KEPT.delete(KEPT.keys().next().value); KEPT.set(body, shape = joinedShape(set.map((m, i) => ({ ...m, ...places[i] })))); }
       const settings = Object.fromEntries(PULL.map((k) => [k, most.p.props?.[k]]).filter(([, v]) => v !== undefined)); settings.enemies = turnsEnemies(most.p.props, most.p);
-      out.push({ planet: true, lead: L.p, members: set.map((m) => m.p), shape, places, settings, loose: uncoupled(L.p), rigid: !!JSON.parse(key)[0][0], sig: JSON.stringify(['planet', L.p.id, L.p.scale, key, set.map((m) => [m.p.id, m.p.props.$look]), body]) });
+      out.push({ planet: true, lead: L.p, members: set.map((m) => m.p), shape, places, most: most.p, settings, loose: uncoupled(L.p), rigid: !!JSON.parse(key)[0][0], sig: JSON.stringify(['planet', L.p.id, L.p.scale, key, set.map((m) => [m.p.id, m.p.props.$look]), body]) });
     }
   }
   return out;
 }
 export function planetOn(set) { const L = set.lead; return Object.assign(planetStand(set.lead, { shape: set.shape, pos: L.pos, yaw: partYaw(L) }, set.settings.reach ?? 10), { members: set.members }); }
+// The other pieces of the planets that some of `chosen` are part of: they share one pull, so its settings change together
+export function planetMates(chosen, parts, defOf, level) {
+  if (!chosen.some((p) => joinsPlanets(p, defOf(p)))) return []; const on = new Set(chosen);
+  return planetSets(parts, defOf, { fate: fatesOf(level, defOf) }).filter((s) => s.members.some((p) => on.has(p))).flatMap((s) => s.members.filter((p) => !on.has(p)));
+}

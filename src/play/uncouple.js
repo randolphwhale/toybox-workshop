@@ -4,6 +4,7 @@ import {PIPE_PROPS} from './bends.js';
 import {planetShape} from './planetShapes.js';
 import {GROUND_SETTINGS} from './groundShapes.js';
 import {PULL} from './pull.js';
+import {partYaw} from '../core/math.js';
 import {middleOf} from './followField.js';
 import {isPlanetoid,planetOf,planetSize,rides,uncoupled} from './surfaceMoon.js';
 
@@ -38,4 +39,15 @@ export function uncouple(part,def){
  const field={type:'gravity_shape',pos:part.pos.map((v,i)=>own&&i!==1?+(v+own.off[i/2]).toFixed(4):v),scale:size.map(v=>+(v/FIELD).toFixed(5)),props};
  for(const k of ['rot','yaw'])if(part[k]!==undefined)field[k]=part[k];
  return {piece:{...p,gravityUncoupled:true},field};
+}
+// The same for pieces that are joined into one planet (terrain/planetJoins.js): all of them stop pulling, and there is one field, in the
+// shape of the whole -> {pieces: [[part, its new props]], field}
+export function uncoupleJoined(set,defOf){
+ const L=set.lead,turn=partYaw(L),c=Math.cos(turn),s=Math.sin(turn),[ax,az]=set.shape.at,each=set.members.map(p=>[p,uncouple(p,defOf(p))]);if(each.some(x=>!x[1]))return null;
+ const size=set.shape.size,r=v=>+v.toFixed(4),{field}=each.find(x=>x[0]===L)[1],mine=field.props,pos=[L.pos[0]+ax*c+az*s,L.pos[1],L.pos[2]-ax*s+az*c].map(r);
+ const pieces=each.map(([p,{field:f}])=>{const x=f.pos[0]-pos[0],z=f.pos[2]-pos[2],set={...f.props};for(const k of [...PULL,'$group','$motion','holds'])delete set[k];
+  return {set,size:f.scale.map(v=>r(v*FIELD)),pos:[x*c-z*s,f.pos[1]-pos[1],x*s+z*c].map(r),turn:r(partYaw(p)-turn)}});
+ const props={shape:'joined',pieces,span:size.map(r),...structuredClone(set.settings)};for(const k of ['$group','$motion'])if(mine[k])props[k]=mine[k];
+ if(props.falloff===undefined&&set.members.some(p=>isPlanetoid(p.type)&&p===set.most))props.falloff=moon.falloff;
+ return {pieces:each.map(([p,m])=>[p,m.piece]),field:{...field,pos,scale:size.map(v=>+(v/FIELD).toFixed(5)),props}};
 }

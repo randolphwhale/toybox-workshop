@@ -20,6 +20,9 @@ const SIDE=8,CELLS=SIDE**3,REACH=3,WIDE=SIDE+2*REACH,KERNEL=[1,6,15,20,15,6,1].m
 const SPREAD=Math.sqrt(1.5+.25+1/12); // how far the brush reaches (its standard deviation), in cells of the grid
 const ROUND=.537; // the brush that rounds a square edge as far as a ball of 1 m does
 const CAP=2,ALONE=2.2,SHARED=1.6; // (times the radius: where a neighbour begins to count, and where it counts in full)
+// How far into a joint a piece's true shape still tells. The brush takes a little off anything curved, so what is round has to let go of its
+// own shape gently, or there is a ridge. What is flat must do so at once, or flush faces get a groove
+const GIVE={ball:.7,donut:.7,acorn:.7,cone:.5,hill:.5,log:.3,disc:.3};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 
 // How many standard deviations below the middle a share lies, by table
@@ -37,7 +40,7 @@ export function edgeOf(shape){
 export function joinedShape(list){
  const members=list.map(m=>{
   const [w,h,d]=m.box.size,[ax,az]=m.box.at||[0,0],c=Math.cos(m.turn),s=Math.sin(m.turn);
-  return {...m,c,s,hx:w/2,hy:h/2,hz:d/2,ax,az,edge:edgeOf(m.shape),block:m.shape.kind==='block'};
+  return {...m,c,s,hx:w/2,hy:h/2,hz:d/2,ax,az,edge:edgeOf(m.shape),block:m.shape.kind==='block',give:GIVE[m.shape.kind]||.07};
  });
  const N=members.length,lo=new V(1e9,1e9,1e9),hi=lo.clone().negate(),local=new V(),core=new V(),tell=new V();
  for(const m of members)for(let i=0;i<8;i++){
@@ -121,10 +124,13 @@ export function joinedShape(list){
   for(let q=0;q<8;q++){const A=q&1,B=q>>1&1,C=q>>2;pages[q]=A&&cubes[0]+2<SIDE||B&&cubes[1]+2<SIDE||C&&cubes[2]+2<SIDE?null:soft(L,a+A,b+B,c+C)}
  }
  // how far it is to the soft surface of one piece (-1: of all together)
+ const part=new Array(8);
  function read(L,which){
-  let u=0;
-  for(let c=0;c<3;c++){const Z=cubes[2]+c,C=Z>=SIDE?4:0;for(let b=0;b<3;b++){const Y=cubes[1]+b,B=Y>=SIDE?2:0,k=wy[b]*wz[c];for(let a=0;a<3;a++){
-   const X=cubes[0]+a,page=pages[(X>=SIDE?1:0)|B|C],v=which<0?page.u:page.of.get(which)??0;u+=(typeof v==='number'?v:v[(X&7)+SIDE*((Y&7)+SIDE*(Z&7))])*wx[a]*k;
+  let u=0,same=true,first=null;
+  for(let q=0;q<8;q++){const page=pages[q];if(!page)continue;const v=part[q]=which<0?page.u:page.of.get(which)??0;if(typeof v!=='number'||first!==null&&v!==first)same=false;first=v}
+  if(same)u=first;
+  else for(let c=0;c<3;c++){const Z=cubes[2]+c,C=Z>=SIDE?4:0;for(let b=0;b<3;b++){const Y=cubes[1]+b,B=C|(Y>=SIDE?2:0),k=wy[b]*wz[c],row=SIDE*((Y&7)+SIDE*(Z&7));for(let a=0;a<3;a++){
+   const X=cubes[0]+a,v=part[X>=SIDE?B|1:B];u+=(typeof v==='number'?v:v[(X&7)+row])*wx[a]*k;
   }}}
   return -SPREAD*L.h*clamp(quantile(u),-CAP,CAP);
  }
@@ -133,12 +139,12 @@ export function joinedShape(list){
  const G=new Float64Array(N),W=new Float64Array(N),norm=members.map(()=>new V()),seen=[],each=new Float64Array(N),grad=new V();
  // which pieces count at a point. Fills G, and norm, for those in `seen`
  const found={first:0,second:0,round:0};
+ const far=(d,round)=>d+(ALONE*round+1)*1.1+.9*Math.max(0,d); // whoever is farther than this does not count
  function look(x,y,z){
   let d1=Infinity,d2=Infinity,first=-1,round=Infinity;seen.length=0;
   for(let i=0;i<N;i++){const m=members[i],o=W[i]=off(m,x,y,z);round=Math.min(round,m.edge+.5*o)}
-  const far=b=>b+(ALONE*round+1)*1.1+.9*Math.max(0,b);
   for(let pass=0;pass<2;pass++)for(let i=0;i<N;i++){ // those whose box it is in or near first: they rule most of the others out
-   if((W[i]<round)===(pass===1)||W[i]>far(d1))continue;const g=G[i]=own(members[i],x,y,z,norm[i]);seen.push(i);
+   if((W[i]<round)===(pass===1)||W[i]>far(d1,round))continue;const g=G[i]=own(members[i],x,y,z,norm[i]);seen.push(i);
    if(g<d1){d2=d1;d1=g;first=i}else if(g<d2)d2=g;
   }
   found.first=first;found.second=d2;found.round=round;return first;
@@ -152,7 +158,7 @@ export function joinedShape(list){
    // the soft surface, and where it is as good as one piece's alone, that piece's true one
    const l=Math.max(0,Math.log2(rho*ROUND/SPREAD/H)),a=Math.floor(l),t=l-a;let soft=0;each.fill(0);
    for(let q=0;q<2;q++){const k=q?t:1-t;if(k<1e-6)continue;const L=level(a+q);place(L,x,y,z);soft+=k*read(L,-1);for(const i of seen)if(W[i]>0)each[i]+=k*read(L,i)}
-   let true_=soft;for(const i of seen)if(W[i]>0)true_+=W[i]/all*(G[i]-each[i])*(1-smooth(Math.abs(soft-each[i])/(.07*sd)));
+   let true_=soft;for(const i of seen)if(W[i]>0)true_+=W[i]/all*(G[i]-each[i])*(1-smooth(Math.abs(soft-each[i])/(members[i].give*sd)));
    gap+=(true_-alone)*near;
   }
   return d1+(gap-d1)*share;
@@ -173,7 +179,7 @@ export function joinedShape(list){
   core(v,out=new V()){const g=at(v,up),r=Math.max(.3,last.r);return out.copy(v).addScaledVector(up,-Math.max(.02,g+r))},
   rad(v){at(v);return Math.max(.3,last.r)},
   gap:at,round(v){at(v);return last.r},
-  near(v){const f=look(v.x,v.y,v.z);return Math.min(1e3,found.second-G[f]-.8*Math.max(0,G[f])-ALONE*found.round)},
+  near(v){const f=look(v.x,v.y,v.z),d=G[f];let other=found.second;if(seen.length<N)for(let i=0;i<N;i++)if(W[i]<other&&!seen.includes(i))other=Math.max(W[i],far(d,found.round)); /* (those not looked at closely are at least so far off) */return Math.min(1e3,other)-d-.8*Math.max(0,d)-ALONE*found.round},
   sum:v=>sum(v.x,v.y,v.z),
   gaps(v,out=[]){for(let i=0;i<N;i++)out[i]=own(members[i],v.x,v.y,v.z,n1);return out},
   plain:(i,v)=>plain(members[i],v.x,v.y,v.z,n1),owner(v){return look(v.x,v.y,v.z)},

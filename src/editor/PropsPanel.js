@@ -1,3 +1,5 @@
+import { PULL } from '../play/pull.js';
+import { planetMates } from '../terrain/planetJoins.js';
 import {forms,roster,hostGroups} from '../play/borrowForms.js';
 import { curateOptions, sliceList, legacyHidden } from '../successor/curation.js';
 import {pipeBuilder} from './PipeBuilder.js';
@@ -919,17 +921,19 @@ export function renderProps(ui, ed) {
   const kids = []; const acts = [];
   // io for a def prop. only = the parts this prop applies to (partial multi-edit), clamp keeps typed values legal per part
   const commitIO = (key, label, only, spec) => {
-    const has = only ? (p) => only.has(p.type) : () => true;
+    const has = only ? (p) => only.has(p.type) || !ed.selection.has(p.id) : () => true;
     const patch = (fn) => (p) => {
       if(!has(p))return {};
       const value=fn(p);
       return {props:{...ed.def(p.type)?.props?.[key]?.presets?.[value],[key]:value}};
     };
+    // the pieces of one planet share its pull (terrain/planetJoins.js)
+    const more = () => (PULL.includes(key) ? planetMates(ed.selectedParts(), ed.store.parts, (p) => ed.def(p.type), ed.store.level) : []);
     return {
-      live: (v) => { ui.panelBusy = true; ed.liveEdit(patch(() => v)); },
-      commit: (v) => { ed.beginEdit(); ed.liveEdit(patch(() => v)); ed.commitEdit('Change ' + label); ui.panelBusy = false; ui.schedulePanel(true);
+      live: (v) => { ui.panelBusy = true; ed.liveEdit(patch(() => v), more()); },
+      commit: (v) => { ed.beginEdit(more()); ed.liveEdit(patch(() => v), more()); ed.commitEdit('Change ' + label); ui.panelBusy = false; ui.schedulePanel(true);
         ed.events?.emit?.('prop', { key, ids: [...ed.selection] }); }, // W5a-SCHOOL S1
-      commitEach: (fn) => { ed.beginEdit(); ed.liveEdit(patch((p) => fn(p.props?.[key] ?? spec?.default))); ed.commitEdit('Change ' + label); ui.panelBusy = false; ui.schedulePanel(true); },
+      commitEach: (fn) => { ed.beginEdit(more()); ed.liveEdit(patch((p) => fn(p.props?.[key] ?? spec?.default)), more()); ed.commitEdit('Change ' + label); ui.panelBusy = false; ui.schedulePanel(true); },
     };
   };
   const xIO = (fn, label) => ({ live: (v) => { ui.panelBusy = true; ed.liveEdit((p) => fn(p, v)); }, commit: (v) => { ed.beginEdit(); ed.liveEdit((p) => fn(p, v)); ed.commitEdit(label); ui.panelBusy = false; ui.schedulePanel(true); } });

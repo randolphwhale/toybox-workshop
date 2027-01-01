@@ -4,6 +4,7 @@ import {rimOf} from '../play/bends.js';
 import {outlineSkin} from './groundSkin.js';
 import * as T from 'three';
 import {shared} from './materials.js';
+import {skin} from './joinedPlanet.js';
 
 const V=T.Vector3,TINT=0xb562ff,PALE=0xf3ecff,LINES=34;
 // ---- surfaces: {at,n} grids as triangles
@@ -14,6 +15,7 @@ function sheet(tri,nu,nv,f){
 const ringAt=(a,q,y)=>new V(Math.cos(a)*q,y,Math.sin(a)*q),TAU=Math.PI*2;
 // The skin of a shape with rounded edges, lift metres above it
 function skinOf(shape,lift){
+ if(shape.kind==='joined')return skin(shape,{lift,h:(Math.max(...shape.size)+2*Math.max(0,lift))/26}).flat().map(q=>({at:new V(...q.position),n:new V(...q.normal)}));
  const tri=[],c=new V(),[w,h,d]=shape.size,e=Math.max(.05,lift+.05);
  if(shape.kind==='donut'){
   const r=shape.r+lift;

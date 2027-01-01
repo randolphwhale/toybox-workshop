@@ -3,18 +3,23 @@
 import { h, svg } from './dom.js';
 import { registerPropSection } from './PropsPanel.js';
 import { Batch, PatchParts, AddParts, xform } from './History.js';
-import { canUncouple, uncouple } from '../play/uncouple.js';
+import { fatesOf } from '../terrain/fates.js';
+import { planetSets } from '../terrain/planetJoins.js';
+import { canUncouple, uncouple, uncoupleJoined } from '../play/uncouple.js';
 import { fitField } from '../play/fitField.js';
 import { fieldPiece } from '../play/surfaceMoon.js';
 
-const TIP = 'Takes the pull out of the piece and makes it a Gravity Shape of its own, in the same place, with the same settings and motion. The piece stays as solid as it was, and no longer pulls.';
+const TIP = 'Takes the pull out of the piece and makes it a Gravity Shape of its own, in the same place, with the same settings and motion. The piece stays as solid as it was, and no longer pulls. Planets that are joined give one Gravity Shape together.';
 export const canUncoupleSelection = (ed) => ed.selectedParts().some((p) => canUncouple(p, ed.def(p.type)));
 // One undo step. The new fields are left selected, so that they can be moved away at once.
 export function uncoupleSelection(ed) {
-  const done = ed.selectedParts().map((p) => ({ p, made: uncouple(p, ed.def(p.type)) })).filter((x) => x.made);
+  const defOf = (p) => ed.def(p.type), chosen = ed.selectedParts(), parts = ed.store.parts, whole = planetSets(parts, defOf, { fate: fatesOf(ed.store.level, defOf) }).filter((s) => !s.loose && s.members.some((p) => chosen.includes(p)));
+  const joined = new Set(whole.flatMap((s) => s.members)), done = [];
+  for (const s of whole) { const all = uncoupleJoined(s, defOf); if (all) all.pieces.forEach(([p, props], i) => done.push({ p, made: { piece: props, field: i ? null : all.field } })); }
+  for (const p of chosen) { const made = !joined.has(p) && uncouple(p, defOf(p)); if (made) done.push({ p, made }); }
   if (!done.length) { ed.ui.toast('Select a planet or a loop that still has its own pull', 'info', 1800); return []; }
   const before = done.map(({ p }) => ({ id: p.id, patch: xform(p) })), after = done.map(({ p, made }) => ({ id: p.id, patch: { ...xform(p), props: made.piece } }));
-  const add = new AddParts(ed._withPids(done.map(({ made }) => ({ ...made.field, id: null }))));
+  const add = new AddParts(ed._withPids(done.filter((x) => x.made.field).map(({ made }) => ({ ...made.field, id: null }))));
   ed.history.push(new Batch([new PatchParts(before, after), add], 'Uncouple gravity fields'));
   const ids = add.parts.map((p) => p.id); ed.setSelection(ids);
   ed.ui.toast(ids.length > 1 ? `${ids.length} pieces gave up their pull. Each is a Gravity Shape now.` : 'The pull is a Gravity Shape of its own now', 'good', 2600); ed.sound('stamp');

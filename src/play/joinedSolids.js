@@ -25,7 +25,8 @@ export function joinedSolid(J,i,scale,flags={}){
  const corner=(a,b)=>{const k=a*65536+b;let c=cells.get(k);if(c===undefined)cells.set(k,c=column(ax+a*step,az+b*step));return c};
  const none=[-1e6,1e6],read=which=>(u,v)=>{
   const x=u*W/2,z=v*D/2,a=Math.floor(x/step),b=Math.floor(z/step),s=x/step-a,t=z/step-b,c=[corner(a,b),corner(a+1,b),corner(a,b+1),corner(a+1,b+1)];let y;
-  if(c.every(Boolean)){y=(c[0][which]*(1-s)+c[1][which]*s)*(1-t)+(c[2][which]*(1-s)+c[3][which]*s)*t}
+  const tall=c.every(Boolean)?Math.max(...c.map(q=>q[which]))-Math.min(...c.map(q=>q[which])):Infinity;
+  if(tall<1.5*step){y=(c[0][which]*(1-s)+c[1][which]*s)*(1-t)+(c[2][which]*(1-s)+c[3][which]*s)*t}
   else if(c.some(Boolean)){const own=column(ax+x,az+z);if(!own)return none[which];y=own[which]}else return none[which];
   if(y>-pad+.01&&y<h+pad-.01){out(ax+x,0,az+z);const y2=meet(p.x,p.y,p.z,0,1,0,y,.15);if(Number.isFinite(y2))y=y2}
   return (y+pad)/H;

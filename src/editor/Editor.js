@@ -392,9 +392,10 @@ export class Editor {
   }
 
   // ---------------- live edits (one history entry per drag) ----------------
-  beginEdit() { if (!this.editBefore) this.editBefore = this.selectedParts().map((p) => ({ id: p.id, patch: xform(p) })); }
+  // more: pieces that change along with the selection (the rest of a joined planet, which shares its pull)
+  beginEdit(more = []) { if (!this.editBefore) this.editBefore = [...this.selectedParts(), ...more].map((p) => ({ id: p.id, patch: xform(p) })); }
   liveApply(baseParts, fn) { this.store.patchParts(baseParts.map((p) => ({ id: p.id, patch: fn(p) }))); }
-  liveEdit(fn) { this.beginEdit(); this.store.patchParts(this.selectedParts().map((p) => ({ id: p.id, patch: fn(p) }))); }
+  liveEdit(fn, more = []) { this.beginEdit(more); this.store.patchParts([...this.selectedParts(), ...more].map((p) => ({ id: p.id, patch: fn(p) }))); }
   commitEdit(label = 'Edit') {
     const before = this.editBefore; this.editBefore = null; if (!before) return;
     const after = before.map((b) => { const p = this.store.get(b.id); return p ? { id: p.id, patch: xform(p) } : null; }).filter(Boolean);

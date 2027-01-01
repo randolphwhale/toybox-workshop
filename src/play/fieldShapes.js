@@ -3,13 +3,14 @@
 // Lad walks on the inside of whatever is built round it. A flat field is a box with one straight pull all through it.
 import {Vector3 as V} from 'three';
 import {planetShape} from './planetShapes.js';
+import {joinedShape} from './joinedShape.js';
 import {BENDS,PIPE_PROPS} from './bends.js';
 import {GROUNDS,GROUND_PROPS} from './groundShapes.js';
 
 export const FIELD_SHAPES=[['ball','Follow the piece'],['flat','Flat'],['sphere','Ball'],['block','Block'],['log','Log'],['donut','Ring'],['cone','Cone'],['disc','Disc or pillar'],['acorn','Acorn'],
- ['arch','Arch'],['tunnel','Tunnel'],['halfpipe','Half-pipe'],['loop','Loop'],['pipe','Pipe'],['slope','Slope'],['hill','Hill'],['ring','Ring'],['drawn','Drawn Land']];
+ ['arch','Arch'],['tunnel','Tunnel'],['halfpipe','Half-pipe'],['loop','Loop'],['pipe','Pipe'],['slope','Slope'],['hill','Hill'],['ring','Ring'],['drawn','Drawn Land'],['joined','Joined planet']];
 // ('ball' was once the usual shape, and is written in every field placed before: see followField.js)
-export const canTurnOutward=kind=>kind!=='flat'&&!BENDS.includes(kind)&&!GROUNDS.includes(kind); // a bent strip already pulls on both its sides
+export const canTurnOutward=kind=>kind!=='flat'&&kind!=='joined'&&!BENDS.includes(kind)&&!GROUNDS.includes(kind); // a bent strip already pulls on both its sides
 // Names a Flat field can pull toward, in the piece's own directions: they turn when the piece turns
 export const FLAT_WAYS={down:[0,-1,0],up:[0,1,0],left:[-1,0,0],right:[1,0,0],front:[0,0,1],back:[0,0,-1]};
 const LAP=4; // the ball that stands in for a surface whose own curve is not known here
@@ -60,12 +61,23 @@ function level(size,way){
  }};
 }
 
+// The pull of a planet that was several pieces joined (play/uncouple.js). pieces: [{set: its shape and the settings of that, size, pos, turn}], in
+// metres from the bottom middle, for a field of the size `span`
+function joinedField({pieces,span},size){
+ if(!Array.isArray(pieces)||!pieces.length||!span)return planetShape('ball',size);
+ const k=size.map((v,i)=>v/(span[i]||1)),list=pieces.map(({set,size:s,pos,turn})=>{
+  const c=Math.cos(turn)**2,own=[s[0]*(k[0]*c+k[2]*(1-c)),s[1]*k[1],s[2]*(k[2]*c+k[0]*(1-c))],kind=set.shape==='sphere'?'ball':set.shape,how={thick:+set.thickness||0,set};
+  const shape=planetShape(kind,own,{edge:+set.edge||0,...how})||planetShape('ball',own),sharp=planetShape(kind,own,{...how,planet:kind==='drawn'?'sharp':false})||shape;
+  return {shape,sharp,box:{size:shape.size,at:shape.at||[0,0]},pos:pos.map((v,i)=>v*k[i]),turn};
+ });
+ const J=joinedShape(list);return Object.assign(J,{size});
+}
 const made=new WeakMap();
 // The pull of a Gravity Shape piece. size is its real size in metres
 export function fieldShape(part,size){
- const p=part.props||{},kind=!p.shape||p.shape==='follow'||p.shape==='sphere'?'ball':p.shape,key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,p.thickness,p.holds,...[...PIPE_PROPS,...GROUND_PROPS].map(k=>p[k]),...size].join();
+ const p=part.props||{},kind=!p.shape||p.shape==='follow'||p.shape==='sphere'?'ball':p.shape,key=[kind,p.outward?1:0,p.open?1:0,p.toward,p.edge,p.thickness,p.holds,...[...PIPE_PROPS,...GROUND_PROPS].map(k=>p[k]),kind==='joined'?JSON.stringify([p.pieces,p.span]):'',...size].join();
  let m=made.get(part);
- if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):p.outward&&canTurnOutward(kind)?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0,thick:+p.thickness||0,set:p,planet:kind==='loop'&&p.holds==='inside'?'ride':true})||planetShape('ball',size)});
+ if(m?.key!==key)made.set(part,m={key,shape:kind==='flat'?level(size,p.toward):kind==='joined'?joinedField(p,size):p.outward&&canTurnOutward(kind)?hollow(kind,size,kind==='block'&&!!p.open):planetShape(kind,size,{edge:+p.edge||0,thick:+p.thickness||0,set:p,planet:kind==='loop'&&p.holds==='inside'?'ride':true})||planetShape('ball',size)});
  return m.shape;
 }
 // A flat or hollow field at a point: the ball that would pull just so there, how far the ground is, and how far past its edge.
