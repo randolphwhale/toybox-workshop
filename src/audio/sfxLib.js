@@ -138,6 +138,11 @@ const R = {
   pole_swing: (o, t, p) => { noise(o, t, { dur: 0.3, vol: 0.14, type: 'bandpass', f: 600 * p, f2: 1800 * p, q: 2, attack: 0.08 }); tone(o, t + 0.1, { type: 'triangle', f: N(14) * p, f2: N(21) * p, dur: 0.18, vol: 0.06 }); },
   breath: (o, t, p) => { noise(o, t, { dur: 0.5, vol: 0.08, type: 'bandpass', f: 1200 * p, q: 0.8, attack: 0.15 }); for (let i = 0; i < 3; i++) tone(o, t + 0.1 + i * 0.09, { type: 'sine', f: (600 + i * 220) * p, f2: (1200 + i * 300) * p, dur: 0.07, vol: 0.06 }); },
 
+  // Lad's own sounds are recordings (recorded.js); these stand in until the recordings have come
+  hop: (o, t, p) => noise(o, t, { dur: 0.16, vol: 0.12, type: 'bandpass', f: 500 * p, f2: 900 * p, q: 1, attack: 0.02 }),
+  step_earth: (o, t, p) => noise(o, t, { dur: 0.06, vol: 0.08, type: 'bandpass', f: 900 * p, q: 0.9, attack: 0.005 }),
+  ...Object.fromEntries(['grass', 'earth', 'stone', 'wood', 'metal', 'snow'].map((g) => ['land_' + g, (o, t, p) => R.land(o, t, p)])),
+
   // ===================== W3-11 combat =====================
   sword_hit: (o, t, p) => { noise(o, t, { dur: 0.08, vol: 0.24, type: 'bandpass', f: 1800 * p, q: 1.2 }); tone(o, t, { type: 'square', f: 300 * p, f2: 120 * p, dur: 0.08, vol: 0.1, filter: 1600 }); tone(o, t, { type: 'sine', f: 1300 * p, dur: 0.1, vol: 0.04 }); },
   shield_block: (o, t, p) => { tone(o, t, { type: 'sine', f: 420 * p, dur: 0.25, vol: 0.1, attack: 0.001 }); tone(o, t, { type: 'sine', f: 1010 * p, dur: 0.15, vol: 0.05, attack: 0.001 }); noise(o, t, { dur: 0.06, vol: 0.2, type: 'bandpass', f: 900 * p, q: 1.5 }); },
@@ -254,7 +259,7 @@ export const SFX_ALIAS = {
 // routed to the UI bus (the UI volume slider)
 export const UI_SOUNDS = new Set(Object.keys(R).filter((k) => k.startsWith('ui_')).concat(['ui', 'blip', 'move_select', 'talk', 'card_flip', 'card_draw', 'card_shuffle', 'map_open']));
 export const HEAVY = new Set(['cannon', 'explode', 'firework', 'pound', 'crumble', 'confetti', 'win', 'die', 'star', 'rocket', 'boss_roar', 'crash', 'rumble', 'splash_big', 'crusher', 'medal_crown', 'medal_gold', 'level_up', 'quest_done', 'battle_start', 'pack_open', 'fish_catch']);
-export const PRIORITY = new Set(['hurt', 'die', 'win', 'oneup', 'key', 'star', 'checkpoint', 'powerup', 'jump', 'jump2', 'coin', 'countdown', 'countdown_go', 'lap', 'final_lap', 'finish_line', 'medal_bronze', 'medal_silver', 'medal_gold', 'medal_crown', 'level_up', 'quest_done', 'item_get', 'time_up']);
+export const PRIORITY = new Set(['hurt', 'die', 'win', 'oneup', 'key', 'star', 'checkpoint', 'powerup', 'jump', 'jump2', 'hop', 'coin', 'countdown', 'countdown_go', 'lap', 'final_lap', 'finish_line', 'medal_bronze', 'medal_silver', 'medal_gold', 'medal_crown', 'level_up', 'quest_done', 'item_get', 'time_up']);
 // docs / sound browser: names per category
 export const SFX_GROUPS = (() => {
   const g = { ui: [], movement: [], combat: [], vehicles: [], kits: [], world: [] };

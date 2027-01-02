@@ -52,6 +52,7 @@
 //   custom, air}. No Math.random in this file (cosmetic PRNG).
 // - W4K: _wish() ends with applyViewProfile(this, w, move, cam) (./player/viewProfile.js): the view kit's per-World profile may
 //   edit the wish (side-scroller / top-down / fixed rooms); no profile = unchanged. Not called while there is no stick input.
+import { giveSteps, landing } from './player/underfoot.js';
 import { hitview, seeHit } from '../systems/hitview.js';
 import * as THREE from 'three';
 import { TUNING, MASK } from '../core/constants.js';
@@ -160,6 +161,7 @@ export class PlayerController {
     this._ovOpts = { out: [] }; this._ejectOpts = { out: [] };
     this.hearts = 3; // only used when ctx.game is missing
     this.model = new PlayerModel(this.ctx.kit, this.ctx, whoPlays(this.ctx.level));
+    giveSteps(this); this.ctx.audio?.fetchFor?.('hop');
     this.object3D = this.model.root;
     const parent = this.ctx.root || this.ctx.scene;
     if (parent && !this.object3D.parent) parent.add(this.object3D);
@@ -280,7 +282,8 @@ export class PlayerController {
   get hSpeed() { return Math.hypot(this.vel.x, this.vel.z); }
 
   // ---------- helpers ----------
-  _audio(name, opts = {}) { try { this.ctx.audio?.play?.(name, { pos: this.pos, ...opts }); } catch (e) {} }
+  // his own jumps and landings are recordings; pieces and creatures that ask for 'jump' or 'land' keep theirs for now
+  _audio(name, opts = {}) { if (!name) return; if (name === 'jump2') opts = { ...opts, pitch: 1.15 * (opts.pitch ?? 1) }; if (name === 'jump' || name === 'jump2') name = 'hop'; try { this.ctx.audio?.play?.(name, { pos: this.pos, ...opts }); } catch (e) {} }
   _burst(kind, pos, opts) { try { this.ctx.particles?.burst?.(kind, pos || this.pos, opts || {}); } catch (e) {} }
   _emit(name, ...a) { try { this.ctx.events?.emit?.(name, ...a); } catch (e) {} }
   _shake(a, ms) { try { this.ctx.camera?.shake?.(a, ms); } catch (e) {} }
@@ -1798,15 +1801,15 @@ export class PlayerController {
     if (this.heroMove && this._heroLand(preVy, t, s)) return;
     if (s === 'pound') { this._poundLand(); return; }
     if (rollAir && this._lastInput?.crouch?.held && this.moveEnabled('roll')) { this.setState('fall'); this.grounded = true; this._startRoll(t, false, true); return; }
-    if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio('land', { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
+    if (s === 'dive') { this.setState('slide'); this._dust(6, 2); this._audio(landing(this), { pitch: 0.8, volume: 0.6 }); this.model?.squash?.(0.8); return; }
     if (s === 'flykick') { const free = this._ofSkid, K = this.strike; this.setState(!free ? 'slide' : this.moveEnabled('runStop') ? 'brake' : 'land'); this._feetFirst = !free; this._landKick(K); this.chain = 0; // on his seat, and it costs him as much as the end of a dive; out of a skid he lands on his feet and can run straight on (w)
-      this._dust(6, 2); this._audio('land', { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
+      this._dust(6, 2); this._audio(landing(this), { pitch: 0.9, volume: 0.6 }); this.model?.squash?.(0.85); return; }
     if (s === 'jump3') this.chain = 3;
     if (s === 'longjump' || s === 'backflip' || s === 'sideflip' || s === 'walljump' || s === 'rollout' || s === 'poundjump' || s === 'bounce' || s === 'airjump' || s === 'launched' || s === 'hurt' || s === 'bonk' || s === 'twirl' || s === 'airspin' || s === 'backkick') this.chain = 0;
     this.prevState = s; this.state = 'land'; this.stateTime = 0; this.model?.onState?.('land', s);
     const ice = !!flagsOf(this.body.groundCollider).ice;
-    if (impact > 6) this._audio('land', { volume: clamp(impact / 30, 0.2, 1), pitch: 1 - clamp(impact / 120, 0, 0.25) });
-    else if (impact > 2.5) this._audio('land', { volume: 0.1, pitch: 1.5 });
+    if (impact > 6) this._audio(landing(this), { volume: clamp(impact / 30, 0.2, 1), pitch: 1 - clamp(impact / 120, 0, 0.25) });
+    else if (impact > 2.5) this._audio(landing(this), { volume: 0.25, pitch: 1.1 });
     if (impact > 12) this._dust(Math.min(12, (impact / 3) | 0), 2 + impact * 0.04);
     else if (impact > 6 && !ice) this._dust(3, 1.2);
     this.model?.squash?.(1 - clamp((impact - 4) / 28, 0, 1) * 0.3);
