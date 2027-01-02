@@ -89,7 +89,7 @@ for (const cls of ['tiny', 'big', 'titan']) {
 const N = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const SEL = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
 const BO = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
-const CH = (label = 'Channel (blank = none)', d = '') => ({ type: 'text', label, default: d, tip: 'A-H or any name' });
+const CH = (label = 'Signal (blank = none)', d = '') => ({ type: 'text', label, default: d, tip: 'A-H or any name' });
 const SIZE_SEL = (label, d, extra = []) => SEL(label, [...extra, ...SIZE_ORDER], d);
 const glowM = (kit, c, i = 0.8) => kit.mat(c, { emissive: c, emissiveIntensity: i });
 const mech = (o) => ({ category: 'contraptions', scaleMode: 'none', tier: 1, franchise: 'stomp', ...o, tags: ['stomp', 'scale', 'size', 'signature', ...(o.tags || [])], create: (part, ctx) => new o.Cls(part, ctx) });
@@ -197,8 +197,8 @@ class WeightPlate extends Mech {
   }
 }
 export const weightPlate = mech({ id: 'stomp_weight_plate', label: 'Weight Plate', size: [2, 0.4, 2], Cls: WeightPlate,
-  description: 'SIGNATURE: a city scale-plate that only a heavy enough hero presses (Tiny can\'t, Big can). It powers its channel while held; a Titan stamps it flat and locks it ON for good',
-  props: { min: SIZE_SEL('Needs at least', 'big'), titanBreaks: BO('Titan breaks it (stays on)', true), latch: BO('Stays on once pressed', false), channel: CH('Channel', 'A'), size: N('Size (m)', 2, 1, 8, 0.5) },
+  description: 'SIGNATURE: a city scale-plate that only a heavy enough hero presses (Tiny can\'t, Big can). It powers its signal while held; a Titan stamps it flat and locks it ON for good',
+  props: { min: SIZE_SEL('Needs at least', 'big'), titanBreaks: BO('Titan breaks it (stays on)', true), latch: BO('Stays on once pressed', false), channel: CH('Signal', 'A'), size: N('Size (m)', 2, 1, 8, 0.5) },
   sizeFor: (p) => [num(p, 'size', 2), 0.4, num(p, 'size', 2)], tags: ['plate', 'button', 'switch', 'weight', 'pressure'],
   buildMesh: (part, kit) => { const W = num(part, 'size', 2); const g = kit.group(); const base = kit.roundedBox(W + 0.3, 0.2, W + 0.3, 0.06, C.steelDark); g.add(base);
     const pad = kit.group(); pad.name = 'pad'; pad.position.y = 0.22; const top = kit.roundedBox(W, 0.14, W, 0.05, C.concrete); pad.add(top); const st = hazardStripes(kit, W, 0.02, 0.22); st.position.set(0, 0.14, W / 2 - 0.15); pad.add(st);
@@ -245,8 +245,8 @@ function dollMesh(part, kit) {
   return g;
 }
 export const dollhouse = mech({ id: 'stomp_dollhouse', label: 'Dollhouse Building', size: [6, 7, 6], Cls: Dollhouse, scaleMode: 'none',
-  description: 'SIGNATURE: a toy-city house with a REAL interior. Its front door is mouse-sized: only a Tiny hero gets in (furniture inside becomes platforms). As a Titan the roof lifts off like a lid so you can reach inside (or lift it on a channel)',
-  props: { w: N('Width (m)', 6, 3, 20, 0.5), h: N('Wall height (m)', 5, 2, 16, 0.5), d: N('Depth (m)', 6, 3, 20, 0.5), tinyDoor: BO('Door only for Tiny heroes', true), lidChannel: CH('Lift the roof on channel') },
+  description: 'SIGNATURE: a toy-city house with a REAL interior. Its front door is mouse-sized: only a Tiny hero gets in (furniture inside becomes platforms). As a Titan the roof lifts off like a lid so you can reach inside (or lift it on a signal)',
+  props: { w: N('Width (m)', 6, 3, 20, 0.5), h: N('Wall height (m)', 5, 2, 16, 0.5), d: N('Depth (m)', 6, 3, 20, 0.5), tinyDoor: BO('Door only for Tiny heroes', true), lidChannel: CH('Lift the roof on signal') },
   sizeFor: (p) => { const [W, H, D] = DH(p); return [W + 0.4, H + 2.4, D + 0.4]; }, tags: ['house', 'interior', 'building', 'door', 'tiny', 'enterable'],
   buildMesh: dollMesh,
   colliders: (part) => { const [W, H, D] = DH(part); const t = 0.3, gw = 0.9, gh = 1.1, fw = (W - gw) / 2;
@@ -316,7 +316,7 @@ class Facade extends Mech {
 }
 export const brittleFacade = mech({ id: 'stomp_brittle_facade', label: 'Brittle Facade', size: [4, 3, 0.5], Cls: Facade,
   description: 'SIGNATURE: a plaster toy-shop front that shrugs off weapons and stomps but crumbles the moment a Big (or Titan) hero, or a monster suit, barges into it. Opens shortcuts for your bigger self',
-  props: { w: N('Width (m)', 4, 1, 16, 0.5), h: N('Height (m)', 3, 1, 12, 0.5), needs: SEL('Breaks for', ['big', 'titan'], 'big'), respawn: N('Rebuilds after (s, 0 = never)', 0, 0, 60, 1), channel: CH('Channel on when broken') },
+  props: { w: N('Width (m)', 4, 1, 16, 0.5), h: N('Height (m)', 3, 1, 12, 0.5), needs: SEL('Breaks for', ['big', 'titan'], 'big'), respawn: N('Rebuilds after (s, 0 = never)', 0, 0, 60, 1), channel: CH('Signal on when broken') },
   sizeFor: (p) => [num(p, 'w', 4), num(p, 'h', 3), 0.5], tags: ['wall', 'breakable', 'facade', 'big', 'shortcut'], emits: ['activated'],
   buildMesh: (part, kit) => { const W = num(part, 'w', 4), H = num(part, 'h', 3); const g = kit.group(); const w = kit.group(); w.name = 'wall'; g.add(w);
     const slab = kit.roundedBox(W, H, 0.4, 0.06, C.peach); w.add(slab); const aw = awning(kit, W * 0.9, 0.5, C.mint, C.cream); aw.position.set(0, H * 0.62, 0.25); w.add(aw);

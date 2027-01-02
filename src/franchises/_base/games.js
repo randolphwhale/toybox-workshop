@@ -70,8 +70,8 @@ const startGate = {
     width: { type: 'number', label: 'Track width', default: 8, min: 4, max: 24, step: 1 },
     winPlace: { type: 'number', label: 'Win if you finish in top', default: 3, min: 1, max: 8, step: 1 },
     autoStart: { type: 'bool', label: 'Auto start when you line up', default: true },
-    channel: { type: 'channel', label: 'Start on channel', default: '' },
-    winChannel: { type: 'channel', label: 'Channel ON when you win', default: '' },
+    channel: { type: 'channel', label: 'Start on signal', default: '' },
+    winChannel: { type: 'channel', label: 'Signal ON when you win', default: '' },
     surface: { type: 'select', label: 'Track surface', options: ['ground', 'water'], default: 'ground', tip: 'Water: rival racers and ride recovery stay on the water surface (a regatta)' },
   },
   buildMesh: (part, kit) => {
@@ -257,7 +257,7 @@ const matchController = {
     teamSize: { type: 'number', label: 'Players per team', default: 3, min: 1, max: 6, step: 1 },
     time: { type: 'number', label: 'Match length (s)', default: 120, min: 20, max: 900, step: 10 },
     difficulty: { type: 'number', label: 'Blue team skill (1-5)', default: 3, min: 1, max: 5, step: 1 },
-    winChannel: { type: 'channel', label: 'Channel ON when you win', default: '' },
+    winChannel: { type: 'channel', label: 'Signal ON when you win', default: '' },
   },
   buildMesh: (part, kit) => {
     const g = kit.group();

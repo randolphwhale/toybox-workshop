@@ -345,8 +345,8 @@ class Sequencer extends Logic {
   tick(dt) { if (this.mode !== 'timer' || this.gatedOff()) return; this.acc += dt; if (this.acc >= this.interval) { this.acc -= this.interval; this.adv(); } }
 }
 const seqIO = (p) => ({ ins: [chan(p, 'in'), chan(p, 'reset', 'H')], outs: listCh(str(p, 'outs', 'B,C,D,E')) });
-L({ id: 'logic_sequencer', label: 'Sequencer', description: 'Steps through a list of channels one at a time (on each input pulse, or on a timer); the current step is ON', size: [1.8, 0.6, 1.3], tags: ['sequence', 'sequencer', 'chase'],
-  props: { outs: T('Step channels (comma list)', 'B,C,D,E'), mode: S('Advance', ['step', 'timer'], 'step'), in: CH('Step input / enable', 'A'), reset: CH('Reset', 'H'), interval: N('Timer interval (s)', 1, 0.1, 60, 0.1), gated: B('Timer only while input ON', false), loop: B('Loop', true) }, io: seqIO,
+L({ id: 'logic_sequencer', label: 'Sequencer', description: 'Steps through a list of signals one at a time (on each input pulse, or on a timer); the current step is ON', size: [1.8, 0.6, 1.3], tags: ['sequence', 'sequencer', 'chase'],
+  props: { outs: T('Step signals (comma list)', 'B,C,D,E'), mode: S('Advance', ['step', 'timer'], 'step'), in: CH('Step input / enable', 'A'), reset: CH('Reset', 'H'), interval: N('Timer interval (s)', 1, 0.1, 60, 0.1), gated: B('Timer only while input ON', false), loop: B('Loop', true) }, io: seqIO,
   buildMesh: (part, kit) => { const io = seqIO(part); return gateMesh(kit, 'SEQ ' + io.outs.length, io.ins, io.outs.slice(0, 6), 0x52d06a, 1.8, 1.2); },
   colliders: () => [box(1.8, 0.5, 1.2)], create: (part, ctx) => new Sequencer(part, ctx) });
 
@@ -354,7 +354,7 @@ class Relay extends Logic {
   constructor(part, ctx) { super(part, ctx, { ins: ['in'], outDefault: 'B' }); }
   start() { this.emit(this.val[0]); } eval() { this.emit(this.val[0]); }
 }
-L({ id: 'logic_relay', label: 'Channel Relay', description: 'Copies one channel onto another (optionally inverted) - a bridge between groups of switches and doors', size: [1.1, 0.6, 1.1], tags: ['relay', 'bridge', 'copy'],
+L({ id: 'logic_relay', label: 'Signal Relay', description: 'Copies one signal onto another (optionally inverted) - a bridge between groups of switches and doors', size: [1.1, 0.6, 1.1], tags: ['relay', 'bridge', 'copy'],
   props: { in: CH('From', 'A'), out: CH('To', 'B'), invert: B('Invert', false) }, io: ioKeys(['in'], ['out']),
   buildMesh: (part, kit) => gateMesh(kit, '→', [chan(part, 'in')], [chan(part, 'out', 'B')], 0xb9c2cf, 1.05, 1), colliders: () => [box(1.05, 0.5, 1)], create: (part, ctx) => new Relay(part, ctx) });
 
@@ -379,8 +379,8 @@ class Compare extends Logic {
   tick(dt) { if ((this.poll -= dt) > 0) return; this.poll = 0.1; this.emit(this.op(readSource(this.ctx, this.src, this.vch, this), this.amt)); }
   dispose() { this._unsub?.(); super.dispose(); }
 }
-L({ id: 'logic_compare', label: 'Comparator', description: 'Output ON while a game number (coins, score, keys, stars, hearts, time, enemies defeated or a channel value) passes the test', size: [1.4, 0.9, 1.3], tags: ['compare', 'coins', 'score', 'gate'],
-  props: { source: S('Number', SOURCES, 'coins'), op: S('Test', Object.keys(OPS), '>='), amount: N('Amount', 10, undefined, undefined, 1), valueChannel: T('Value channel (Number = value)', 'C'), out: CH('Output', 'A'), invert: B('Invert output', false) },
+L({ id: 'logic_compare', label: 'Comparator', description: 'Output ON while a game number (coins, score, keys, stars, hearts, time, enemies defeated or a signal value) passes the test', size: [1.4, 0.9, 1.3], tags: ['compare', 'coins', 'score', 'gate'],
+  props: { source: S('Number', SOURCES, 'coins'), op: S('Test', Object.keys(OPS), '>='), amount: N('Amount', 10, undefined, undefined, 1), valueChannel: T('Value signal (Number = value)', 'C'), out: CH('Output', 'A'), invert: B('Invert output', false) },
   io: (p) => ({ ins: str(p, 'source', 'coins') === 'value' ? [str(p, 'valueChannel', 'C')] : [], outs: [chan(p, 'out', 'A')] }),
   buildMesh: (part, kit) => { const g = gateMesh(kit, `${str(part, 'op', '>=')}${num(part, 'amount', 10)}`, [], [chan(part, 'out', 'A')], 0xffb81a); const c = kit.coinMesh ? kit.coinMesh(0.22) : kit.disc(0.22, 0.06, 'gold'); c.position.set(-0.45, 0.52, -0.25); g.add(c); return g; },
   colliders: () => [box(1.3, 0.5, 1.1)], create: (part, ctx) => new Compare(part, ctx) });
@@ -491,7 +491,7 @@ class Tripwire extends Logic {
 }
 const _tl = new THREE.Vector3();
 function toLocalP(ent, w) { const dx = w.x - ent.pos.x, dz = w.z - ent.pos.z, c = Math.cos(-ent.yaw), s = Math.sin(-ent.yaw); return _tl.set(dx * c + dz * s, w.y - ent.pos.y, -dx * s + dz * c); }
-L({ id: 'logic_tripwire', label: 'Laser Tripwire', description: 'Red beam between two posts (length along +X). Breaking it pulses, holds or latches its channel', size: [6, 1.3, 0.5], measures: { x: 'length' }, baseFor: (part) => [Math.max(1, num(part, 'length', 6)) / 2, 0, 0], tags: ['laser', 'trip', 'sensor', 'beam', 'security'],
+L({ id: 'logic_tripwire', label: 'Laser Tripwire', description: 'Red beam between two posts (length along +X). Breaking it pulses, holds or latches its signal', size: [6, 1.3, 0.5], measures: { x: 'length' }, baseFor: (part) => [Math.max(1, num(part, 'length', 6)) / 2, 0, 0], tags: ['laser', 'trip', 'sensor', 'beam', 'security'],
   props: { length: N('Length (m)', 6, 1, 30, 0.5), mode: S('Mode', ['pulse', 'hold', 'latch'], 'pulse'), enemies: B('Enemies trip it too', false), out: CH('Output', 'A'), invert: B('Invert output', false) }, io: ioKeys([], ['out']),
   buildMesh: (part, kit) => {
     const L2 = Math.max(1, num(part, 'length', 6)); const g = kit.group();
@@ -513,8 +513,8 @@ class Bulb extends Logic {
   }
 }
 function colorProp(part, ch) { const v = part?.props?.color; if (typeof v === 'string' && /^#?[0-9a-f]{6}$/i.test(v)) return parseInt(v.replace('#', ''), 16); if (Number.isFinite(v)) return v; return colOf(ch); }
-L({ id: 'logic_bulb', label: 'Light Bulb Indicator', description: 'Lights up while its channel is ON (optional blink). Great for showing puzzle state', size: [0.8, 1.3, 0.8], tags: ['light', 'bulb', 'indicator', 'lamp'],
-  props: { channel: CH('Channel', 'A'), blink: B('Blink', false), invert: B('Lit while OFF', false) }, io: (p) => ({ ins: [chan(p, 'channel')], outs: [] }),
+L({ id: 'logic_bulb', label: 'Light Bulb Indicator', description: 'Lights up while its signal is ON (optional blink). Great for showing puzzle state', size: [0.8, 1.3, 0.8], tags: ['light', 'bulb', 'indicator', 'lamp'],
+  props: { channel: CH('Signal', 'A'), blink: B('Blink', false), invert: B('Lit while OFF', false) }, io: (p) => ({ ins: [chan(p, 'channel')], outs: [] }),
   buildMesh: (part, kit) => {
     const g = kit.group(kit.cyl(0.32, 0.38, 0.2, BODY, 14), kit.at(kit.cyl(0.06, 0.06, 0.5, BODY2, 8), 0, 0.2, 0), kit.at(kit.cyl(0.18, 0.15, 0.18, 0xb9c2cf, 12), 0, 0.68, 0));
     const lamp = kit.sphere(0.27, OFF); lamp.position.y = 0.78; g.add(lamp);
@@ -532,8 +532,8 @@ class Buzzer extends Logic {
   buzz() { this.sfx(this.snd[0], { pitch: this.snd[1] }); this.shakeK = 1; this.burst('ring', this.world(0, 1, 0.3), { count: 1 }); }
   tick(dt) { if (this.on && this.rep > 0 && (this.acc += dt) >= this.rep) { this.acc = 0; this.buzz(); } this.shakeK = Math.max(0, this.shakeK - dt * 3); const h = this.refs.horn; if (h) h.rotation.z = Math.sin(this.t * 60) * 0.12 * this.shakeK; }
 }
-L({ id: 'logic_buzzer', label: 'Buzzer', description: 'Plays a sound when its channel turns ON (and repeats while ON if set)', size: [0.9, 1.2, 0.9], tags: ['sound', 'buzzer', 'alarm', 'bell'],
-  props: { channel: CH('Channel', 'A'), sound: S('Sound', BUZZ_SOUNDS, 'buzz'), repeat: N('Repeat while ON (s, 0 = once)', 0, 0, 10, 0.1) }, io: (p) => ({ ins: [chan(p, 'channel')], outs: [] }),
+L({ id: 'logic_buzzer', label: 'Buzzer', description: 'Plays a sound when its signal turns ON (and repeats while ON if set)', size: [0.9, 1.2, 0.9], tags: ['sound', 'buzzer', 'alarm', 'bell'],
+  props: { channel: CH('Signal', 'A'), sound: S('Sound', BUZZ_SOUNDS, 'buzz'), repeat: N('Repeat while ON (s, 0 = once)', 0, 0, 10, 0.1) }, io: (p) => ({ ins: [chan(p, 'channel')], outs: [] }),
   buildMesh: (part, kit) => {
     const g = kit.group(kit.roundedBox(0.8, 0.6, 0.6, 0.1, BODY));
     const horn = kit.group(); const cone = kit.cone(0.32, 0.5, TRIM, 16); cone.rotation.x = -Math.PI / 2; cone.position.set(0, 0, 0.55); horn.add(cone, kit.at(kit.cyl(0.12, 0.12, 0.3, BODY2, 10), 0, -0.15, 0.2)); horn.position.y = 0.78; g.add(horn);
@@ -564,8 +564,8 @@ class Display extends Logic {
   tick(dt) { if ((this.poll -= dt) > 0) return; this.poll = 0.1; const v = readSource(this.ctx, this.src, this.vch, this); if (v !== this.last) { if (this.last !== null) this.lampK = 0.6; this.last = v; this.draw(v); } }
   dispose() { this._unsub?.(); this.tex?.dispose(); this.mat?.dispose(); super.dispose(); }
 }
-L({ id: 'logic_display', label: 'Number Display', description: 'Glowing scoreboard: shows a channel value (counter, timer countdown, enemy sensor) or coins / score / time...', size: [2.2, 1.9, 0.4], tags: ['display', 'number', 'screen', 'score', 'scoreboard'],
-  props: { source: S('Shows', DISP_SRC, 'value'), channel: CH('Value channel', 'C'), label: T('Caption', ''), digits: N('Digits', 3, 1, 6, 1) },
+L({ id: 'logic_display', label: 'Number Display', description: 'Glowing scoreboard: shows a signal value (counter, timer countdown, enemy sensor) or coins / score / time...', size: [2.2, 1.9, 0.4], tags: ['display', 'number', 'screen', 'score', 'scoreboard'],
+  props: { source: S('Shows', DISP_SRC, 'value'), channel: CH('Value signal', 'C'), label: T('Caption', ''), digits: N('Digits', 3, 1, 6, 1) },
   io: (p) => ({ ins: str(p, 'source', 'value') === 'value' ? [chan(p, 'channel', 'C')] : [], outs: [] }),
   buildMesh: (part, kit) => {
     const g = kit.group(kit.at(kit.cyl(0.08, 0.1, 0.8, BODY2, 8), 0, 0, 0), kit.at(kit.roundedBox(2.2, 1.2, 0.3, 0.1, BODY), 0, 0.7, 0));
@@ -593,8 +593,8 @@ class Lever extends Logic {
     const h = this.refs.handle; if (h) h.rotation.x = -0.7 + this.ang * 1.4;
   }
 }
-L({ id: 'logic_lever', label: 'Big Lever', description: 'Chunky floor lever: press Action next to it (or hit it) to flip its channel. Toggle, timed or one-shot', size: [1.6, 2.2, 1.2], tags: ['lever', 'switch', 'input', 'interact'],
-  props: { out: CH('Channel', 'A'), mode: S('Mode', ['toggle', 'timed', 'once'], 'toggle'), time: N('Timed: seconds ON', 5, 0.5, 60, 0.5), startOn: B('Starts ON', false), invert: B('Invert output', false) }, io: ioKeys([], ['out']),
+L({ id: 'logic_lever', label: 'Big Lever', description: 'Chunky floor lever: press Action next to it (or hit it) to flip its signal. Toggle, timed or one-shot', size: [1.6, 2.2, 1.2], tags: ['lever', 'switch', 'input', 'interact'],
+  props: { out: CH('Signal', 'A'), mode: S('Mode', ['toggle', 'timed', 'once'], 'toggle'), time: N('Timed: seconds ON', 5, 0.5, 60, 0.5), startOn: B('Starts ON', false), invert: B('Invert output', false) }, io: ioKeys([], ['out']),
   buildMesh: (part, kit) => {
     const c = colOf(chan(part, 'out', 'A')); const g = kit.group(kit.roundedBox(1.5, 0.5, 1.1, 0.12, BODY), kit.at(kit.roundedBox(1.56, 0.1, 1.16, 0.04, c), 0, 0, 0));
     const slot = kit.box(0.24, 0.06, 0.8, 0x111522); slot.position.y = 0.5; g.add(slot);
@@ -628,8 +628,8 @@ class Spawner extends Logic {
     this.ring = Math.max(0, this.ring - dt * 2); const r = this.refs.ring; if (r) { r.rotation.y += dt * (1 + this.ring * 8); r.scale.setScalar(1 + this.ring * 0.3); }
   }
 }
-L({ id: 'logic_spawner', label: 'Signal Spawner', description: 'Spawns any part (enemies, coins, crates, power-ups...) when its channel turns ON, or repeatedly while ON. Caps how many stay alive', size: [2, 0.5, 2], tags: ['spawner', 'spawn', 'generator', 'summon'],
-  props: { channel: CH('Channel', 'A'), spawnType: { type: 'parttype', label: 'Spawns', default: 'coin' }, count: N('How many each time', 1, 1, 20, 1), mode: S('When', ['rise', 'while'], 'rise'), interval: N('While ON: every (s)', 2, 0.2, 30, 0.1), maxAlive: N('Max alive', 8, 1, 50, 1), spread: N('Spread (m)', 1, 0, 10, 0.5), launch: N('Launch up speed', 0, 0, 20, 1) },
+L({ id: 'logic_spawner', label: 'Signal Spawner', description: 'Spawns any part (enemies, coins, crates, power-ups...) when its signal turns ON, or repeatedly while ON. Caps how many stay alive', size: [2, 0.5, 2], tags: ['spawner', 'spawn', 'generator', 'summon'],
+  props: { channel: CH('Signal', 'A'), spawnType: { type: 'parttype', label: 'Spawns', default: 'coin' }, count: N('How many each time', 1, 1, 20, 1), mode: S('When', ['rise', 'while'], 'rise'), interval: N('While ON: every (s)', 2, 0.2, 30, 0.1), maxAlive: N('Max alive', 8, 1, 50, 1), spread: N('Spread (m)', 1, 0, 10, 0.5), launch: N('Launch up speed', 0, 0, 20, 1) },
   io: (p) => ({ ins: [chan(p, 'channel')], outs: [] }),
   buildMesh: (part, kit) => {
     const g = kit.group(kit.cyl(1, 1.05, 0.3, BODY, 24)); const ring = kit.group(kit.torus(0.75, 0.07, 0x52d06a, { emissive: 0x1a5a2a })); ring.rotation.x = 0; ring.position.y = 0.25;
@@ -709,8 +709,8 @@ class CutsceneTrigger extends Logic {
     this.inside = inside;
   }
 }
-L({ id: 'cutscene_trigger', label: 'Cutscene Trigger', description: "Director's Chair: plays the Camera Marks of its group (letterbox, optional title card, controls locked) when the player enters its zone, a channel turns ON, or at level start", size: [4, 3, 4], scaleMode: 'xyz', tags: ['camera', 'cutscene', 'director', 'cinematic', 'trigger', 'title'],
-  props: { group: T('Cutscene group', '1'), trigger: S('Starts on', ['zone', 'channel', 'start'], 'zone'), channel: CH('Channel (Starts on = channel)', 'A'), delay: N('Delay (s)', 0, 0, 30, 0.1), title: T('Title card', ''), subtitle: T('Subtitle', ''), outChannel: T('Channel pulsed at the end', ''), once: B('Only once', true), letterbox: B('Letterbox', true), lockControls: B('Lock controls', true), skippable: B('Skippable (Jump / Action)', true), freeze: B('Freeze enemies', true) },
+L({ id: 'cutscene_trigger', label: 'Cutscene Trigger', description: "Director's Chair: plays the Camera Marks of its group (letterbox, optional title card, controls locked) when the player enters its zone, a signal turns ON, or at level start", size: [4, 3, 4], scaleMode: 'xyz', tags: ['camera', 'cutscene', 'director', 'cinematic', 'trigger', 'title'],
+  props: { group: T('Cutscene group', '1'), trigger: S('Starts on', ['zone', 'channel', 'start'], 'zone'), channel: CH('Signal (Starts on = signal)', 'A'), delay: N('Delay (s)', 0, 0, 30, 0.1), title: T('Title card', ''), subtitle: T('Subtitle', ''), outChannel: T('Signal pulsed at the end', ''), once: B('Only once', true), letterbox: B('Letterbox', true), lockControls: B('Lock controls', true), skippable: B('Skippable (Jump / Action)', true), freeze: B('Freeze enemies', true) },
   io: (p) => ({ ins: str(p, 'trigger', 'zone') === 'channel' ? [chan(p, 'channel')] : [], outs: str(p, 'outChannel', '') ? [str(p, 'outChannel', '')] : [] }),
   buildMesh: (part, kit) => {
     const g = zoneGizmo(kit, 4, 3, 4, 0xffd23f);
@@ -760,8 +760,8 @@ class WaveDirector extends Logic {
   }
   dispose() { this.run.dispose(); super.dispose(); }
 }
-L({ id: 'wave_director', label: 'Gauntlet Wave Director', description: 'Runs waves of enemies with intermission countdowns, a wave HUD, boss reveals and channels per wave / on clear. Presets include Boss Rush (every mini-boss and boss). Custom waves: "enemy_walker*3, enemy_bouncer | enemy_golem" or JSON', size: [1.6, 3.2, 1.6], max: 8, tags: ['waves', 'gauntlet', 'arena', 'horde', 'boss rush', 'spawner'],
-  props: { preset: S('Waves', ['custom', ...WAVE_PRESET_NAMES], 'custom'), waves: T('Custom waves (a*3, b | c)', DEFAULT_WAVES), title: T('Banner title', ''), startOn: S('Starts on', ['zone', 'start', 'channel'], 'zone'), startRadius: N('Zone radius (m)', 8, 1, 60, 1), startDelay: N('Start delay (s)', 1.5, 0, 30, 0.5), startChannel: CH('Start channel', 'A'), tag: T('Spawn point tag', ''), radius: N('Ring radius (no spawn points)', 10, 2, 60, 1), intermission: N('Min intermission (s, -1 = per wave)', -1, -1, 60, 1), reward: S('Reward between waves', ['heart', 'coin', 'none'], 'heart'), bossIntros: B('Boss intro cutscenes', true), loop: B('Loop forever', false), timeout: N('Wave time limit (s, 0 = none)', 0, 0, 600, 5), waveChannel: T('Pulse channel each wave', ''), clearChannel: T('Channel ON when cleared', '') },
+L({ id: 'wave_director', label: 'Gauntlet Wave Director', description: 'Runs waves of enemies with intermission countdowns, a wave HUD, boss reveals and signals per wave / on clear. Presets include Boss Rush (every mini-boss and boss). Custom waves: "enemy_walker*3, enemy_bouncer | enemy_golem" or JSON', size: [1.6, 3.2, 1.6], max: 8, tags: ['waves', 'gauntlet', 'arena', 'horde', 'boss rush', 'spawner'],
+  props: { preset: S('Waves', ['custom', ...WAVE_PRESET_NAMES], 'custom'), waves: T('Custom waves (a*3, b | c)', DEFAULT_WAVES), title: T('Banner title', ''), startOn: S('Starts on', ['zone', 'start', 'channel'], 'zone'), startRadius: N('Zone radius (m)', 8, 1, 60, 1), startDelay: N('Start delay (s)', 1.5, 0, 30, 0.5), startChannel: CH('Start signal', 'A'), tag: T('Spawn point tag', ''), radius: N('Ring radius (no spawn points)', 10, 2, 60, 1), intermission: N('Min intermission (s, -1 = per wave)', -1, -1, 60, 1), reward: S('Reward between waves', ['heart', 'coin', 'none'], 'heart'), bossIntros: B('Boss intro cutscenes', true), loop: B('Loop forever', false), timeout: N('Wave time limit (s, 0 = none)', 0, 0, 600, 5), waveChannel: T('Pulse signal each wave', ''), clearChannel: T('Signal ON when cleared', '') },
   io: (p) => ({ ins: str(p, 'startOn', 'zone') === 'channel' ? [chan(p, 'startChannel')] : [], outs: [str(p, 'waveChannel', ''), str(p, 'clearChannel', '')].filter(Boolean) }),
   buildMesh: (part, kit) => {
     const g = kit.group(kit.cyl(0.8, 0.9, 0.4, BODY, 8), kit.at(kit.cyl(0.18, 0.22, 2.6, BODY2, 8), 0, 0.4, 0));
@@ -833,8 +833,8 @@ function diceMesh(kit) {
   for (const [a, b] of [[-q, -q], [-q, 0], [-q, q], [q, -q], [q, 0], [q, q]]) pip(-h, a, b, 'x'); // 6 left
   return g;
 }
-L({ id: 'mutator_dice', label: 'Mutator Dice', description: 'Level twists! Fixed: the ticked mutators are on from the start. Roll at start / Roll on hit: random picks (from the ticked ones, or all). Channel: ticked mutators are on while the channel is ON. Also reads level settings.mutators', size: [1.6, 2.2, 1.6], max: 4, tags: ['mutator', 'dice', 'rules', 'modifier', 'party', 'chaos'],
-  props: { mode: S('Mode', ['fixed', 'roll_start', 'roll_hit', 'channel'], 'roll_hit'), count: N('Mutators per roll', 1, 1, 4, 1), maxRolls: N('Max rolls (on hit)', 3, 1, 20, 1), channel: CH('Channel (channel mode)', 'A'), ...mutProps },
+L({ id: 'mutator_dice', label: 'Mutator Dice', description: 'Level twists! Fixed: the ticked mutators are on from the start. Roll at start / Roll on hit: random picks (from the ticked ones, or all). Signal: ticked mutators are on while the signal is ON. Also reads level settings.mutators', size: [1.6, 2.2, 1.6], max: 4, tags: ['mutator', 'dice', 'rules', 'modifier', 'party', 'chaos'],
+  props: { mode: S('Mode', ['fixed', 'roll_start', 'roll_hit', 'channel'], 'roll_hit'), count: N('Mutators per roll', 1, 1, 4, 1), maxRolls: N('Max rolls (on hit)', 3, 1, 20, 1), channel: CH('Signal (signal mode)', 'A'), ...mutProps },
   io: (p) => ({ ins: str(p, 'mode', 'roll_hit') === 'channel' ? [chan(p, 'channel')] : [], outs: [] }),
   buildMesh: (part, kit) => {
     const g = kit.group(kit.cyl(0.7, 0.8, 0.35, BODY, 8), kit.at(kit.cyl(0.74, 0.74, 0.06, TRIM, 8), 0, 0.35, 0));

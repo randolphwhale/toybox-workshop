@@ -13,7 +13,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 const sig = (ctx, ch) => !!ctx.signals?.get?.(ch);
 const setSig = (ctx, ch, on) => { try { ctx.signals?.set?.(ch, on); } catch (e) {} };
-const CH = (d = 'A') => ({ type: 'text', label: 'Channel (A-H)', default: d });
+const CH = (d = 'A') => ({ type: 'text', label: 'Signal (A-H)', default: d });
 const mech = (id, label, description, size, buildMesh, colliders, Cls, extra = {}) => ({
   id, category: 'contraptions', label, description, size, scaleMode: extra.scaleMode || 'none', tier: extra.tier ?? 0, tags: extra.tags || [], props: extra.props || {},
   buildMesh, colliders, create: (part, ctx) => new Cls(part, ctx),
@@ -26,11 +26,11 @@ class RampageGauge extends Mech {
   step(dt, ctx) {
     const st = cityState(ctx); const k = Math.min(1, st.score / this.need); this.shown += (k - this.shown) * Math.min(1, dt * 4);
     if (this.fill) { this.fill.scale.y = Math.max(0.01, this.shown); }
-    if (!this.done && k >= 1) { this.done = true; setSig(ctx, chan(this.part), true); this.burst('confetti', this.world(0, 4.5, 0), { count: 30 }); this.sfx('cheer'); toast(ctx, `Rampage Gauge maxed (${this.need})! Channel ${chan(this.part)} switched on`); }
+    if (!this.done && k >= 1) { this.done = true; setSig(ctx, chan(this.part), true); this.burst('confetti', this.world(0, 4.5, 0), { count: 30 }); this.sfx('cheer'); toast(ctx, `Rampage Gauge maxed (${this.need})! Signal ${chan(this.part)} switched on`); }
     if (this.lamp) this.lamp.visible = this.done ? true : Math.sin(this.t * 6) > 0 && k > 0.75;
   }
 }
-export const rampageGauge = mech('stomp_rampage_gauge', 'Rampage Gauge', 'SIGNATURE: a giant thermometer of city-wide destruction. Wreck buildings / Corps units until it hits the target score, then it switches its channel on', [1.6, 5, 1],
+export const rampageGauge = mech('stomp_rampage_gauge', 'Rampage Gauge', 'SIGNATURE: a giant thermometer of city-wide destruction. Wreck buildings / Corps units until it hits the target score, then it switches its signal on', [1.6, 5, 1],
   (part, kit) => { const g = kit.group(); const base = kit.roundedBox(1.6, 0.5, 1, 0.08, C.ink); g.add(base); const st = hazardStripes(kit, 1.62, 0.15, 1.02); st.position.y = 0.35; g.add(st);
     const tube = kit.cyl(0.42, 0.42, 3.8, kit.mat(C.white, { transparent: true, opacity: 0.45 }), 16); tube.position.y = 0.5; g.add(tube);
     const fill = kit.group(); fill.name = 'fill'; fill.position.y = 0.55; const fm = kit.cyl(0.34, 0.34, 3.7, C.beam, 14, { emissive: C.beam, emissiveIntensity: 0.6 }); fill.add(fm); g.add(fill);
@@ -52,7 +52,7 @@ class SizeGate extends Mech {
     const p = this.player; if (!want && p && !this.told && p.pos.distanceTo(this.pos) < 5) { this.told = true; toast(ctx, `Size Gate: only a ${LEVELS[this.need - 1].label} monster (Rampage Lv${this.need}) can pass`); }
   }
 }
-export const sizeGate = mech('stomp_size_gate', 'Monster Size Gate', 'Giant hazard gate that lifts only for a big enough monster (set the Rampage level), or on a channel', [6, 8, 1],
+export const sizeGate = mech('stomp_size_gate', 'Monster Size Gate', 'Giant hazard gate that lifts only for a big enough monster (set the Rampage level), or on a signal', [6, 8, 1],
   (part, kit) => { const g = kit.group(); for (const x of [-2.8, 2.8]) { const p = kit.roundedBox(0.6, 8, 0.9, 0.1, C.ink); p.position.x = x; g.add(p); const st = hazardStripes(kit, 0.62, 0.4, 0.92, 2); st.position.set(x, 7.4, 0); g.add(st); }
     const bar = kit.group(); bar.name = 'bar'; bar.position.y = 1; const b = hazardStripes(kit, 5, 1.2, 0.5, 10); bar.add(b);
     // Full-height sliding grille makes the closed monster-only barrier visible.
@@ -135,7 +135,7 @@ class LiftBridge extends Mech {
     if (prev !== this.h && rand() < dt * 4) this.sfx('engine', { pitch: 0.5, volume: 0.3 });
   }
 }
-export const liftBridge = mech('stomp_lift_bridge', 'Lift Bridge Deck', 'Bridge deck that rises on its channel (lift it to block a road, or to reach the top)', [6, 0.6, 8],
+export const liftBridge = mech('stomp_lift_bridge', 'Lift Bridge Deck', 'Bridge deck that rises on its signal (lift it to block a road, or to reach the top)', [6, 0.6, 8],
   (part, kit) => { const g = kit.group(); g.add(kit.box(6, 0.6, 8, C.asphalt)); for (let i = 0; i < 4; i++) { const d = kit.box(0.15, 0.02, 1, C.hazard); d.position.set(0, 0.61, -3 + i * 2); g.add(d); } for (const x of [-2.9, 2.9]) { const r = hazardStripes(kit, 8, 0.3, 0.15, 14); r.rotation.y = Math.PI / 2; r.position.set(x, 0.6, 0); g.add(r); } return g; },
   () => [box(6, 0.6, 8), box(0.15, 0.3, 8, [-2.9, 0.6, 0]), box(0.15, 0.3, 8, [2.9, 0.6, 0])], LiftBridge, { tags: ['bridge', 'lift', 'platform', 'moving'], props: { channel: CH('B'), height: { type: 'number', label: 'Lift height', default: 4, min: 1, max: 12, step: 0.5 }, invert: { type: 'bool', label: 'Invert', default: false } } });
 

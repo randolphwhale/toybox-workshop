@@ -78,13 +78,13 @@ export const DIALOGUES = {
     ...giver(byId.cw_final_exam, 'cw_skyway', { idle: 'cw_cadet_wings_done', yes: 'Stand tall in there. And mind the crosswind trial.' }),
     ...giver(byId.cw_cadet_wings, null, { idle: 'idle', after: 'idle', yes: 'The ramp is at the end of the flight deck. Glide, cadet!' }),
     lore('idle', 'Eyes on the wind, cadet. What do you need?', [['How do wind lanes work?', 'lanes'], ['What comes next for me?', 'next'], ['Dismissed!', '$end']]),
-    { id: 'lanes', say: 'Step in a lane and the wind carries you. Turn a Wind Vane and every lane on its channel bends. Junction rings fling you along their lit arm.', goto: '$end' },
+    { id: 'lanes', say: 'Step in a lane and the wind carries you. Turn a Wind Vane and every lane on its signal bends. Junction rings fling you along their lit arm.', goto: '$end' },
     { id: 'next', say: 'Ask around the academy: the Professor, the Quartermistress, the Bosun and young Wrenna all have work for a keen cadet.', goto: '$end' },
   ] },
   cloud_isobar: { start: 'cw_make_it_rain_done', nodes: [
     ...giver(byId.cw_make_it_rain, 'cw_cadet_wings', { yes: 'Science awaits!' }),
     lore('idle', 'Ah, a cadet! Do you know the five cloud states?', [['Tell me', 'states'], ['What does the valve do?', 'valve'], ['Later, Professor', '$end']]),
-    { id: 'states', say: 'Vapour, puff, heavy, ice and charged. Each Seeder shot moves a Weather Cloud one state along. Heavy clouds rain - and switch their channel on!', goto: '$end' },
+    { id: 'states', say: 'Vapour, puff, heavy, ice and charged. Each Seeder shot moves a Weather Cloud one state along. Heavy clouds rain - and switch their signal on!', goto: '$end' },
     { id: 'valve', say: 'Turn a Pressure Valve and every Barometer Bobber in the sky rises with the gauge. One wheel, a whole island of platforms!', goto: '$end' },
   ] },
   cloud_pip: { start: 'cw_salvage_done', nodes: [

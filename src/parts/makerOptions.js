@@ -76,14 +76,14 @@ export function makerOptions(d){
  if(enemy&&clockActors.has(d.id)){
    if(!bodyContacts.has(d.id))more.hitPolicy=select('Defeat rule',['original','ground pound only','explosions only','star only'],'Restricts attacks against this pattern. Structural enemies keep their built-in protection.');
    more.damageMultiplier=number('Attack damage ×',1,0,3,.5,'Direct enemy attacks only. Zero is useful for practice. Separate hazards and projectiles keep their own damage.');
-   more.defeatSignal={type:'channel',default:'',label:'On defeat',tip:'Turn on this channel when the enemy is defeated.'};
+   more.defeatSignal={type:'channel',default:'',label:'On defeat',tip:'Turn on this signal when the enemy is defeated.'};
  }
  if(enemy && bodyContacts.has(d.id)){
   more.touchDamage=number('Contact damage',-1,-1,8,1,'−1 keeps the original contact damage. Special attacks are separate.');
   more.contactSignal={type:'channel',label:'On contact',default:'',tip:'Send a signal when Lad or a kart first touches the body.'};
   more.hitRule=select('Accepted hits',['original','from above','ground pound','spin','explosion'],'Filters incoming attacks before normal enemy defences. Star power bypasses the filter and shield.');
   more.shieldHits=number('Shield rings',0,0,8,1,'Each accepted hit removes a ring. After the last ring the next attack reaches the enemy. Rings return on level load.');
-  more.breakSignal={type:'text',label:'Shield breaks → ON',tip:'Turn on this channel when the shield absorbs its final hit.',default:'',showIf:p=>p.props?.shieldHits>0};
+  more.breakSignal={type:'text',label:'Shield breaks → ON',tip:'Turn on this signal when the shield absorbs its final hit.',default:'',showIf:p=>p.props?.shieldHits>0};
   more.contactRule=select('Body contact',['original','harmless','stompable','springboard','armoured'],'For ordinary enemies. Landing on stompable enemies delivers a spin hit. Springboards launch Lad without taking a hit. Attacks keep their own rules.');
   more.stompLift={...number('Stomp rebound',12,4,30,.5,'Upward speed after bouncing off this enemy.'),showIf:p=>['stompable','springboard'].includes(p.props?.contactRule)};
   more.armourDamage={...number('Armour damage',1,1,5,1,'Damage dealt when Lad touches the armoured body.'),showIf:p=>p.props?.contactRule==='armoured'};
@@ -102,7 +102,7 @@ export function makerOptions(d){
    wrapKartOnly:{...kartOnlySetting,tip:kartOnlySetting.tip+' Match this setting across a gravity island.'},
    wrapShots:number('Shot curvature',1,0,3,.1,'Bend shots toward the surface. Zero sends shots straight across the field.'),
    wrapPriority:number('Field priority',0,-20,20,1,'Where fields overlap, the higher priority wins.'),
-   wrapEnable:{type:'channel',label:'Activate while ON',default:'',tip:'Leave blank for constant pull, or power this field with a channel.'},
+   wrapEnable:{type:'channel',label:'Activate while ON',default:'',tip:'Leave blank for constant pull, or power this field with a signal.'},
    wrapEntered:{type:'channel',label:'On capture',default:'',tip:'Pulse when the player enters this field. Crossing a seam on the same island does not pulse again.'}
   };
   for(const [key,spec] of Object.entries(fields))more[key]={...spec,showIf:enabled};

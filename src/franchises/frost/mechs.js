@@ -15,8 +15,8 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 const sig = (ctx, ch) => { try { return !!ctx.signals?.get(ch); } catch (e) { return false; } };
 const setSig = (ctx, ch, on) => { try { ctx.signals?.set(ch, on); } catch (e) {} };
-const CH = { type: 'channel', label: 'Channel', default: 'A' };
-const CH0 = { type: 'channel', label: 'Channel (empty = always)', default: '' };
+const CH = { type: 'channel', label: 'Signal', default: 'A' };
+const CH0 = { type: 'channel', label: 'Signal (empty = always)', default: '' };
 const N = (label, d, min, max, step = 1) => ({ type: 'number', label, default: d, min, max, step });
 const B = (label, d) => ({ type: 'bool', label, default: d });
 const mech = (id, label, description, size, extra, buildMesh, colliders, Cls) => ({
@@ -92,8 +92,8 @@ class BlizzardZone extends Mech {
   }
   dispose() { try { if (this.tok != null) this.ctx.weather?.pop?.(this.tok); } catch (e) {} super.dispose?.(); }
 }
-export const blizzardZone = mech('frost_blizzard_zone', 'Blizzard Zone', 'WARMTH: a 10x10 m area (scale it) of howling cold snowstorm: while you are inside, your warmth meter drains. Optional channel switches it on/off.', [10, 6, 10],
-  { tags: ['weather', 'snow', 'cold', 'zone', 'signature', 'blizzard'], scaleMode: 'xyz', props: { intensity: N('Intensity', 1, 0.3, 1, 0.1), wind: N('Wind (m/s)', 4, 0, 12, 1), channel: CH0, invert: B('On when channel OFF', false) } },
+export const blizzardZone = mech('frost_blizzard_zone', 'Blizzard Zone', 'WARMTH: a 10x10 m area (scale it) of howling cold snowstorm: while you are inside, your warmth meter drains. Optional signal switches it on/off.', [10, 6, 10],
+  { tags: ['weather', 'snow', 'cold', 'zone', 'signature', 'blizzard'], scaleMode: 'xyz', props: { intensity: N('Intensity', 1, 0.3, 1, 0.1), wind: N('Wind (m/s)', 4, 0, 12, 1), channel: CH0, invert: B('On when signal OFF', false) } },
   (part, kit) => { const g = kit.group(); const edge = kit.mat(C.ice, { transparent: true, opacity: 0.18 }); const fl = kit.box(10, 0.05, 10, edge); fl.castShadow = false; g.add(fl);
     for (const [x, z] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) { const p = kit.cyl(0.08, 0.08, 1.6, C.wool, 6); p.position.set(x, 0, z); g.add(p); const f = kit.box(0.5, 0.3, 0.03, C.ice); f.position.set(x + 0.25, 1.35, z); g.add(f); }
     const flurry = kit.group(); flurry.name = 'flurry'; g.add(flurry); for (let i = 0; i < 24; i++) { const s = kit.star(0.12, 0.03, kit.mat(C.snow, { transparent: true, opacity: 0.8 })); s.castShadow = false; const a = i * 2.4; s.position.set(Math.cos(a) * (1 + (i % 5)), 0.5 + (i * 0.37) % 5, Math.sin(a) * (1 + (i % 5))); flurry.add(s); } return g; },
@@ -168,7 +168,7 @@ class GolemPlinth extends Mech {
     }
   }
 }
-export const golemPlinth = mech('frost_golem_plinth', 'Golem Plinth', 'SNOW: roll three big snowballs onto this festival plinth to build a snow golem ally (optional channel switches on when it wakes)', [2, 0.6, 2],
+export const golemPlinth = mech('frost_golem_plinth', 'Golem Plinth', 'SNOW: roll three big snowballs onto this festival plinth to build a snow golem ally (optional signal switches on when it wakes)', [2, 0.6, 2],
   { tags: ['golem', 'snowball', 'build', 'signature'], props: { minSize: N('Min snowball size', 0.45, 0.2, 1.2, 0.05), life: N('Golem lifetime (s)', 45, 5, 600, 5), channel: CH0 } },
   (part, kit) => { const F = T(kit); const g = kit.group(); const base = F.panel(2, 0.4, 2, C.rockDark, 0.1); g.add(base); const top = kit.cyl(0.85, 0.9, 0.1, C.wool, 18); top.position.y = 0.4; g.add(top);
     for (let i = 0; i < 3; i++) { const s = ball(kit, [0.5, 0.38, 0.28][i], kit.mat(C.snow, { transparent: true, opacity: 0.9 })); s.name = 'seg' + i; s.position.y = [0.95, 1.7, 2.3][i]; g.add(s); }
@@ -217,7 +217,7 @@ class SunMirror extends Mech {
   }
 }
 function hitsSeg(a, b, p) { _w.copy(b).sub(a); const L = _w.lengthSq(); if (L < 1e-6) return false; _u.set(p.pos.x, p.pos.y + 0.9, p.pos.z).sub(a); const t = Math.max(0, Math.min(1, _u.dot(_w) / L)); _u.set(p.pos.x, p.pos.y + 0.9, p.pos.z).sub(_w.multiplyScalar(t).add(a)); return t > 0.1 && t < 0.9 && _u.length() < 0.6; }
-export const sunMirror = mech('frost_sun_mirror', 'Festival Sun Mirror', 'SUNLIGHT: a big brass festival mirror. Step on its pedal (or hit it / pulse its channel) and it bounces a scorching sunbeam at the nearest icy thing: melts ice barriers, thaws statues and burns Grandmother Glacier\'s joints', [2, 3, 2],
+export const sunMirror = mech('frost_sun_mirror', 'Festival Sun Mirror', 'SUNLIGHT: a big brass festival mirror. Step on its pedal (or hit it / pulse its signal) and it bounces a scorching sunbeam at the nearest icy thing: melts ice barriers, thaws statues and burns Grandmother Glacier\'s joints', [2, 3, 2],
   { tags: ['mirror', 'sun', 'beam', 'melt', 'boss', 'puzzle'], props: { range: N('Range (m)', 28, 5, 60), duration: N('Beam time (s)', 4, 1, 15, 0.5), cooldown: N('Cooldown (s)', 3, 0, 30, 0.5), channel: CH0 } },
   (part, kit) => { const F = T(kit); const g = kit.group(); const pad = F.panel(1.8, 0.3, 1.8, C.rockDark, 0.08); g.add(pad); const sun = kit.star(0.3, 0.06, glowM(kit, C.gold, 0.7)); sun.rotation.x = -Math.PI / 2; sun.position.set(0, 0.32, 0.4); g.add(sun);
     const post = kit.cyl(0.1, 0.14, 1.7, C.wood, 8); post.position.y = 0.3; g.add(post);
@@ -239,7 +239,7 @@ class IceBarrier extends Mech {
   step(dt, ctx) { if (this.gone) return; if ((this.chk -= dt) <= 0) { this.chk = 0.25; if (fireNear(ctx, this.center(), 2.2)) this.melt(1); } const ch = str(this.part, 'channel', ''); if (ch && !bool(this.part, 'signals', false) && sig(ctx, ch)) this.open(); }
 }
 export const iceBarrier = mech('frost_ice_barrier', 'Ice Barrier', 'A thick wall of glacier ice blocking the way: melt it with fire or a Sun Mirror beam (ground-pound/explosions chip it). Channel: opens it, or (Signal on melt) is switched on when it melts', [4, 3, 1],
-  { tags: ['ice', 'wall', 'door', 'melt', 'puzzle'], scaleMode: 'xyz', props: { heat: N('Heat to melt', 3, 1, 20), channel: CH0, signals: B('Signal channel on melt', false), breakable: B('Pound/explosions chip it', true) } },
+  { tags: ['ice', 'wall', 'door', 'melt', 'puzzle'], scaleMode: 'xyz', props: { heat: N('Heat to melt', 3, 1, 20), channel: CH0, signals: B('Signal on melt', false), breakable: B('Pound/explosions chip it', true) } },
   (part, kit) => { const g = kit.group(); const w = kit.roundedBox(4, 3, 1, 0.15, iceM(kit, C.ice, 0.75)); g.add(w); for (let i = 0; i < 5; i++) { const c = iceCrystal(kit, 0.5 + (i % 3) * 0.2, C.iceDeep); c.position.set(-1.6 + i * 0.8, 2.9, 0); g.add(c); } const fl = kit.star(0.4, 0.05, C.snow); fl.position.set(0, 1.1, 0.5); g.add(fl); return g; },
   () => [box(4, 3, 1)], IceBarrier);
 
@@ -282,7 +282,7 @@ class AvalancheTrigger extends Mech {
     this.sfx('roar', { pitch: 0.3 }); try { ctx.camera?.shake?.(0.4, 600); } catch (e) {} toast(ctx, 'AVALANCHE! Run (or sled) for it!');
   }
 }
-export const avalancheTrigger = mech('frost_avalanche_trigger', 'Avalanche Trigger', 'SET-PIECE: cross this rope line (or pulse its channel) and an avalanche starts behind you, roaring forward along +Z. Outrun it on a sled!', [6, 1.2, 1],
+export const avalancheTrigger = mech('frost_avalanche_trigger', 'Avalanche Trigger', 'SET-PIECE: cross this rope line (or pulse its signal) and an avalanche starts behind you, roaring forward along +Z. Outrun it on a sled!', [6, 1.2, 1],
   { tags: ['avalanche', 'trigger', 'chase', 'setpiece'], props: { speed: N('Wave speed', 7, 2, 20, 0.5), distance: N('Wave distance', 60, 10, 300, 5), behind: N('Starts behind (m)', 10, 2, 40), width: N('Width', 12, 4, 30), repeat: B('Re-arms', true), rearm: N('Re-arm (s)', 12, 2, 60), channel: CH0 } },
   (part, kit) => { const g = kit.group(); for (const x of [-3, 3]) { const p = kit.cyl(0.07, 0.08, 1.2, C.wool, 6); p.position.x = x; g.add(p); const s = signBoard(kit, 0.7, 0.4, C.gold); s.position.set(x, 1.2, 0); g.add(s); } const r = kit.cyl(0.025, 0.025, 6, C.wool, 4); r.rotation.z = Math.PI / 2; r.position.set(3, 1, 0); g.add(r); for (let i = 0; i < 6; i++) { const f = kit.cone(0.1, 0.22, i % 2 ? C.gold : C.wool, 3); f.rotation.x = Math.PI; f.position.set(-2.5 + i, 0.75, 0); g.add(f); } return g; },
   () => [], AvalancheTrigger);
@@ -415,7 +415,7 @@ class SnowCannon extends Mech {
     this.sfx('blast', { pitch: 1.4, volume: 0.6 }); this.burst('snowpuff', from, { count: 8 }); this.recoil = 1;
   }
 }
-export const snowCannon = mech('frost_snow_cannon', 'Snow Cannon', 'Festival snow cannon: lobs snowballs on a timer or channel pulse (friendly ones freeze enemies, big ones burst)', [1.2, 1.6, 1.6],
+export const snowCannon = mech('frost_snow_cannon', 'Snow Cannon', 'Festival snow cannon: lobs snowballs on a timer or signal pulse (friendly ones freeze enemies, big ones burst)', [1.2, 1.6, 1.6],
   { tags: ['cannon', 'turret', 'shooter', 'snowball'], props: { interval: N('Interval (s)', 2.5, 0.5, 15, 0.5), delay: N('First delay', 1, 0, 10, 0.5), pitch: N('Pitch (deg)', 25, 0, 70, 5), power: N('Power', 1, 0.4, 2, 0.1), range: N('Range', 30, 5, 80), friendly: B('Friendly', false), big: B('Big bursting snowballs', false), channel: CH0 } },
   (part, kit) => { const F = T(kit); const g = kit.group(); const base = F.panel(1.1, 0.5, 1.1, C.wood, 0.06); g.add(base); const yoke = kit.cyl(0.4, 0.45, 0.3, C.metal, 12); yoke.position.y = 0.5; g.add(yoke);
     const barrel = kit.group(); barrel.name = 'barrel'; barrel.position.set(0, 1.0, 0.2); barrel.rotation.x = -0.45; g.add(barrel); const b = kit.cyl(0.25, 0.32, 1.3, C.wool, 14); b.rotation.x = Math.PI / 2; b.position.z = -0.6; barrel.add(b); for (const z of [-0.4, 0.5]) { const r = kit.cyl(0.34, 0.34, 0.08, C.gold, 14); r.rotation.x = Math.PI / 2; r.position.z = z; barrel.add(r); } const sb = ball(kit, 0.2, C.snow); sb.position.z = 0.62; barrel.add(sb);
@@ -448,7 +448,7 @@ class YodelBell extends Mech {
     if (this.refs.lamp) this.refs.lamp.visible = sig(ctx, str(this.part, 'channel', 'A'));
   }
 }
-export const yodelBell = mech('frost_yodel_bell', 'Yodel Bell', 'A giant alpine cowbell on a frame: hit it to ring a channel (toggle / pulse / timed / on). Its echo knocks foes back and wakes ice statues.', [1.8, 3, 1],
+export const yodelBell = mech('frost_yodel_bell', 'Yodel Bell', 'A giant alpine cowbell on a frame: hit it to ring a signal (toggle / pulse / timed / on). Its echo knocks foes back and wakes ice statues.', [1.8, 3, 1],
   { tags: ['bell', 'switch', 'logic', 'music', 'echo'], props: { spinHit: B('Spin rings bell',true), channel: CH, mode: { type: 'select', label: 'Mode', options: ['toggle', 'pulse', 'timed', 'on'], default: 'toggle' }, time: N('Timed (s)', 5, 1, 60), echo: N('Echo radius', 8, 0, 20), wakes: B('Echo wakes statues', true) } },
   (part, kit) => { const g = kit.group(); for (const sx of [-1, 1]) { const p = kit.cyl(0.08, 0.1, 3, C.wood, 6); p.position.x = sx * 0.8; g.add(p); } const top = kit.cyl(0.07, 0.07, 1.8, C.wood, 6); top.rotation.z = Math.PI / 2; top.position.set(0.9, 2.9, 0); g.add(top); const r = bunting(kit, 1.6, 2.95); r.position.x = -0.8; g.add(r);
     const bell = kit.group(); bell.name = 'bell'; bell.position.y = 2.85; g.add(bell); const b = kit.cyl(0.25, 0.42, 0.8, C.gold, 14); b.position.y = -0.9; bell.add(b); const strap = kit.box(0.6, 0.08, 0.1, C.wool); strap.position.y = -0.1; bell.add(strap); const cl = ball(kit, 0.1, C.ink); cl.position.y = -0.95; bell.add(cl);
@@ -493,8 +493,8 @@ class AuroraGate extends Mech {
     if (this.curtain) { this.curtain.visible = this.k < 0.99; this.curtain.scale.y = Math.max(0.01, 1 - this.k); this.curtain.children.forEach((c, i) => { c.position.z = Math.sin(this.t * 2 + i) * 0.08; }); }
   }
 }
-export const auroraGate = mech('frost_aurora_gate', 'Aurora Gate', 'A gateway sealed by a shimmering aurora curtain that parts when its channel is on (ring a Yodel Bell!)', [4, 4, 1],
-  { tags: ['door', 'gate', 'aurora', 'logic'], props: { channel: CH, invert: B('Open when channel OFF', false) } },
+export const auroraGate = mech('frost_aurora_gate', 'Aurora Gate', 'A gateway sealed by a shimmering aurora curtain that parts when its signal is on (ring a Yodel Bell!)', [4, 4, 1],
+  { tags: ['door', 'gate', 'aurora', 'logic'], props: { channel: CH, invert: B('Open when signal OFF', false) } },
   (part, kit) => { const g = kit.group(); for (const sx of [-1, 1]) { const p = crystalCluster(kit, 0.9, C.iceDeep); p.position.x = sx * 1.9; g.add(p); const pil = kit.cyl(0.25, 0.3, 3.8, iceM(kit, C.ice, 0.9), 6); pil.position.x = sx * 1.9; g.add(pil); } const top = kit.box(4.4, 0.35, 0.6, iceM(kit, C.iceDeep, 0.9)); top.position.y = 3.8; g.add(top);
     const cur = kit.group(); cur.name = 'curtain'; cur.position.y = 3.7; g.add(cur); [C.aurora, C.auroraV, C.auroraP, C.aurora, C.auroraV].forEach((c, i) => { const b = kit.box(0.7, 3.7, 0.04, kit.mat(c, { emissive: c, emissiveIntensity: 0.9, transparent: true, opacity: 0.6 })); b.geometry.translate(0, -3.7 / 2 - 1.85, 0); b.position.x = -1.4 + i * 0.7; b.castShadow = false; cur.add(b); });
     const lamp = lanternBall(kit, chanColor(part?.props?.channel || 'A'), 0.14); lamp.position.set(0, 4.15, 0.2); g.add(lamp); return g; },

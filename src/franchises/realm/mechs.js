@@ -10,7 +10,7 @@ import { box, cyl, sensor, sensorCyl } from '../../collision/shapes.js';
 import { C, R, glowMat, ELEMENT_COLOR, realmState, imbue, installForge } from './common.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
-const chanProp = (d = 'A') => ({ type: 'select', label: 'Channel', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
+const chanProp = (d = 'A') => ({ type: 'select', label: 'Signal', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
 const sig = (ctx, ch) => { try { return !!ctx.signals?.get?.(ch); } catch (e) { return false; } };
 const setSig = (ctx, ch, on) => { if (!ch) return; try { ctx.signals?.set?.(ch, on); } catch (e) {} };
 const M = (o) => ({ category: 'contraptions', scaleMode: 'none', tier: 0, props: {}, ...o, tags: ['realm', ...(o.tags || [])] });
@@ -116,7 +116,7 @@ class PortcullisEnt extends Mech {
   }
 }
 const portcullis = M({
-  id: 'realm_portcullis', label: 'Portcullis', description: 'Iron gate in a stone arch: rises while its channel is ON (or OFF if inverted)', size: [4.4, 4.4, 1], linkGroup: 'receiver', tags: ['door', 'castle', 'signal'],
+  id: 'realm_portcullis', label: 'Portcullis', description: 'Iron gate in a stone arch: rises while its signal is ON (or OFF if inverted)', size: [4.4, 4.4, 1], linkGroup: 'receiver', tags: ['door', 'castle', 'signal'],
   props: { channel: chanProp(), inverted: { type: 'bool', label: 'Inverted', default: false } },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group();
@@ -148,7 +148,7 @@ class DrawbridgeEnt extends Mech {
   }
 }
 const drawbridge = M({
-  id: 'realm_drawbridge', label: 'Drawbridge', description: 'Wooden bridge that lowers (8 m forward) while its channel is ON; startDown flips it', size: [4, 4.5, 8.5], linkGroup: 'receiver', tags: ['bridge', 'castle', 'signal'],
+  id: 'realm_drawbridge', label: 'Drawbridge', description: 'Wooden bridge that lowers (8 m forward) while its signal is ON; startDown flips it', size: [4, 4.5, 8.5], linkGroup: 'receiver', tags: ['bridge', 'castle', 'signal'],
   props: { channel: chanProp(), startDown: { type: 'bool', label: 'Lowered when OFF', default: false } },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group();
@@ -180,8 +180,8 @@ class SpikeLidEnt extends Mech {
   }
 }
 const spikeLid = M({
-  id: 'realm_spike_pit', label: 'Spike Pit Lid', description: 'Raised stone pit (1.2 m) whose trapdoor lid flips open on a timer (or channel) over spikes', size: [2.4, 1.2, 2.4], tags: ['trap', 'hazard', 'dungeon'],
-  props: { period: { type: 'number', label: 'Period (s)', default: 3, min: 0.5, max: 20, step: 0.5 }, offset: { type: 'number', label: 'Offset (s)', default: 0, min: 0, max: 20, step: 0.5 }, channel: { type: 'select', label: 'Channel (empty = timer)', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' } },
+  id: 'realm_spike_pit', label: 'Spike Pit Lid', description: 'Raised stone pit (1.2 m) whose trapdoor lid flips open on a timer (or signal) over spikes', size: [2.4, 1.2, 2.4], tags: ['trap', 'hazard', 'dungeon'],
+  props: { period: { type: 'number', label: 'Period (s)', default: 3, min: 0.5, max: 20, step: 0.5 }, offset: { type: 'number', label: 'Offset (s)', default: 0, min: 0, max: 20, step: 0.5 }, channel: { type: 'select', label: 'Signal (empty = timer)', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' } },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group();
     for (const [x, z, w, d] of [[0, 1.1, 2.4, 0.2], [0, -1.1, 2.4, 0.2], [1.1, 0, 0.2, 2.0], [-1.1, 0, 0.2, 2.0]]) { const f = F.panel(w, 1.2, d, 'stone', 0.03); f.position.set(x, 0, z); g.add(f); }
@@ -222,7 +222,7 @@ class RuneSwitch extends Mech {
   }
 }
 const runePlate = M({
-  id: 'realm_rune_plate', label: 'Rune Plate', description: 'Rune plate with a hovering crystal: toggles its channel when struck by any spell or elemental hit', size: [2, 1.9, 2], linkGroup: 'switch', tags: ['switch', 'magic', 'signal', 'puzzle'],
+  id: 'realm_rune_plate', label: 'Rune Plate', description: 'Rune plate with a hovering crystal: toggles its signal when struck by any spell or elemental hit', size: [2, 1.9, 2], linkGroup: 'switch', tags: ['switch', 'magic', 'signal', 'puzzle'],
   props: { channel: chanProp() },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group();
@@ -241,7 +241,7 @@ const runePlate = M({
   create: (part, ctx) => new RuneSwitch(part, ctx, 'rune'),
 });
 const brazier = M({
-  id: 'realm_brazier', label: 'Torch Brazier', description: 'Iron brazier: light it with fire (fireball, fire arrow, fire-imbued blade) to turn its channel ON; frost puts it out', size: [1.2, 1.9, 1.2], linkGroup: 'switch', tags: ['switch', 'fire', 'signal', 'puzzle', 'light'],
+  id: 'realm_brazier', label: 'Torch Brazier', description: 'Iron brazier: light it with fire (fireball, fire arrow, fire-imbued blade) to turn its signal ON; frost puts it out', size: [1.2, 1.9, 1.2], linkGroup: 'switch', tags: ['switch', 'fire', 'signal', 'puzzle', 'light'],
   props: { channel: chanProp() },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group(); const im = F.m(0x3d3d48);
@@ -303,8 +303,8 @@ class MagicLiftEnt extends Mech {
   }
 }
 const magicLift = M({
-  id: 'realm_magic_lift', label: 'Magic Lift', description: 'Floating rune disc: rises when you stand on it (or while its channel is ON)', size: [2.8, 0.5, 2.8], tags: ['lift', 'platform', 'magic'],
-  props: { height: { type: 'number', label: 'Rise height', default: 6, min: 1, max: 30, step: 0.5 }, channel: { type: 'select', label: 'Channel (empty = ride)', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' } },
+  id: 'realm_magic_lift', label: 'Magic Lift', description: 'Floating rune disc: rises when you stand on it (or while its signal is ON)', size: [2.8, 0.5, 2.8], tags: ['lift', 'platform', 'magic'],
+  props: { height: { type: 'number', label: 'Rise height', default: 6, min: 1, max: 30, step: 0.5 }, channel: { type: 'select', label: 'Signal (empty = ride)', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' } },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group();
     const disc = kit.cyl(1.4, 1.2, 0.35, F.m(C.stone), 16); g.add(disc);
@@ -373,8 +373,8 @@ class BallistaEnt extends Mech {
   }
 }
 const ballista = M({
-  id: 'realm_ballista', label: 'Ballista', description: 'Giant crossbow: stand behind it and press attack to fire a piercing bolt (or fire on channel / autoRate)', size: [2.4, 1.8, 3.2], tier: 1, tags: ['siege', 'turret', 'weapon'],
-  props: { channel: { type: 'select', label: 'Fire on channel', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' }, autoRate: { type: 'number', label: 'Auto-fire every (s, 0 = off)', default: 0, min: 0, max: 20, step: 0.5 } },
+  id: 'realm_ballista', label: 'Ballista', description: 'Giant crossbow: stand behind it and press attack to fire a piercing bolt (or fire on signal / autoRate)', size: [2.4, 1.8, 3.2], tier: 1, tags: ['siege', 'turret', 'weapon'],
+  props: { channel: { type: 'select', label: 'Fire on signal', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' }, autoRate: { type: 'number', label: 'Auto-fire every (s, 0 = off)', default: 0, min: 0, max: 20, step: 0.5 } },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group();
     const base = kit.cyl(0.6, 0.75, 0.5, F.m(C.stoneDark), 8); g.add(base);
@@ -402,8 +402,8 @@ class ArrowWallEnt extends Mech {
   }
 }
 const arrowWall = M({
-  id: 'realm_arrow_wall', label: 'Arrow Wall', description: 'Carved wall that looses arrows down a corridor when you walk in front (or while its channel is ON)', size: [2.4, 2.6, 1], tags: ['trap', 'hazard', 'dungeon', 'shooter'],
-  props: { rate: { type: 'number', label: 'Rate (s)', default: 2, min: 0.4, max: 10, step: 0.1 }, range: { type: 'number', label: 'Range', default: 14, min: 4, max: 40 }, offset: { type: 'number', label: 'Offset (s)', default: 0, min: 0, max: 5, step: 0.1 }, channel: { type: 'select', label: 'Channel (empty = proximity)', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' } },
+  id: 'realm_arrow_wall', label: 'Arrow Wall', description: 'Carved wall that looses arrows down a corridor when you walk in front (or while its signal is ON)', size: [2.4, 2.6, 1], tags: ['trap', 'hazard', 'dungeon', 'shooter'],
+  props: { rate: { type: 'number', label: 'Rate (s)', default: 2, min: 0.4, max: 10, step: 0.1 }, range: { type: 'number', label: 'Range', default: 14, min: 4, max: 40 }, offset: { type: 'number', label: 'Offset (s)', default: 0, min: 0, max: 5, step: 0.1 }, channel: { type: 'select', label: 'Signal (empty = proximity)', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' } },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group(); g.add(F.panel(2.4, 2.6, 1, 'stone', 0.06));
     const face = kit.blob(0.55, F.m(C.stoneDark), undefined, 1, 1, 0.3); face.position.set(0, 1.6, 0.5); g.add(face);
@@ -456,7 +456,7 @@ class TorchLeverEnt extends Mech {
   }
 }
 const torchLever = M({
-  id: 'realm_secret_torch', label: 'Secret Torch Lever', description: 'Wall sconce: tug the torch (walk into it or hit it) to toggle a hidden passage channel', size: [1, 2.4, 0.8], linkGroup: 'switch', tags: ['switch', 'secret', 'signal', 'light'],
+  id: 'realm_secret_torch', label: 'Secret Torch Lever', description: 'Wall sconce: tug the torch (walk into it or hit it) to toggle a hidden passage signal', size: [1, 2.4, 0.8], linkGroup: 'switch', tags: ['switch', 'secret', 'signal', 'light'],
   props: { channel: chanProp() },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group(); const plate = F.panel(0.8, 0.9, 0.12, C.stoneDark, 0.04); plate.position.y = 1.2; g.add(plate);
@@ -487,8 +487,8 @@ class SummonCircleEnt extends Mech {
   }
 }
 const summonCircle = M({
-  id: 'realm_summoning_circle', label: 'Summoning Circle', description: 'Ritual circle that keeps summoning foes when you come near, until its total is spent (then fires its channel)', size: [3.4, 0.3, 3.4], tier: 2, tags: ['spawner', 'magic', 'arena'],
-  props: { enemy: { type: 'select', label: 'Summons', options: SUMMON_ENEMIES, default: 'realm_gobbin' }, count: { type: 'number', label: 'Max alive', default: 3, min: 1, max: 8 }, total: { type: 'number', label: 'Total', default: 6, min: 1, max: 40 }, interval: { type: 'number', label: 'Interval (s)', default: 4, min: 0.5, max: 30, step: 0.5 }, channel: { type: 'select', label: 'Channel when cleared', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' } },
+  id: 'realm_summoning_circle', label: 'Summoning Circle', description: 'Ritual circle that keeps summoning foes when you come near, until its total is spent (then fires its signal)', size: [3.4, 0.3, 3.4], tier: 2, tags: ['spawner', 'magic', 'arena'],
+  props: { enemy: { type: 'select', label: 'Summons', options: SUMMON_ENEMIES, default: 'realm_gobbin' }, count: { type: 'number', label: 'Max alive', default: 3, min: 1, max: 8 }, total: { type: 'number', label: 'Total', default: 6, min: 1, max: 40 }, interval: { type: 'number', label: 'Interval (s)', default: 4, min: 0.5, max: 30, step: 0.5 }, channel: { type: 'select', label: 'Signal when cleared', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' } },
   buildMesh: (part, kit) => {
     const F = R(kit); const g = kit.group();
     const disc = kit.cyl(1.7, 1.7, 0.1, F.m(0x2b2440), 24); g.add(disc);

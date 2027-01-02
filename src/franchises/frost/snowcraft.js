@@ -19,7 +19,7 @@ import { T, C, ball, glowM, iceM, campfireMesh, snowPile, lanternBall, rockLump 
 import { warm } from './foe.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
-const CH0 = { type: 'channel', label: 'Channel (empty = none)', default: '' };
+const CH0 = { type: 'channel', label: 'Signal (empty = none)', default: '' };
 const N = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const B = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
 const SEL = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
@@ -63,7 +63,7 @@ class HearthRing extends Mech {
   onRuleAction(verb) { if (verb === 'turnOn' || verb === 'activate') { this.setLit(true); return true; } if (verb === 'turnOff') { this.setLit(false); return true; } return false; }
   dispose() { heatSet(this.ctx).delete(this.heat); }
 }
-export const hearthRing = mech('frost_hearth_ring', 'Hearth Ring', 'SIGNATURE: a ring of stones for a bonfire. Light it with fire, a dry Fire Log thrown in, or a Hand Warmer: it warms everyone near, THAWS frozen seals, totem ice and frost walls in its radius, and switches its channel on. Water puts it out.', [2.2, 1.4, 2.2],
+export const hearthRing = mech('frost_hearth_ring', 'Hearth Ring', 'SIGNATURE: a ring of stones for a bonfire. Light it with fire, a dry Fire Log thrown in, or a Hand Warmer: it warms everyone near, THAWS frozen seals, totem ice and frost walls in its radius, and switches its signal on. Water puts it out.', [2.2, 1.4, 2.2],
   { sig: true, tags: ['fire', 'warmth', 'heat', 'thaw', 'checkpoint', 'switch'], emits: ['activated'], accepts: ['turnOn', 'turnOff'], props: { lit: B('Starts lit', false), radius: N('Warm radius (m)', 4, 1, 16, 0.5, 'Warms and thaws inside this radius'), burn: N('Burns for (s, 0 = forever)', 0, 0, 600, 5), channel: CH0 } },
   (part, kit) => { const g = kit.group(); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; const r = rockLump(kit, 0.32, C.rock, 1, 0.7, 1, i % 3 === 0); r.position.set(Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85); g.add(r); }
     for (let i = 0; i < 3; i++) { const l = kit.cyl(0.09, 0.09, 1.1, C.wood, 6); l.rotation.set(Math.PI / 2, (i * Math.PI) / 3, 0); l.position.y = 0.12; g.add(l); }
@@ -98,8 +98,8 @@ class SnowPacker extends Mech {
   }
   onHit(hit) { if (isHeat(hit) && this.n > 0) { this.mt += 2; return true; } return false; }
 }
-export const snowPacker = mech('frost_snow_packer', 'Snow Packer', 'SIGNATURE: a marked packing pad. Roll snowballs onto it to BUILD terrain: 1 ball = a step, 3 = a stair, 6 = a tower (big snowballs count double). Heat melts it back down; its channel switches on at the target.', [2.6, 0.3, 2.6],
-  { sig: true, tags: ['snow', 'build', 'stairs', 'terrain', 'snowball', 'puzzle'], props: { target: N('Balls for the channel', 3, 1, 6, 1), melt: N('Melts after (s, 0 = never)', 0, 0, 300, 5), channel: CH0 } },
+export const snowPacker = mech('frost_snow_packer', 'Snow Packer', 'SIGNATURE: a marked packing pad. Roll snowballs onto it to BUILD terrain: 1 ball = a step, 3 = a stair, 6 = a tower (big snowballs count double). Heat melts it back down; its signal switches on at the target.', [2.6, 0.3, 2.6],
+  { sig: true, tags: ['snow', 'build', 'stairs', 'terrain', 'snowball', 'puzzle'], props: { target: N('Balls for the signal', 3, 1, 6, 1), melt: N('Melts after (s, 0 = never)', 0, 0, 300, 5), channel: CH0 } },
   (part, kit) => { const g = kit.group(); const pad = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.3, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), kit.mat(C.wool, { transparent: true, opacity: 0.7, depthWrite: false })); pad.position.y = 0.03; pad.castShadow = false; g.add(pad);
     for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) { const f = kit.cyl(0.05, 0.05, 0.6, C.wool, 5); f.position.set(x, 0, z); g.add(f); }
     PACK_TIERS.forEach(([, w, h], i) => { const t = kit.group(); t.name = 'tier' + i; t.visible = false; const b = kit.roundedBox(w, h - (i ? PACK_TIERS[i - 1][2] : 0), w, 0.18, C.snow); b.position.y = i ? PACK_TIERS[i - 1][2] : 0; t.add(b); g.add(t); });
@@ -117,7 +117,7 @@ class FreezeTotem extends Mech {
     if (this.eye) this.eye.visible = w; if (w && k0 < 1 && (this._f = (this._f || 0) - dt) <= 0) { this._f = 0.1; const a = this.t * 3; this.burst('ice', this.world(Math.cos(a) * this.R * this.k, num(this.part, 'level', 0) + 0.2, Math.sin(a) * this.R * this.k), { count: 2 }); }
   }
 }
-export const freezeTotem = mech('frost_freeze_totem', 'Freeze Totem', 'SIGNATURE: an ice totem on the shore. While it is on (no channel, or its channel on) the water around it freezes into a walkable ice disc; heat nearby (a lit Hearth Ring) or the channel going off thaws it. Set Ice level to the water surface height above its base.', [1.2, 2.6, 1.2],
+export const freezeTotem = mech('frost_freeze_totem', 'Freeze Totem', 'SIGNATURE: an ice totem on the shore. While it is on (no signal, or its signal on) the water around it freezes into a walkable ice disc; heat nearby (a lit Hearth Ring) or the signal going off thaws it. Set Ice level to the water surface height above its base.', [1.2, 2.6, 1.2],
   { sig: true, tags: ['ice', 'freeze', 'water', 'lake', 'bridge', 'platform'], props: { radius: N('Ice radius (m)', 6, 1, 24, 0.5), level: N('Ice level (m above base)', 0, -6, 6, 0.1, 'Height of the ice surface'), channel: CH0 } },
   (part, kit) => { const g = kit.group(); const R = num(part, 'radius', 6), L = num(part, 'level', 0); const b = kit.cyl(0.4, 0.5, 2.2, iceM(kit, C.iceDeep, 0.92), 6); g.add(b); const top = kit.cone(0.5, 0.6, iceM(kit, C.ice, 0.9), 6); top.position.y = 2.2; g.add(top);
     const eye = ball(kit, 0.16, glowM(kit, 0xbfefff, 1)); eye.name = 'eye'; eye.position.set(0, 1.7, 0.38); eye.castShadow = false; g.add(eye);

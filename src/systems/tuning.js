@@ -12,7 +12,7 @@ export function pickupFields(){return {
  collectRadius:number('Pickup reach ×',1,.25,4,.05,'Scales the collection radius while keeping the model size.'),
  collectSignal:{type:'channel',label:'Unlock signal',default:'',tip:'Require this signal before the item can be taken.'},
  lockedLook:pick('While locked',['show','hide'],'show','Choose whether players can see the item before its unlock signal.'),
- rewardMode:pick('Reward signal action',['turn on','turn off','toggle','pulse'],'turn on','Choose how collection changes the reward channel.'),
+ rewardMode:pick('Reward signal action',['turn on','turn off','toggle','pulse'],'turn on','Choose how collection changes the reward signal.'),
  rewardSignal:{type:'channel',label:'On collection',default:'',tip:'Switch on this signal when taken. Leave blank for no signal.'}
 }}
 const bounded=(v,def)=>Number.isFinite(v)?Math.min(def.max,Math.max(def.min,v)):def.default;
@@ -21,7 +21,7 @@ export function propFields(r){return {
  impactCount:number('Impacts to trigger',0,0,20,1,'Count hard landings and collisions. Overrides normal impact effects. Zero restores them.'),
  impactSpeed:{...number('Minimum speed',5,1,40,.5,'Minimum collision speed to count.'),showIf:p=>p.props?.impactCount>0},
  impactAction:{...pick('After last impact',['signal only','return home','break'],'signal only','Return to the original position or remove the prop.'),showIf:p=>p.props?.impactCount>0},
- impactSignal:{type:'channel',label:'Impact pulse',default:'',tip:'Pulse this channel when the counter finishes.',showIf:p=>p.props?.impactCount>0},
+ impactSignal:{type:'channel',label:'Impact pulse',default:'',tip:'Pulse this signal when the counter finishes.',showIf:p=>p.props?.impactCount>0},
  mass:number('Mass',r.mass,.2,8,.1),bounce:number('Rebound',r.bounce,0,.95),
  localGravity:{...toggle('Follow gravity fields',false),tip:'Let this object rest, roll and fly on walls, ceilings and small planets. Leave off for ordinary downward gravity. A piece made into a planet always holds it.'},
  gravityScale:number('Gravity ×',r.gravityScale,0,3),throwSpeed:number('Throw speed',r.throwSpeed,0,60,1),

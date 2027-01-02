@@ -177,11 +177,11 @@ class WindLane extends Mech {
   }
   dispose() { try { skyState(this.ctx).lanes.delete(this); } catch (e) {} }
 }
-export const windLane = mech('cloud_wind_lane', 'Wind Lane', 'WIND LANES: a ribbon current in the air. Step (or glide, fly, sail) into it and it carries you along at speed; also carries light props and airships. Bend it with Wind Vanes (vane channel), block it with Storm Sails, reverse it with a channel (Spark Coil)', [3.2, 3.2, 16],
+export const windLane = mech('cloud_wind_lane', 'Wind Lane', 'WIND LANES: a ribbon current in the air. Step (or glide, fly, sail) into it and it carries you along at speed; also carries light props and airships. Bend it with Wind Vanes (vane signal), block it with Storm Sails, reverse it with a signal (Spark Coil)', [3.2, 3.2, 16],
   { tags: ['wind', 'lane', 'current', 'rail', 'conveyor', 'signature', 'air', 'transport'], tier: 0,
     props: { length: NUM('Length (m)', 16, 3, 70, 1), bend: NUM('Bend (deg, + = right)', 0, -270, 270, 5), rise: NUM('Rise (m)', 0, -30, 30, 0.5), width: NUM('Radius (m)', 1.6, 0.6, 5, 0.1), speed: NUM('Speed (m/s)', 12, 2, 40, 1),
-      vaneChannel: { type: 'channel', label: 'Wind Vane channel (empty = none)', default: '' }, vaneBend: NUM('Bend per vane notch (deg)', 60, 0, 180, 5),
-      reverseChannel: { type: 'channel', label: 'Reverse when channel on', default: '' }, reversed: BOOL('Flows backwards', false), powerChannel: { type: 'channel', label: 'Only blows while channel on', default: '' }, invert: BOOL('Invert power channel', false),
+      vaneChannel: { type: 'channel', label: 'Wind Vane signal (empty = none)', default: '' }, vaneBend: NUM('Bend per vane notch (deg)', 60, 0, 180, 5),
+      reverseChannel: { type: 'channel', label: 'Reverse when signal on', default: '' }, reversed: BOOL('Flows backwards', false), powerChannel: { type: 'channel', label: 'Only blows while signal on', default: '' }, invert: BOOL('Invert power signal', false),
       weather: BOOL('Rides the level wind', true), fling: BOOL('Flings you out of the end', true), weatherGain: NUM('Level wind gain', 0.6, 0, 3, 0.1), color: SEL('Colour', ['sky', 'gold', 'cadet', 'storm'], 'sky') } },
   (part, kit) => { const P = propsOf(part); const pl = [], tl = []; lanePath(P.L, P.bend, P.rise, pl, tl); const g = kit.group(); g.userData.fitSolids = 'replace'; g.add(laneVisual(kit, pl, tl, P.width, COLORS[part?.props?.color] || COLORS.sky));
     const F = CK(kit); const arrow = coneC(kit, 0.3, 0.6, F.g('glow', 0.8), 6); arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0, 0.6); arrow.userData.passable = 'wind direction light'; arrow.castShadow = false; g.add(arrow); return g; },
@@ -201,7 +201,7 @@ class WindVane extends Mech {
   step(dt, ctx) { if (this.cd > 0) this.cd -= dt; linkInteract(this, ctx, dt, 'Turn'); const tgt = -this.idx * 0.9; this.ang += (tgt - this.ang) * Math.min(1, dt * 6); if (this.vane) this.vane.rotation.y = this.ang + Math.sin(this.t * 3) * 0.04; }
   dispose() { unlinkInteract(this); }
 }
-export const windVane = mech('cloud_wind_vane', 'Copper Wind Vane', 'Copper vane on a post: press Action (or strike it) to swing it left / straight / right. Every Wind Lane with the same Vane channel bends to match', [1.2, 3, 1.2],
+export const windVane = mech('cloud_wind_vane', 'Copper Wind Vane', 'Copper vane on a post: press Action (or strike it) to swing it left / straight / right. Every Wind Lane with the same Vane signal bends to match', [1.2, 3, 1.2],
   { tags: ['wind', 'vane', 'switch', 'lever', 'puzzle', 'lane'], props: { channel: CH, start: NUM('Start notch (-1 left, 0, 1 right)', 0, -1, 1, 1), twoWay: BOOL('Only left / right', false) } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); g.add(F.panel(1, 0.3, 1, 'storm', 0.08)); const post = kit.cyl(0.07, 0.09, 2.2, F.m('copperDark'), 8); post.position.y = 0.3; g.add(post);
     const ball0 = ball(kit, 0.14, F.m('gold')); ball0.position.y = 2.5; g.add(ball0); const v = vaneArrow(kit, 1.5); v.position.y = 2.65; g.add(v);
@@ -227,8 +227,8 @@ class StormSail extends Mech {
   }
   dispose() { unlinkInteract(this); try { skyState(this.ctx).sails.delete(this); } catch (e) {} }
 }
-export const stormSail = mech('cloud_storm_sail', 'Storm Sail', 'A canvas sail on a copper frame. Raised, it is a wall that BLOCKS any Wind Lane crossing it; reefed (E, or its channel), the wind flows again. Flare shots burn it away for a while', [4.4, 4.4, 0.8],
-  { tags: ['sail', 'wall', 'block', 'wind', 'lane', 'door', 'puzzle'], props: { width: NUM('Width (m)', 4, 2, 4, 0.5), height: NUM('Height (m)', 4, 2, 4, 0.5), channel: CH0, invert: BOOL('Raised when channel OFF', false), manual: BOOL('E toggles it', true), regrow: NUM('Re-rigged after burning (s)', 8, 1, 60, 1) } },
+export const stormSail = mech('cloud_storm_sail', 'Storm Sail', 'A canvas sail on a copper frame. Raised, it is a wall that BLOCKS any Wind Lane crossing it; reefed (E, or its signal), the wind flows again. Flare shots burn it away for a while', [4.4, 4.4, 0.8],
+  { tags: ['sail', 'wall', 'block', 'wind', 'lane', 'door', 'puzzle'], props: { width: NUM('Width (m)', 4, 2, 4, 0.5), height: NUM('Height (m)', 4, 2, 4, 0.5), channel: CH0, invert: BOOL('Raised when signal OFF', false), manual: BOOL('E toggles it', true), regrow: NUM('Re-rigged after burning (s)', 8, 1, 60, 1) } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); for (const sx of [-1, 1]) { const p = kit.cyl(0.09, 0.11, 4.3, F.m('copper'), 8); p.position.x = sx * 2.1; g.add(p); const cap = ball(kit, 0.14, F.m('gold')); cap.position.set(sx * 2.1, 4.35, 0); g.add(cap); }
     const top = cylC(kit, 0.06, 0.06, 4.2, F.m('woodDark'), 6); top.rotation.z = Math.PI / 2; top.position.y = 4.1; g.add(top);
     const s = kit.group(); s.name = 'sailcloth'; s.position.y = 4.05; g.add(s); const sc = sail(kit, 3.9, 3.8, 'canvas', 'cadet'); sc.rotation.x = Math.PI; s.add(sc); // hangs from the yard (scales from the top)
@@ -255,8 +255,8 @@ class Updraft extends Mech {
     if (Math.random() < dt * 6) this.burst('poof', this.world((Math.random() - 0.5) * R, Math.random() * H * 0.5, (Math.random() - 0.5) * R), { count: 1, color: 0xffffff, speed: 2 });
   }
 }
-export const updraft = mech('cloud_updraft', 'Updraft Column', 'A spiralling column of rising air from a vent puff: lifts you (and gliders, light props, craft) up to its height. Pulse it with a channel or a period', [3.4, 10, 3.4],
-  { tags: ['wind', 'updraft', 'lift', 'fan', 'air', 'jump'], props: { height: NUM('Height (m)', 10, 2, 40, 0.5), radius: NUM('Radius (m)', 1.6, 0.6, 5, 0.1), strength: NUM('Lift (m/s)', 11, 3, 30, 0.5), channel: CH0, invert: BOOL('Invert channel', false), period: NUM('Pulse period (s, 0 = steady)', 0, 0, 20, 0.5) } },
+export const updraft = mech('cloud_updraft', 'Updraft Column', 'A spiralling column of rising air from a vent puff: lifts you (and gliders, light props, craft) up to its height. Pulse it with a signal or a period', [3.4, 10, 3.4],
+  { tags: ['wind', 'updraft', 'lift', 'fan', 'air', 'jump'], props: { height: NUM('Height (m)', 10, 2, 40, 0.5), radius: NUM('Radius (m)', 1.6, 0.6, 5, 0.1), strength: NUM('Lift (m/s)', 11, 3, 30, 0.5), channel: CH0, invert: BOOL('Invert signal', false), period: NUM('Pulse period (s, 0 = steady)', 0, 0, 20, 0.5) } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); const H = num(part, 'height', 10), R = num(part, 'radius', 1.6);
     const ring = puff(kit, R * 2.2, 0.7, R * 2.2); g.add(ring); const vent = kit.cyl(R * 0.55, R * 0.7, 0.5, F.m('copper'), 14); g.add(vent); const grate = kit.cyl(R * 0.5, R * 0.5, 0.06, F.m('iron'), 14); grate.position.y = 0.5; g.add(grate);
     const sp = kit.group(); sp.name = 'spiral'; g.add(sp); const m = kit.mat(0xdff6ff, { transparent: true, opacity: 0.35, emissive: 0x9fe8ff, emissiveIntensity: 0.4 });
@@ -285,7 +285,7 @@ class GustBellows extends Mech {
     const c = this.world(0, 1, R / 2); this._near = this.ctx.world?.entitiesInRadius?.(c, R / 2 + 1, (x) => x.isProp) || []; this._foes = this.ctx.world?.entitiesInRadius?.(c, R / 2 + 1, (x) => x.isEnemy) || [];
   }
 }
-export const gustBellows = mech('cloud_gust_bellows', 'Gust Bellows', 'Big copper-and-leather bellows: every few seconds (or on a channel pulse) it blasts a gust down +Z that shoves you, props and foes', [2, 2, 2.4],
+export const gustBellows = mech('cloud_gust_bellows', 'Gust Bellows', 'Big copper-and-leather bellows: every few seconds (or on a signal pulse) it blasts a gust down +Z that shoves you, props and foes', [2, 2, 2.4],
   { tags: ['wind', 'fan', 'push', 'gust', 'hazard', 'launcher'], props: { period: NUM('Period (s)', 3, 0.5, 20, 0.5), delay: NUM('First delay (s)', 0, 0, 20, 0.5), range: NUM('Range (m)', 12, 3, 40, 1), force: NUM('Force (m/s)', 16, 2, 40, 1), channel: CH0 } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); g.add(F.panel(1.6, 0.4, 2, 'woodDark', 0.06)); const b = kit.group(); b.name = 'bellows'; b.position.set(0, 1.0, -0.6); g.add(b);
     for (let i = 0; i < 4; i++) { const r = kit.box(1.4 - i * 0.05, 1.0 - i * 0.05, 0.25, F.m(i % 2 ? 'woodLight' : 'copperDark')); r.position.set(0, -0.5, i * 0.28); b.add(r); }
@@ -329,7 +329,7 @@ class SparkCoil extends Mech {
     const on = this.charge > 0; if (this.arc) { this.arc.visible = on; this.arc.rotation.y += dt * 9; } if (this.coil) this.coil.rotation.y += dt * (on ? 6 : 0.4);
   }
 }
-export const sparkCoil = mech('cloud_spark_coil', 'Spark Coil', 'Copper lightning rod coil (Sparkwire): strike it, zap it with a Storm Bottle or lightning, and it powers its channel for a few seconds. Wire it to a Wind Lane\'s Reverse channel to flip the current!', [1.2, 3, 1.2],
+export const sparkCoil = mech('cloud_spark_coil', 'Spark Coil', 'Copper lightning rod coil (Sparkwire): strike it, zap it with a Storm Bottle or lightning, and it powers its signal for a few seconds. Wire it to a Wind Lane\'s Reverse signal to flip the current!', [1.2, 3, 1.2],
   { tags: ['switch', 'lightning', 'electric', 'signal', 'button', 'timer', 'sparkwire'], props: { channel: CH, time: NUM('Powered for (s)', 6, 0.5, 60, 0.5), latch: BOOL('Stays on', false), invert: BOOL('Invert', false), anyHit: BOOL('Any hit charges it', true) } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); g.add(F.panel(1.1, 0.35, 1.1, 'stormDark', 0.06)); const rod = kit.cyl(0.05, 0.07, 2.6, F.m('copper'), 8); rod.position.y = 0.35; g.add(rod);
     const coil = kit.group(); coil.name = 'coil'; g.add(coil); for (let i = 0; i < 7; i++) { const t = torusC(kit, 0.28 - i * 0.02, 0.045, F.m(i % 2 ? 'copper' : 'copperDark'), undefined, 14); t.rotation.x = Math.PI / 2; t.position.y = 0.7 + i * 0.22; coil.add(t); }

@@ -16,7 +16,7 @@ export default {
   },
   setLit,
   animate(g, t, { on, blink } = {}) { if (!on) return; if (blink) { const l = t % 1 < 0.6; if (l !== g.userData.lit) setLit(g, l); } const s = 1 + 0.03 * Math.sin(t * 5); g.getObjectByName('halo').scale.setScalar(2 * s); },
-  variants: [{ label: 'Off', opts: {} }, { label: 'On', opts: { on: true } }, { label: 'On, blue channel', opts: { on: true, color: 0x3f9bff } }, { label: 'Off, blue channel', opts: { color: 0x3f9bff } }, { label: 'Blinking, green channel', opts: { on: true, blink: true, color: 0x4fdc50 } }],
+  variants: [{ label: 'Off', opts: {} }, { label: 'On', opts: { on: true } }, { label: 'On, blue signal', opts: { on: true, color: 0x3f9bff } }, { label: 'Off, blue signal', opts: { color: 0x3f9bff } }, { label: 'Blinking, green signal', opts: { on: true, blink: true, color: 0x4fdc50 } }],
   hitbox: [{ type: 'cylinder', size: [0.4, 0.2], note: 'solid foot' }, { type: 'cylinder', size: [0.24, 0.4], pos: [0, 0.2, 0], note: 'solid cap' }, { type: 'sphere', size: [0.38], pos: [0, 0.93, 0], note: 'solid glass' }],
-  notes: 'One big shiny light bulb in a silver screw cap on a round foot. Off it is pale, on it glows all over. The foot and the light take the colour of the channel, and it can blink. All of it is solid.',
+  notes: 'One big shiny light bulb in a silver screw cap on a round foot. Off it is pale, on it glows all over. The foot and the light take the colour of the signal, and it can blink. All of it is solid.',
 };

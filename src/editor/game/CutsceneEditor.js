@@ -629,7 +629,7 @@ function drawTimeline(tl, d, C) {
   for (const kind of ROW_KINDS) {
     const r = row(kind, ROW_LABEL[kind], ROW_ICON[kind], [h('button', { 'data-tip': 'Add at the playhead', onclick: () => addItem(kind) }, '+')]);
     const items = itemsOf(d, kind);
-    if (!items.length) r.append(h('span', { class: 'cs-empty' }, kind === 'words' ? 'Captions and lines of dialogue' : kind === 'signal' ? 'Open doors, start rules: send a channel at a moment' : kind === 'sound' ? 'Sound effects and music changes' : 'Fades, flashes, shakes, title cards'));
+    if (!items.length) r.append(h('span', { class: 'cs-empty' }, kind === 'words' ? 'Captions and lines of dialogue' : kind === 'signal' ? 'Open doors, start rules: send a signal at a moment' : kind === 'sound' ? 'Sound effects and music changes' : 'Fades, flashes, shakes, title cards'));
     // overlapping blocks stack in lanes (the row grows)
     const spanOf = (it) => { const at = Math.max(0, +it.at || 0); if (kind === 'signal' || kind === 'sound') return [at, at + 60 / z]; const dur = kind === 'words' ? Math.max(0.4, +it.dur || 1.2 + String(it.text || '').length * 0.055) : Math.max(0.15, +it.dur || (it.fx === 'flash' ? 0.35 : it.fx === 'shake' ? 0.6 : it.fx === 'title' ? 2.6 : 0.8)); return [at, at + Math.max(dur, 50 / z)]; };
     const lanes = laneOf(items.map(spanOf)); const nl = Math.max(1, ...lanes.map((x) => x + 1));
@@ -763,8 +763,8 @@ function drawInspector(el, d, C) {
   }
   if (s.k === 'signal') {
     fill(el, head('Signal', 'link'),
-      F('Channel', txt(it.channel, (v) => up('Signal channel', (x) => setOr(x, 'channel', v.trim())), 'e.g. door'), 'Doors, lifts and rules listening to this channel react'),
-      chk(it.pulse !== false, 'Quick pulse (off again after a moment)', (v) => up('Signal pulse', (x) => { x.pulse = v; }), 'Untick to switch the channel on and leave it on'),
+      F('Signal', txt(it.channel, (v) => up('Signal', (x) => setOr(x, 'channel', v.trim())), 'e.g. door'), 'Doors, lifts and rules listening to this signal react'),
+      chk(it.pulse !== false, 'Quick pulse (off again after a moment)', (v) => up('Signal pulse', (x) => { x.pulse = v; }), 'Untick to switch the signal on and leave it on'),
       F('Sets flag', txt(it.flag, (v) => up('Signal flag', (x) => setOr(x, 'flag', v.trim())), 'optional'), 'Rules can check this game flag later'),
       F('At', num(it.at, (v) => up('Retime signal', (x) => { x.at = Math.max(0, v || 0); }), { min: 0 })));
     return;

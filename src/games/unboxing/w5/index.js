@@ -212,6 +212,6 @@ function arena(b,type,x,y,z,props) {
   }
   deck(b,-12,25,5,5,2.7); prize(b,'reflection','Beyond the reflection',[-12,2.7,25]);
   b.goal([6,1,50]);
-  finish(b,[[6,2,13],'The dice are linked to a shared channel. Each strip flips the view only while occupied.'],[[-6,2,25],'A single raised platform outside the bend rewards looking past the turn.']);
+  finish(b,[[6,2,13],'The dice are linked to a shared signal. Each strip flips the view only while occupied.'],[[-6,2,25],'A single raised platform outside the bend rewards looking past the turn.']);
 }
 export const world={n:5,id:'w5',name:'Midnight Fair',hub:ids[0],need:44,color:0x8657c4,map:{style:'island',nodes},levels,missions};

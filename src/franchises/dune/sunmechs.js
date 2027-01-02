@@ -83,9 +83,9 @@ class SunWheel extends Mech {
   }
   dispose() { unlinkInteract(this); }
 }
-export const sunWheel = mech('dune_sun_wheel', 'Sun Wheel', 'SUN: a great bronze wheel that turns the sun. E (or hit) steps the level clock to its next hour: every shadow moves, the sky follows and time channels (time:dawn, time:day, time:dusk, time:night) switch. Also on a channel pulse or a timer', [2.4, 3, 1.2],
+export const sunWheel = mech('dune_sun_wheel', 'Sun Wheel', 'SUN: a great bronze wheel that turns the sun. E (or hit) steps the level clock to its next hour: every shadow moves, the sky follows and time signals (time:dawn, time:day, time:dusk, time:night) switch. Also on a signal pulse or a timer', [2.4, 3, 1.2],
   { tier: 1, tags: ['sun', 'time', 'clock', 'day', 'night', 'shadow', 'puzzle', 'signature', 'wheel'],
-    props: { steps: TXT('Hours (in order)', SUN_STEPS_DEFAULT, 'Clock hours it steps through, e.g. 6, 12, 18, 22'), start: NUM('Starting step (0 = first)', 2, 0, 11), channel: { ...CH0, label: 'Steps on channel pulse' }, out: { ...CH0, label: 'Pulses this channel when turned' }, auto: NUM('Auto-turn every (s, 0 = off)', 0, 0, 120, 1), locked: BOOL('Locked (only channel / timer)', false), announce: BOOL('Show the time as it turns', true) } },
+    props: { steps: TXT('Hours (in order)', SUN_STEPS_DEFAULT, 'Clock hours it steps through, e.g. 6, 12, 18, 22'), start: NUM('Starting step (0 = first)', 2, 0, 11), channel: { ...CH0, label: 'Steps on signal pulse' }, out: { ...CH0, label: 'Pulses this signal when turned' }, auto: NUM('Auto-turn every (s, 0 = off)', 0, 0, 120, 1), locked: BOOL('Locked (only signal / timer)', false), announce: BOOL('Show the time as it turns', true) } },
   (part, kit) => { const F = D(kit); const g = kit.group();
     const base = tombBlock(kit, 2.4, 0.5, 1.2, { band: false }); g.add(base);
     for (const sx of [-1, 1]) { const post = F.panel(0.3, 2.4, 0.5, 'stone', 0.04); post.position.set(sx * 1.05, 0.5, 0); g.add(post); }
@@ -115,7 +115,7 @@ class ShadowPlate extends Mech {
   }
   beamHit(b, ctx) { markBeam(this, ctx); return null; }
 }
-export const shadowPlate = mech('dune_shadow_plate', 'Shadow Plate', 'SUN: a carved plate that turns its channel ON while it lies in SHADOW: under a block, a moving platform, a statue, your own body or a Shade Parasol, or when the sun moves behind something (Sun Wheel). Sunbeams and Sun Seeds light it up again. The inverse of a Glyph Receiver', [2, 0.3, 2],
+export const shadowPlate = mech('dune_shadow_plate', 'Shadow Plate', 'SUN: a carved plate that turns its signal ON while it lies in SHADOW: under a block, a moving platform, a statue, your own body or a Shade Parasol, or when the sun moves behind something (Sun Wheel). Sunbeams and Sun Seeds light it up again. The inverse of a Glyph Receiver', [2, 0.3, 2],
   { tier: 1, tags: ['sun', 'shadow', 'plate', 'switch', 'puzzle', 'signature', 'light'], props: { channel: CH, invert: BOOL('Invert (on while LIT)', false), latch: BOOL('Stays on once shaded', false) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(F.panel(2, 0.2, 2, 'stoneDark', 0.04));
     const face = kit.group(); face.name = 'face'; g.add(face);
@@ -180,9 +180,9 @@ class SandBody extends Mech {
     const p = this.player; if (p && this.standing()) { const k = Math.pow(num(this.part, 'drag', 0.8), dt * 6); p.vel.x *= k; p.vel.z *= k; }
   }
 }
-export const sandBody = mech('dune_sand_body', 'Sand Body', 'FLOWING SAND: a sand floor of any size that rises and drains between height marks: on a channel (low / high), stepping one mark per pulse, or by rules (Water level: drain / fill / next / +1 / mark number). Re-floor a room at several heights, bury and reveal paths; it slows you a little', [4, 1, 4],
+export const sandBody = mech('dune_sand_body', 'Sand Body', 'FLOWING SAND: a sand floor of any size that rises and drains between height marks: on a signal (low / high), stepping one mark per pulse, or by rules (Water level: drain / fill / next / +1 / mark number). Re-floor a room at several heights, bury and reveal paths; it slows you a little', [4, 1, 4],
   { scaleMode: 'xz', tier: 1, tags: ['sand', 'level', 'fill', 'drain', 'floor', 'lift', 'signature', 'volume'], accepts: ['waterLevel', 'drain', 'setLevel'],
-    props: { name: TXT('Name (for rules / bosses)', '', ''), marks: TXT('Height marks (m)', '0, 2, 4, 6', 'Heights above where the part is placed'), start: NUM('Starting mark (0 = lowest)', 3, 0, 11), mode: SEL('Channel', ['channel', 'step'], 'channel'), channel: CH0, invert: BOOL('Invert channel', false), rate: NUM('Speed (m/s)', 1, 0.1, 10, 0.1), drag: NUM('Grip (1 = none, lower = slower wading)', 0.8, 0.3, 1, 0.05), below: NUM('Sand depth below the lowest mark (m)', 1, 0, 20, 0.5) } },
+    props: { name: TXT('Name (for rules / bosses)', '', ''), marks: TXT('Height marks (m)', '0, 2, 4, 6', 'Heights above where the part is placed'), start: NUM('Starting mark (0 = lowest)', 3, 0, 11), mode: SEL('Signal', ['channel', 'step'], 'channel'), channel: CH0, invert: BOOL('Invert signal', false), rate: NUM('Speed (m/s)', 1, 0.1, 10, 0.1), drag: NUM('Grip (1 = none, lower = slower wading)', 0.8, 0.3, 1, 0.05), below: NUM('Sand depth below the lowest mark (m)', 1, 0, 20, 0.5) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); const top = kit.tiledBox ? kit.tiledBox(4, 0.3, 4, kit.mat(0xffffff, { map: kit.tex?.('ripple') }), { scale: part.scale }) : kit.box(4, 0.3, 4, F.m('sand')); top.name = 'top'; top.position.y = -0.3; recolor(top, C.sand); g.add(top);
     const skirt = kit.box(3.96, 1, 3.96, F.m('sandDark')); skirt.name = 'skirt'; skirt.position.y = -1.31; g.add(skirt); return g; },
   () => [box(4, 0.3, 4, [0, -0.3, 0])], SandBody);
@@ -203,8 +203,8 @@ class Sandfall extends Mech {
     }
   }
 }
-export const sandfall = mech('dune_sandfall', 'Sandfall', 'FLOWING SAND: a curtain of pouring sand on a timer (or channel). Solid: it blocks you and sunbeams and hides whatever is behind it while it flows. Soft: you (and karts) can push through, but it shoves you down and back. A Shade Parasol parts it', [3.2, 4, 1],
-  { tier: 0, tags: ['sand', 'curtain', 'waterfall', 'secret', 'timer', 'gate', 'beam'], props: { solid: BOOL('Solid while flowing', true), period: NUM('Cycle (s)', 4, 0.5, 30, 0.5), duty: NUM('Flowing share of the cycle', 0.6, 0.05, 1, 0.05), offset: NUM('Offset (s)', 0, 0, 30, 0.1), channel: { ...CH0, label: 'Flows while channel on (empty = timer)' }, invert: BOOL('Invert channel', false), height: NUM('Height (m)', 4, 1, 16, 0.5) } },
+export const sandfall = mech('dune_sandfall', 'Sandfall', 'FLOWING SAND: a curtain of pouring sand on a timer (or signal). Solid: it blocks you and sunbeams and hides whatever is behind it while it flows. Soft: you (and karts) can push through, but it shoves you down and back. A Shade Parasol parts it', [3.2, 4, 1],
+  { tier: 0, tags: ['sand', 'curtain', 'waterfall', 'secret', 'timer', 'gate', 'beam'], props: { solid: BOOL('Solid while flowing', true), period: NUM('Cycle (s)', 4, 0.5, 30, 0.5), duty: NUM('Flowing share of the cycle', 0.6, 0.05, 1, 0.05), offset: NUM('Offset (s)', 0, 0, 30, 0.1), channel: { ...CH0, label: 'Flows while signal on (empty = timer)' }, invert: BOOL('Invert signal', false), height: NUM('Height (m)', 4, 1, 16, 0.5) } },
   (part, kit) => { const F = D(kit); const H = num(part, 'height', 4); const g = kit.group(); const lip = F.panel(3.4, 0.4, 1, 'stoneDark', 0.05); lip.position.y = H; g.add(lip);
     const fall = kit.box(3.2, H, 0.5, kit.mat(0xedcf8e, { transparent: true, opacity: 0.85 })); fall.geometry.translate(0, -H / 2, 0); fall.position.y = H; fall.name = 'fall'; g.add(fall);
     const pile = kit.blob ? kit.blob(1.6, F.m('sand'), undefined, 1, 0.25, 0.6) : kit.box(3, 0.3, 1, F.m('sand')); g.add(pile); return g; },

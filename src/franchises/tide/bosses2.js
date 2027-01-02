@@ -53,5 +53,5 @@ export const barnabyDef = bossCoreDef({ id: 'tide_bosun_barnaby', label: 'Bosun 
 export const dreadDef = bossCoreDef({ id: 'tide_drowned_dreadnought', label: 'The Drowned Dreadnought', franchise: 'tide', tags: ['tide', 'pirate', 'sea', 'ghost', 'ship', 'giant', 'water'],
   pattern: 'climb_giant', modules: 'floor_wave, lob_barrage, ceiling_drop, slam_ring', phases: 3, hp: 36, size: 3.2, color: 0x2e3a3a, name: 'The Drowned Dreadnought',
   subtitle: 'A ghost warship risen from the deep: climb aboard and stomp its ghost-lamp', arena: 20, sizeBox: [4, 7, 8], buildMesh: dreadMesh,
-  description: 'Boss: a barnacled ghost warship risen from the deep. Jump its bow waves, dodge the lobbed ghost-shot and the rigging it drops, climb the masts its slams raise and stomp the ghost-lamp on its deck. Phase changes fire <channel>:2 / :3 (link a Tide Riser to flood the arena). Drops a Goal Star.' });
+  description: 'Boss: a barnacled ghost warship risen from the deep. Jump its bow waves, dodge the lobbed ghost-shot and the rigging it drops, climb the masts its slams raise and stomp the ghost-lamp on its deck. Phase changes fire <signal>:2 / :3 (link a Tide Riser to flood the arena). Drops a Goal Star.' });
 export const BOSSES2 = [barnabyDef, dreadDef];

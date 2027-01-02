@@ -44,8 +44,8 @@ class LongJump extends Mech {
       this.from = null; }
   }
 }
-export const longJumpPit = S({ id: 'champ_long_jump_pit', label: 'Long-Jump Pit', description: 'Run up the lane, take off from the white board and land in the sand: it measures the jump (you stick the landing) and pulses its channel when you beat the record line.', size: [4, 0.6, 18], scaleMode: 'none', tier: 1,
-  props: { record: NUM('Record (m)', 6, 2, 14, 0.25, 'Distance from the board that counts as a record'), channel: { type: 'channel', label: 'Pulses channel', default: 'A' } }, tags: ['sand', 'jump', 'challenge', 'athletics', 'soft'],
+export const longJumpPit = S({ id: 'champ_long_jump_pit', label: 'Long-Jump Pit', description: 'Run up the lane, take off from the white board and land in the sand: it measures the jump (you stick the landing) and pulses its signal when you beat the record line.', size: [4, 0.6, 18], scaleMode: 'none', tier: 1,
+  props: { record: NUM('Record (m)', 6, 2, 14, 0.25, 'Distance from the board that counts as a record'), channel: { type: 'channel', label: 'Pulses signal', default: 'A' } }, tags: ['sand', 'jump', 'challenge', 'athletics', 'soft'],
   buildMesh(part, kit) { const g = kit.group(); const lane = kit.box(1.6, 0.3, 9, C.track); lane.position.z = -8.6; g.add(lane); const board = kit.box(1.6, 0.31, 0.3, C.chalk); board.position.z = -4; g.add(board);
     const rim = kit.box(4, 0.3, 8, C.wood); rim.position.z = 0.4; g.add(rim); const sand = kit.box(3.6, 0.32, 7.6, 0xe8cf8a); sand.position.z = 0.4; g.add(sand);
     const rec = num(part, 'record', 6); const rl = kit.box(3.8, 0.04, 0.1, C.gold); rl.position.set(0, 0.34, -4 + rec); rl.visible = rec < 8.3; g.add(rl); for (let m = 1; m <= 8; m++) { const t = kit.box(0.08, 0.2, 0.08, C.chalk); t.position.set(2.1, 0.3, -4 + m); g.add(t); }

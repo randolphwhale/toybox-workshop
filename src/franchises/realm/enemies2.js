@@ -56,7 +56,7 @@ const near = (p, x, y, z, r, h = 1.7) => p && p.pos && !p.dead && Math.hypot(p.p
 const CN = (label, d, min, max, step, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const CT = (label, d, tip) => ({ type: 'text', label, default: d, tip });
 const CB = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
-const CH = (d = 'A') => ({ type: 'select', label: 'Channel', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d, tip: 'The signal it turns on' });
+const CH = (d = 'A') => ({ type: 'select', label: 'Signal', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d, tip: 'The signal it turns on' });
 const elOf = (h) => { const e = h?.element || (h?.kind === 'fire' ? 'fire' : h?.kind === 'ice' ? 'frost' : h?.kind === 'shock' ? 'storm' : null); return e === 'ice' ? 'frost' : e === 'shock' ? 'storm' : e; };
 const EL_COL = { fire: C.ember, frost: C.frost, storm: C.storm, bloom: C.bloom };
 const cw = (o) => { const d = CWD({ tier: 1, ...o, tags: ['realm', 'castle', o.sizeClass, o.role, ...(o.tags || [])] }); d.franchise = 'realm'; d.sizeClass = o.sizeClass; d.role = o.role; d.why = o.why; return d; };
@@ -639,8 +639,8 @@ export const ENEMIES2 = [
     buildMesh: buildFuse, create: (part, ctx) => new FuseSprite(part, ctx), editorGizmo: (part) => lineGz(num(part?.props?.length, 10), 0xffc23a)() }),
   cw({ id: 'realm_cw_messenger', label: 'Messenger Page', touch: 'S', size: [0.8, 1.3, 0.8], sizeClass: 'normal', role: 'escort / patrol', tags: ['page', 'alarm', 'signal', 'runner', 'siege'],
     why: 'its arrival fires a wired signal: catch it before the alarm sounds',
-    description: 'A page with a horn who waits by his post, then sprints his route to the far banner and blows the horn: his Channel turns ON (wire it to shut gates, start Wave Spawners, raise a siege). Latched: the alarm stays on. Then he runs back and goes again. Stomp him on the way; he never hurts.',
-    props: { length: CN('Run length (m)', 12, 1, 80, 0.5), speed: CN('Speed (m/s)', 5, 0.5, 14, 0.25), wait: CN('Wait at the post (s)', 3, 0, 60, 0.5), channel: CH('A'), latch: CB('Alarm stays on', true, 'Off: the channel is on only until his next run') },
+    description: 'A page with a horn who waits by his post, then sprints his route to the far banner and blows the horn: his Signal turns ON (wire it to shut gates, start Wave Spawners, raise a siege). Latched: the alarm stays on. Then he runs back and goes again. Stomp him on the way; he never hurts.',
+    props: { length: CN('Run length (m)', 12, 1, 80, 0.5), speed: CN('Speed (m/s)', 5, 0.5, 14, 0.25), wait: CN('Wait at the post (s)', 3, 0, 60, 0.5), channel: CH('A'), latch: CB('Alarm stays on', true, 'Off: the signal is on only until his next run') },
     buildMesh: buildMessenger, create: (part, ctx) => new Messenger(part, ctx), editorGizmo: (part) => lineGz(num(part?.props?.length, 12), 0xff4d4d)() }),
   cw({ id: 'realm_cw_grimoire', label: 'Grimoire', touch: 'SH', size: [1.2, 0.9, 1], sizeClass: 'normal', role: 'stepping stone maker', tags: ['book', 'spell', 'ice', 'water', 'moat', 'magic'],
     why: 'builds and removes footing on water on a schedule',

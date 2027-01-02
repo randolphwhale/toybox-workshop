@@ -11,7 +11,7 @@ import { keycardMesh } from './items.js';
 
 const base = (id) => [...contraptions, ...mechMore].find((d) => d && d.id === id) || null;
 const M = (o) => ({ category: 'contraptions', scaleMode: 'none', tier: 0, tags: ['mechanism', 'neon'], props: {}, ...o });
-const chProp = (d = 'A', label = 'Channel') => ({ type: 'channel', label, default: d });
+const chProp = (d = 'A', label = 'Signal') => ({ type: 'channel', label, default: d });
 const sigGet = (ctx, ch) => { try { return !!ctx?.signals?.get?.(ch); } catch (e) { return false; } };
 const sigSet = (ctx, ch, on) => { try { ctx?.signals?.set?.(ch, on); } catch (e) {} };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -80,7 +80,7 @@ export const fanVent = reskin('fan', { id: 'volt_fan_vent', label: 'Fan Vent', d
   }, tags: ['updraft', 'wind'] }, (e, ctx) => { let was = false; const st = e.step.bind(e); e.step = (dt, c) => { st(dt, c); const l = e.playerLocal(); const inn = !!l && Math.hypot(l.x, l.z) < 1.3 && l.y > 0 && l.y < e.height; if (inn && !was) addFlow(ctx, 6, 'vent'); was = inn; }; });
 
 // ================================================================= pneumatic tube (meadow warp tube)
-export const pneuTube = reskin('warp_tube', { id: 'volt_pneumatic_tube', label: 'Pneumatic Tube', description: 'Crouch or ground-pound on the hatch to shoot through the city to the partner tube (same channel)', tier: 1,
+export const pneuTube = reskin('warp_tube', { id: 'volt_pneumatic_tube', label: 'Pneumatic Tube', description: 'Crouch or ground-pound on the hatch to shoot through the city to the partner tube (same signal)', tier: 1,
   buildMesh(part, kit) {
     const F = VF(kit); const g = kit.group();
     g.add(kit.cyl(1.0, 1.1, 1.5, ghostM(kit, 'cyan', 0.35), 20));
@@ -109,7 +109,7 @@ function secDoorMesh(part, kit) {
   g.userData.refs = { anchor, lamp: lampM };
   return g;
 }
-export const securityDoor = reskin('door', { id: 'volt_security_door', label: 'Security Door', description: 'Opens on its channel, with a keycard, or when hacked', buildMesh: secDoorMesh, tags: ['door', 'hackable', 'key'] },
+export const securityDoor = reskin('door', { id: 'volt_security_door', label: 'Security Door', description: 'Opens on its signal, with a keycard, or when hacked', buildMesh: secDoorMesh, tags: ['door', 'hackable', 'key'] },
   (e, ctx) => {
     e.hackable = { label: 'Security Door', onHack: () => { e.sig = !e.inv; e.sfx('door'); } };
     const st = e.step.bind(e); let msgT = 0;
@@ -222,10 +222,10 @@ class Tripwire extends Mech {
     }
   }
 }
-export const tripwire = M({ id: 'volt_laser_tripwire', label: 'Neon Laser Tripwire', description: 'Twin red beams: alarm mode sets its channel ON (doors lock, drones wake); zap mode hurts. Cut its power channel or hack it',
+export const tripwire = M({ id: 'volt_laser_tripwire', label: 'Neon Laser Tripwire', description: 'Twin red beams: alarm mode sets its signal ON (doors lock, drones wake); zap mode hurts. Cut its power signal or hack it',
   size: [4, 1.6, 0.4], linkGroup: 'switch', tags: ['laser', 'alarm', 'hackable', 'trap'],
-  props: { width: { type: 'number', label: 'Width', default: 4, min: 2, max: 12, step: 0.5 }, mode: { type: 'select', label: 'Mode', options: ['alarm', 'zap'], default: 'alarm' }, channel: chProp('A', 'Alarm channel'),
-    alarmTime: { type: 'number', label: 'Alarm time (s)', default: 6, min: 1, max: 30, step: 1 }, power: { type: 'text', label: 'Power channel (blank = always on)', default: '' } },
+  props: { width: { type: 'number', label: 'Width', default: 4, min: 2, max: 12, step: 0.5 }, mode: { type: 'select', label: 'Mode', options: ['alarm', 'zap'], default: 'alarm' }, channel: chProp('A', 'Alarm signal'),
+    alarmTime: { type: 'number', label: 'Alarm time (s)', default: 6, min: 1, max: 30, step: 1 }, power: { type: 'text', label: 'Power signal (blank = always on)', default: '' } },
   buildMesh(part, kit) {
     const F = VF(kit); const w = num(part, 'width', 4); const g = kit.group(); const beams = [];
     for (const x of [-w / 2, w / 2]) { const p = F.panel(0.3, 1.6, 0.3, 'asphalt', 0.05); p.position.x = x; g.add(p); const e = kit.sphere(0.07, glowM(kit, 'red')); e.position.set(x, 1.55, 0); g.add(e); }
@@ -245,8 +245,8 @@ class HoloBridge extends Mech {
     const { deck, ghost } = this.refs; if (deck) deck.visible = vis; if (ghost) ghost.visible = !w;
   }
 }
-export const holoBridge = M({ id: 'volt_holo_bridge', label: 'Holo-Bridge', description: 'Hard-light walkway: solid while its channel is ON, or phases on a beat (beat > 0)', size: [3, 0.3, 8], linkGroup: 'receiver', tags: ['bridge', 'hologram', 'beat'],
-  props: { channel: chProp(), inverted: { type: 'bool', label: 'Inverted', default: false }, beat: { type: 'number', label: 'Beat (s, 0 = channel)', default: 0, min: 0, max: 8, step: 0.5 }, phase: { type: 'select', label: 'Beat phase', options: ['A', 'B'], default: 'A' } },
+export const holoBridge = M({ id: 'volt_holo_bridge', label: 'Holo-Bridge', description: 'Hard-light walkway: solid while its signal is ON, or phases on a beat (beat > 0)', size: [3, 0.3, 8], linkGroup: 'receiver', tags: ['bridge', 'hologram', 'beat'],
+  props: { channel: chProp(), inverted: { type: 'bool', label: 'Inverted', default: false }, beat: { type: 'number', label: 'Beat (s, 0 = signal)', default: 0, min: 0, max: 8, step: 0.5 }, phase: { type: 'select', label: 'Beat phase', options: ['A', 'B'], default: 'A' } },
   buildMesh(part, kit) {
     const g = kit.group(); const ph = (part.props?.phase || 'A') === 'A' ? 'cyan' : 'magenta';
     for (const z of [-4, 4]) { const e = VF(kit).panel(3.2, 0.4, 0.5, 'asphalt', 0.06); e.position.set(0, -0.1, z); g.add(e); const l = kit.box(3, 0.06, 0.1, glowM(kit, ph)); l.position.set(0, 0.3, z); g.add(l); }
@@ -280,7 +280,7 @@ class Terminal extends Mech {
     if (scr) scr.material = this.done || this.flash > 0 || sigGet(this.ctx, this.ch) ? this.refs.on : this.refs.off;
   }
 }
-export const terminal = M({ id: 'volt_hack_terminal', label: 'Hack Terminal', description: 'Stand at the screen for 1.5 s (or use the Hack Glove from afar) to flip its channel', size: [1.2, 2, 1], linkGroup: 'switch', tags: ['switch', 'hackable', 'terminal'],
+export const terminal = M({ id: 'volt_hack_terminal', label: 'Hack Terminal', description: 'Stand at the screen for 1.5 s (or use the Hack Glove from afar) to flip its signal', size: [1.2, 2, 1], linkGroup: 'switch', tags: ['switch', 'hackable', 'terminal'],
   props: { channel: chProp(), mode: { type: 'select', label: 'Mode', options: ['toggle', 'on', 'off'], default: 'toggle' } },
   buildMesh(part, kit) {
     const F = VF(kit); const g = kit.group(); g.add(F.panel(1, 1.1, 0.6, 'asphalt', 0.06));
@@ -311,9 +311,9 @@ class Substation extends Mech {
     if (!this.cut && (this.sparkT -= dt) <= 0) { this.sparkT = 0.4 + Math.random(); this.burst('shock', this.world((Math.random() - 0.5) * 1.6, 2.3, 0), { count: 2, color: C.cyan }); }
   }
 }
-export const substation = M({ id: 'volt_power_substation', label: 'Power Substation', description: 'Holds its power channel ON; ground-pound it, hit it 3x or hack it to cut the power (lights, lasers, holo-bridges on that channel)',
+export const substation = M({ id: 'volt_power_substation', label: 'Power Substation', description: 'Holds its power signal ON; ground-pound it, hit it 3x or hack it to cut the power (lights, lasers, holo-bridges on that signal)',
   size: [2.4, 2.6, 1.6], linkGroup: 'switch', tier: 1, tags: ['switch', 'power', 'hackable'],
-  props: { channel: chProp('P', 'Power channel'), startOn: { type: 'bool', label: 'Powered at start', default: true } },
+  props: { channel: chProp('P', 'Power signal'), startOn: { type: 'bool', label: 'Powered at start', default: true } },
   buildMesh(part, kit) {
     const F = VF(kit); const g = kit.group(); g.add(F.panel(2.4, 1.6, 1.6, 'metal', 0.08));
     const ht = hazardTex(); const strip = kit.box(2.42, 0.25, 1.62, ht ? kit.mat(0xffffff, { map: ht }) : F.m('acid')); strip.position.y = 0.2; g.add(strip);
@@ -340,7 +340,7 @@ class Camera extends Mech {
     if (this.refs.cone) this.refs.cone.material = this.spot > 0 || this.alarmT > 0 ? this.refs.red : this.refs.cyan;
   }
 }
-export const camera = M({ id: 'volt_security_camera', label: 'Security Camera', description: 'Sweeping camera on a wall bracket: spot the player -> its channel goes ON for 5 s. Hack it to blind it', size: [0.8, 3.2, 1.2], linkGroup: 'switch', tier: 1, tags: ['alarm', 'stealth', 'hackable'],
+export const camera = M({ id: 'volt_security_camera', label: 'Security Camera', description: 'Sweeping camera on a wall bracket: spot the player -> its signal goes ON for 5 s. Hack it to blind it', size: [0.8, 3.2, 1.2], linkGroup: 'switch', tier: 1, tags: ['alarm', 'stealth', 'hackable'],
   props: { channel: chProp(), sweep: { type: 'number', label: 'Sweep (deg)', default: 60, min: 0, max: 160, step: 5 }, range: { type: 'number', label: 'Range', default: 14, min: 4, max: 30, step: 1 } },
   buildMesh(part, kit) {
     const F = VF(kit); const g = kit.group(); g.add(kit.cyl(0.08, 0.1, 3, 'metal', 8));

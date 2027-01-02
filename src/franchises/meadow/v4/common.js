@@ -22,7 +22,7 @@ export const CN = (label, def, min, max, step, tip) => ({ type: 'number', label,
 export const CB = (label, def, tip) => ({ type: 'bool', label, default: def, tip });
 export const CS = (label, options, def, tip) => ({ type: 'select', label, options, default: def, tip });
 export const CT = (label, def, tip) => ({ type: 'text', label, default: def, tip });
-export const CH = (label = 'Channel', def = '', tip = 'Signal channel (empty = none)') => ({ type: 'text', label, default: def, tip });
+export const CH = (label = 'Signal', def = '', tip = 'Signal (empty = none)') => ({ type: 'text', label, default: def, tip });
 
 // ------------------------------------------------------------------ shared chunky builders (bottom-centre origin, +Z front)
 const _g = (kit) => kit.group();

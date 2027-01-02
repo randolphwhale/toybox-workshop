@@ -14,8 +14,8 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3
 const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 const sig = (ctx, ch) => { try { return !!ctx.signals?.get(ch); } catch (e) { return false; } };
 const setSig = (ctx, ch, on) => { try { ctx.signals?.set(ch, on); } catch (e) {} };
-const CH = { type: 'channel', label: 'Channel', default: 'A' };
-const CH0 = { type: 'channel', label: 'Channel (empty = automatic)', default: '' };
+const CH = { type: 'channel', label: 'Signal', default: 'A' };
+const CH0 = { type: 'channel', label: 'Signal (empty = automatic)', default: '' };
 const mech = (id, label, description, size, extra, buildMesh, colliders, Cls) => ({
   id, category: 'contraptions', label, description, size, scaleMode: extra.scaleMode || 'none', tier: extra.tier ?? 0, tags: extra.tags || [], props: extra.props || {},
   buildMesh, colliders, create: (part, ctx) => new Cls(part, ctx), editorGizmo: extra.gizmo,
@@ -51,7 +51,7 @@ class DeckCannon extends Mech {
     try { if (this.player && this.player.pos.distanceTo(this.pos) < 10) ctx.camera?.shake?.(0.2, 150); } catch (e) {}
   }
 }
-export const deckCannon = mech('tide_deck_cannon', 'Deck Cannon', 'Fires cannonballs on a timer or channel pulse; drop a Cannonball prop at its back for a big friendly shot', [1.2, 1.2, 1.6],
+export const deckCannon = mech('tide_deck_cannon', 'Deck Cannon', 'Fires cannonballs on a timer or signal pulse; drop a Cannonball prop at its back for a big friendly shot', [1.2, 1.2, 1.6],
   { tags: ['cannon', 'shooter', 'turret', 'ship'], props: { interval: { type: 'number', label: 'Interval (s)', default: 3, min: 0.5, max: 15, step: 0.5 }, delay: { type: 'number', label: 'First delay', default: 1, min: 0, max: 10, step: 0.5 }, channel: { ...CH0 }, pitch: { type: 'number', label: 'Pitch (deg)', default: 10, min: -10, max: 60, step: 5 }, power: { type: 'number', label: 'Power', default: 1, min: 0.5, max: 2, step: 0.1 }, friendly: { type: 'bool', label: 'Friendly (hurts foes only)', default: false }, range: { type: 'number', label: 'Wake range', default: 40, min: 5, max: 120, step: 5 } } },
   (part, kit) => cannonOnCarriage(kit, 1.3), () => [box(1, 0.9, 1.4)], DeckCannon);
 
@@ -86,7 +86,7 @@ class Capstan extends Mech {
     if (this.meter) { this.meter.scale.y = Math.max(0.02, this.wind); }
   }
 }
-export const capstan = mech('tide_capstan', 'Capstan', 'Run circles around it to wind the rope: when full it turns its channel on (slowly unwinds)', [2, 1.4, 2],
+export const capstan = mech('tide_capstan', 'Capstan', 'Run circles around it to wind the rope: when full it turns its signal on (slowly unwinds)', [2, 1.4, 2],
   { tags: ['switch', 'winch', 'crank', 'signal'], props: { channel: CH, latch: { type: 'bool', label: 'Stay on once wound', default: false }, unwind: { type: 'number', label: 'Unwind speed', default: 0.08, min: 0, max: 0.5, step: 0.02 } } },
   (part, kit) => { const F = T(kit); const g = kit.group(); const base = kit.cyl(0.8, 0.9, 0.3, C.darkwood, 12); g.add(base); const drum = kit.group(); drum.name = 'drum'; g.add(drum);
     drum.add(kit.at(kit.cyl(0.45, 0.5, 0.9, 'wood', 10), 0, 0.3, 0)); for (let i = 0; i < 4; i++) { const bar = F.trim(2.2, 0.1, 0.1, C.darkwood); bar.position.y = 1.0; bar.rotation.y = (i * Math.PI) / 4; drum.add(bar); } drum.add(kit.at(ropeCoil(kit, 0.52), 0, 0.45, 0));
@@ -168,8 +168,8 @@ function riserMesh(part, kit) {
   const post = kit.cyl(0.06, 0.06, hi + 0.4, C.darkwood, 6); post.position.set(1.9, 0, 1.9); g.add(post); const mark = kit.box(0.3, 0.06, 0.06, F.m('coral')); mark.position.set(1.9, hi, 1.9); g.add(mark); const mk2 = kit.box(0.3, 0.06, 0.06, F.m('brass')); mk2.position.set(1.9, low, 1.9); g.add(mk2);
   return g;
 }
-export const tideRiser = mech('tide_tide_riser', 'Tide Riser', 'RISING TIDE: a water area whose level rolls between low and high on a cycle (or by channel). High tide floats rafts and drowns land foes', [4, 3, 4],
-  { scaleMode: 'xz', tier: 0, tags: ['water', 'tide', 'flood', 'sea', 'rising'], props: { low: { type: 'number', label: 'Low tide height', default: 0.5, min: 0, max: 10, step: 0.5 }, high: { type: 'number', label: 'High tide height', default: 3, min: 0.5, max: 20, step: 0.5 }, period: { type: 'number', label: 'Cycle (s)', default: 14, min: 4, max: 120, step: 1 }, channel: { ...CH0 }, invert: { type: 'bool', label: 'Invert channel', default: false }, drown: { type: 'bool', label: 'Drown land foes', default: true } } },
+export const tideRiser = mech('tide_tide_riser', 'Tide Riser', 'RISING TIDE: a water area whose level rolls between low and high on a cycle (or by signal). High tide floats rafts and drowns land foes', [4, 3, 4],
+  { scaleMode: 'xz', tier: 0, tags: ['water', 'tide', 'flood', 'sea', 'rising'], props: { low: { type: 'number', label: 'Low tide height', default: 0.5, min: 0, max: 10, step: 0.5 }, high: { type: 'number', label: 'High tide height', default: 3, min: 0.5, max: 20, step: 0.5 }, period: { type: 'number', label: 'Cycle (s)', default: 14, min: 4, max: 120, step: 1 }, channel: { ...CH0 }, invert: { type: 'bool', label: 'Invert signal', default: false }, drown: { type: 'bool', label: 'Drown land foes', default: true } } },
   riserMesh, () => [{ shape: 'box', offset: [0, 0, 0], half: [2, 2], h: RISER_H, flags: { solid: false, water: true } }], TideRiser);
 // note: the collider spans local 0..RISER_H; in play the entity sits RISER_H below the surface (see place()).
 
@@ -186,7 +186,7 @@ class MoonDial extends Mech {
   onContact(player, c, ctx) { if (c?.kind === 'side' && this.t > 0.5) this.toggle(ctx); }
   onHit(hit, ctx) { this.toggle(ctx || this.ctx); return true; }
 }
-export const moonDial = mech('tide_moon_dial', 'Moon Dial', 'Brass moon dial: bump, pound or hit it to swap the tide (toggles its channel and flips nearby automatic Tide Risers)', [1.4, 2.2, 1.4],
+export const moonDial = mech('tide_moon_dial', 'Moon Dial', 'Brass moon dial: bump, pound or hit it to swap the tide (toggles its signal and flips nearby automatic Tide Risers)', [1.4, 2.2, 1.4],
   { tags: ['switch', 'tide', 'moon', 'signal'], props: { channel: CH, flipAuto: { type: 'bool', label: 'Also flip automatic risers', default: true } } },
   (part, kit) => { const F = T(kit); const g = kit.group(); g.add(kit.cyl(0.55, 0.7, 0.3, C.rock, 10)); const col = kit.cyl(0.22, 0.3, 1.0, C.plank, 10); col.position.y = 0.3; g.add(col);
     const face = cylC(kit, 0.62, 0.62, 0.12, F.m('brass'), 24); face.rotation.x = Math.PI / 2; face.position.set(0, 1.75, 0); g.add(face);
@@ -252,7 +252,7 @@ class KegChain extends Mech {
   }
   dispose() { liveSet(this.ctx, 'tide_kegchain').delete(this); }
 }
-export const kegChain = mech('tide_powder_keg_chain', 'Powder Keg Chain', 'A row of kegs: hit one (or pulse the channel) and they blow in sequence', [4, 0.9, 1],
+export const kegChain = mech('tide_powder_keg_chain', 'Powder Keg Chain', 'A row of kegs: hit one (or pulse the signal) and they blow in sequence', [4, 0.9, 1],
   { tags: ['bomb', 'explosive', 'tnt', 'barrel', 'chain'], props: { count: { type: 'number', label: 'Kegs', default: 4, min: 1, max: 8, step: 1 }, channel: { ...CH0 }, respawn: { type: 'number', label: 'Respawn (s, 0 = never)', default: 10, min: 0, max: 60, step: 1 } } },
   (part, kit) => { const g = kit.group(); const n = Math.round(num(part, 'count', 4)); for (let i = 0; i < n; i++) { const k = keg(kit, 0.36); k.name = 'keg' + i; k.position.x = -((n - 1) * 0.9) / 2 + i * 0.9; g.add(k); } const fuse = kit.box(Math.max(0.1, (n - 1) * 0.9), 0.04, 0.04, C.rope); fuse.position.y = 0.82; g.add(fuse); return g; },
   (part) => [box(Math.round(num(part, 'count', 4)) * 0.9, 0.8, 0.8)], KegChain);
@@ -318,7 +318,7 @@ class LockGate extends Mech {
     if (this.was !== null && want !== this.was) this.sfx('door'); this.was = want;
     this.setPose(_w.set(this.home.x, this.home.y - this.open * 3.9 * this.scale.y, this.home.z), this.yaw0); this.setColEnabled(0, this.open < 0.9); }
 }
-export const lockGate = mech('tide_lock_gate', 'Lock Gate', 'Heavy timber sluice gate that sinks into the ground when its channel is on', [4, 4, 0.6],
+export const lockGate = mech('tide_lock_gate', 'Lock Gate', 'Heavy timber sluice gate that sinks into the ground when its signal is on', [4, 4, 0.6],
   { scaleMode: 'xyz', tags: ['door', 'gate', 'channel', 'wall'], props: { channel: CH, invert: { type: 'bool', label: 'Invert', default: false } } },
   (part, kit) => { const F = T(kit); const g = kit.group(); for (let i = 0; i < 6; i++) { const p = F.panel(0.64, 4, 0.5, i % 2 ? 'wood' : C.plank2, 0.05); p.position.x = -1.66 + i * 0.665; g.add(p); } for (const y of [0.5, 2, 3.5]) { const b = kit.box(4.04, 0.18, 0.56, F.m('brass')); b.position.y = y; g.add(b); }
     const l = lamp(kit, chanColor(chan(part)), 0.14); l.position.set(0, 3.0, 0.3); g.add(l); return g; },
@@ -342,7 +342,7 @@ class Gangplank extends Mech {
   step(dt, ctx) { const ch = str(this.part, 'channel', 'A'); const want = ch ? sig(ctx, ch) !== bool(this.part, 'invert', false) : true; this.ext += ((want ? 1 : 0) - this.ext) * Math.min(1, dt * 3);
     this.extend(); }
 }
-export const gangplank = mech('tide_gangplank', 'Drawable Gangplank', 'A plank bridge that slides out when its channel is on', [1.6, 0.6, 5],
+export const gangplank = mech('tide_gangplank', 'Drawable Gangplank', 'A plank bridge that slides out when its signal is on', [1.6, 0.6, 5],
   { tags: ['bridge', 'channel', 'plank', 'extend'], props: { channel: CH, invert: { type: 'bool', label: 'Invert', default: false }, length: { type: 'number', label: 'Length', default: 5, min: 2, max: 10, step: 1 }, startOut: { type: 'bool', label: 'Start extended', default: false } } },
   (part, kit) => { const F = T(kit); const g = kit.group(); const L = num(part, 'length', 5); const box_ = F.panel(1.8, 0.6, 0.6, C.darkwood, 0.08); box_.position.z = -0.3; g.add(box_); const pl = kit.group(); pl.name = 'plank'; g.add(pl); const p = plankDeck(kit, 1.4, L, 0.18, false); p.position.set(0, 0.3, L / 2); pl.add(p); for (const x of [-0.75, 0.75]) { const r = rope(kit, L, 0.04); r.rotation.x = Math.PI / 2; r.position.set(x, 0.9, 0); r.userData.passable = 'rope guard'; pl.add(r); } const l = lamp(kit, chanColor(chan(part)), 0.1); l.position.set(0, 0.6, -0.3); g.add(l); return g; },
   (part) => [box(1.4, 0.18, num(part, 'length', 5), [0, 0.3, num(part, 'length', 5) / 2]), box(1.8, 0.6, 0.6, [0, 0, -0.3])], Gangplank);
@@ -364,9 +364,9 @@ class VaultDoor extends Mech {
     }
   }
   unlock(ctx) { if (this.unlocked) return; this.unlocked = true; this.sfx('unlock'); this.burst('sparkle', this.world(0, 2, 0.5), { count: 20, color: 0xc9a43a }); toast(ctx, 'The vault door groans open!'); }
-  onContact(pl, c, ctx) { if (this.unlocked || !bool(this.part, 'key', true)) return; if (c?.kind === 'side' || c?.kind === 'overlap') { let ok = false; try { ok = !!ctx.game?.useKey?.(); } catch (e) {} if (ok) this.unlock(ctx); else if (!this._msg || this.t - this._msg > 3) { this._msg = this.t; toast(ctx, 'Locked: needs a key (or its channel)'); } } }
+  onContact(pl, c, ctx) { if (this.unlocked || !bool(this.part, 'key', true)) return; if (c?.kind === 'side' || c?.kind === 'overlap') { let ok = false; try { ok = !!ctx.game?.useKey?.(); } catch (e) {} if (ok) this.unlock(ctx); else if (!this._msg || this.t - this._msg > 3) { this._msg = this.t; toast(ctx, 'Locked: needs a key (or its signal)'); } } }
 }
-export const vaultDoor = mech('tide_vault_door', 'Sunken Vault Door', 'Round brass pressure door: opens with a key, or when its channel turns on (e.g. a Pressure Plate)', [3.6, 4, 0.8],
+export const vaultDoor = mech('tide_vault_door', 'Sunken Vault Door', 'Round brass pressure door: opens with a key, or when its signal turns on (e.g. a Pressure Plate)', [3.6, 4, 0.8],
   { tags: ['door', 'locked', 'key', 'vault', 'channel'], props: { channel: { ...CH0 }, key: { type: 'bool', label: 'Key opens it', default: true } } },
   (part, kit) => { const F = T(kit); const g = kit.group(); for (const x of [-1.55, 1.55]) { const p = F.panel(0.5, 4, 0.8, C.rock, 0.1); p.position.x = x; g.add(p); } const lin = F.panel(3.6, 0.5, 0.8, C.rock, 0.1); lin.position.y = 3.5; g.add(lin);
     const hinge = kit.group(); hinge.name = 'hinge'; hinge.position.set(-1.3, 0, 0); g.add(hinge); const door = cylC(kit, 1.4, 1.4, 0.3, F.m('brass'), 24); door.rotation.x = Math.PI / 2; door.position.set(1.3, 1.6, 0); hinge.add(door);
@@ -496,7 +496,7 @@ class TidalMill extends Mech {
     if (this.sp > 0) for (let i = 0; i < 8; i++) this.colliderDescs[i].rotateBlade(angle + i*Math.PI/4);
     const on = this.sp > 1; if (on !== this.on) { this.on = on; setSig(ctx, chan(this.part), on); if (this.t > 0.2) this.sfx('switch', { pitch: on ? 1.1 : 0.6 }); } }
 }
-export const tidalMill = mech('tide_tidal_mill', 'Tidal Mill', 'Paddle wheel that powers its channel while water covers its paddles (pairs with Tide Risers)', [2, 3.2, 3.2],
+export const tidalMill = mech('tide_tidal_mill', 'Tidal Mill', 'Paddle wheel that powers its signal while water covers its paddles (pairs with Tide Risers)', [2, 3.2, 3.2],
   { tags: ['wheel', 'water', 'power', 'signal', 'channel', 'tide'], props: { channel: CH } },
   (part, kit) => { const F = T(kit); const g = kit.group(); for (const x of [-0.9, 0.9]) { const s = F.panel(0.2, 2, 0.3, C.darkwood, 0.04); s.position.x = x; g.add(s); } const wheel = kit.group(); wheel.name = 'wheel'; wheel.position.y = 1.8; g.add(wheel);
     const ax = cylC(kit, 0.12, 0.12, 2, F.m('brass'), 8); ax.rotation.z = Math.PI / 2; wheel.add(ax); for (let i = 0; i < 8; i++) { const pd = kit.box(1.4, 0.08, 0.6, i % 2 ? C.plank : C.plank2); pd.geometry.translate(0, 0, 0.95); pd.rotation.x = (i * Math.PI) / 4; wheel.add(pd); }

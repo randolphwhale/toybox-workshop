@@ -13,9 +13,9 @@ import { Winder, toast, sig, setSig, sfxAt, fxAt, setWindLimit, removePill, wind
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const DEG = Math.PI / 180;
 const smooth = (t) => t * t * (3 - 2 * t);
-const CH = (d = 'A', label = 'Channel') => ({ type: 'channel', label, default: d });
+const CH = (d = 'A', label = 'Signal') => ({ type: 'channel', label, default: d });
 const NUM = (label, d, min, max, step = 1) => ({ type: 'number', label, default: d, min, max, step });
-const BELT = { type: 'channel', label: 'Belt (wound while this channel is on; empty = none)', default: '' };
+const BELT = { type: 'channel', label: 'Belt (wound while this signal is on; empty = none)', default: '' };
 const PER = (d = 8) => NUM('Seconds per wind', d, 2, 30, 1);
 const START = NUM('Starts wound (0-3)', 0, 0, 3, 1);
 const mech = (id, label, description, size, extra, buildMesh, colliders, Cls) => ({
@@ -74,7 +74,7 @@ class WindCarousel extends WindMech {
   }
   dispose() { super.dispose(); }
 }
-export const windCarousel = mech('carni_wind_carousel', 'Wind-Up Carousel', 'SIGNATURE: ride the spinning carousel deck. Wind its central key; while it spins it powers a BELT channel (winds anything listening on that channel). Overwound: flings riders off with a SPROING', [8, 5, 8],
+export const windCarousel = mech('carni_wind_carousel', 'Wind-Up Carousel', 'SIGNATURE: ride the spinning carousel deck. Wind its central key; while it spins it powers a BELT signal (winds anything listening on that signal). Overwound: flings riders off with a SPROING', [8, 5, 8],
   { tier: 1, tags: ['windup', 'carousel', 'spinner', 'belt', 'signature', 'ride'], props: { speed: NUM('Spin (deg/s)', 40, 10, 120, 5), beltOut: CH('B', 'Belt out (on while spinning)'), per: PER(12), start: START, belt: BELT } },
   (part, kit) => { const F = K(kit); const g = kit.group(); g.add(circusDrum(kit, 3.6, 0.5, 'teal', 'bulb'));
     const col = stripeCyl(kit, 0.45, 0.45, 4, 8, 'crimson', 'cream', 2); col.position.y = 0.5; g.add(col); const colB = kit.cyl(0.47, 0.47, 0.1, F.m('brass'), 16); colB.position.y = 2.7; g.add(colB);
@@ -138,8 +138,8 @@ class WindGate extends WindMech {
     if (open !== this.was) { this.was = open; setSig(ctx, this.out, open); this.sfx('door', { pitch: open ? 1.2 : 0.8 }); }
   }
 }
-export const windGate = mech('carni_wind_gate', 'Music-Box Gate', 'Barred fairground gate that stays open only while its key is wound (or while "Open on" is on). Sets its own channel while open', [4, 4.4, 1],
-  { tags: ['windup', 'gate', 'door', 'timed'], props: { per: PER(8), start: START, belt: BELT, channel: { type: 'channel', label: 'Output channel (empty = none)', default: '' }, openOn: { type: 'channel', label: 'Also opens on (empty = none)', default: '' } } },
+export const windGate = mech('carni_wind_gate', 'Music-Box Gate', 'Barred fairground gate that stays open only while its key is wound (or while "Open on" is on). Sets its own signal while open', [4, 4.4, 1],
+  { tags: ['windup', 'gate', 'door', 'timed'], props: { per: PER(8), start: START, belt: BELT, channel: { type: 'channel', label: 'Output signal (empty = none)', default: '' }, openOn: { type: 'channel', label: 'Also opens on (empty = none)', default: '' } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); for (const sx of [-1, 1]) { const p = stripeCyl(kit, 0.25, 0.25, 4, 8, 'crimson', 'cream', 2); p.position.x = sx * 1.85; g.add(p); const t = ball(kit, 0.28, F.m('brass')); t.position.set(sx * 1.85, 4.2, 0); g.add(t); }
     const arch = torusC(kit, 1.85, 0.12, F.m('brass'), undefined, 24, Math.PI); arch.position.y = 3.6; g.add(arch); const ab = bulbRow(kit, 3.2, 9, 'bulb', 'crimson', 0.06); ab.position.y = 3.65; g.add(ab);
     const bars = named(kit.group(), 'bars'); g.add(bars); for (let i = 0; i < 7; i++) { const b = kit.cyl(0.06, 0.06, 3.3, F.m('iron'), 6); b.position.set(-1.35 + i * 0.45, 0.05, 0); bars.add(b); const tip = coneC(kit, 0.1, 0.25, F.m('brass'), 6); tip.position.set(-1.35 + i * 0.45, 3.45, 0); bars.add(tip); }
@@ -192,8 +192,8 @@ class BeltPulley extends WindMech {
     if (this.teeth) poseTeeth(this.teeth, this.ph);
   }
 }
-export const beltPulley = mech('carni_belt_pulley', 'Belt Pulley', 'Routes winding: while its INPUT channel is on (a spinning carousel sets one) or its own key is wound, it turns its belt, switches its OUTPUT channel on (wire it to other keys\' "Belt"), and keeps every key within Radius topped up', [4, 2.4, 1],
-  { tags: ['windup', 'belt', 'relay', 'logic', 'signature'], props: { input: CH('B', 'Input channel'), output: CH('C', 'Output channel'), radius: NUM('Wind keys within (m, 0 = off)', 6, 0, 30, 1), per: PER(8), start: START } },
+export const beltPulley = mech('carni_belt_pulley', 'Belt Pulley', 'Routes winding: while its INPUT signal is on (a spinning carousel sets one) or its own key is wound, it turns its belt, switches its OUTPUT signal on (wire it to other keys\' "Belt"), and keeps every key within Radius topped up', [4, 2.4, 1],
+  { tags: ['windup', 'belt', 'relay', 'logic', 'signature'], props: { input: CH('B', 'Input signal'), output: CH('C', 'Output signal'), radius: NUM('Wind keys within (m, 0 = off)', 6, 0, 30, 1), per: PER(8), start: START } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const base = F.panel(4, 0.3, 1, 'midnight', 0.06); g.add(base);
     for (const [n, x] of [['wA', -1.6], ['wB', 1.6]]) { const post = kit.box(0.2, 1.3, 0.2, F.m('wood')); post.position.set(x, 0.3, -0.1); g.add(post); const w = named(brassGear(kit, 0.42, 0.16, 10), n); w.position.set(x, 1.5, 0.1); g.add(w); }
     const tt = named(kit.group(), 'teeth'); g.add(tt); for (let i = 0; i < 18; i++) { const t = kit.box(0.2, 0.08, 0.14, F.m(i % 2 ? 'crimson' : 'cream')); tt.add(t); } poseTeeth(tt, 0); /* belt shown in the editor too (was a stacked lump at the origin) */
@@ -323,7 +323,7 @@ class HighStriker extends Mech {
     if (this.puck) this.puck.position.y = 0.6 + this.h; this.ring = Math.max(0, this.ring - dt); if (this.bell) this.bell.rotation.z = Math.sin(this.t * 30) * 0.3 * this.ring;
   }
 }
-export const highStriker = mech('carni_high_striker', 'High Striker', 'Ring the bell! Ground-pound the pad (or whack it with a blunt weapon) to send the puck up. DING = channel on + ticket prize', [1.6, 6.6, 2],
+export const highStriker = mech('carni_high_striker', 'High Striker', 'Ring the bell! Ground-pound the pad (or whack it with a blunt weapon) to send the puck up. DING = signal on + ticket prize', [1.6, 6.6, 2],
   { tags: ['strength', 'game', 'switch', 'prize', 'stall'], props: { channel: CH('A'), prize: NUM('Tickets prize', 3, 0, 10, 1) } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const base = F.panel(1.6, 0.3, 2, 'wood', 0.05); g.add(base); const pad = kit.cyl(0.45, 0.5, 0.18, F.m('crimson'), 16); pad.position.set(0, 0.3, 0.6); g.add(pad);
     const tower = F.panel(0.5, 5.6, 0.3, 'cream', 0.05); tower.position.set(0, 0.3, -0.4); g.add(tower); for (let i = 0; i < 8; i++) { const m = kit.box(0.52, 0.06, 0.32, F.m(i > 5 ? 'crimson' : i > 2 ? 'bulb' : 'teal')); m.position.set(0, 0.9 + i * 0.6, -0.4); g.add(m); }
@@ -344,8 +344,8 @@ class DuckGallery extends Mech {
     if (this.all && (this.reset -= dt) <= 0) { this.all = false; for (const d of this.ducks) d.down = 0; if (bool(this.part, 'pulse', true)) setSig(ctx, str(this.part, 'channel', 'A'), false); }
   }
 }
-export const duckGallery = mech('carni_duck_gallery', 'Tin Duck Gallery', 'Shooting-gallery stall: knock down all five sliding tin ducks (shots, thrown clubs, rings...) to win a prize and switch the channel on', [5, 3.6, 1.6],
-  { tags: ['gallery', 'target', 'game', 'stall', 'prize', 'switch'], props: { channel: CH('A'), speed: NUM('Duck speed', 1.2, 0.2, 4, 0.1), prize: { type: 'select', label: 'Prize', options: ['carni_golden_ticket', 'carni_ticket', 'carni_spare_spring', 'carni_cotton_candy', 'carni_prize_plush', 'none'], default: 'carni_golden_ticket' }, pulse: { type: 'bool', label: 'Channel turns off when ducks reset', default: true } } },
+export const duckGallery = mech('carni_duck_gallery', 'Tin Duck Gallery', 'Shooting-gallery stall: knock down all five sliding tin ducks (shots, thrown clubs, rings...) to win a prize and switch the signal on', [5, 3.6, 1.6],
+  { tags: ['gallery', 'target', 'game', 'stall', 'prize', 'switch'], props: { channel: CH('A'), speed: NUM('Duck speed', 1.2, 0.2, 4, 0.1), prize: { type: 'select', label: 'Prize', options: ['carni_golden_ticket', 'carni_ticket', 'carni_spare_spring', 'carni_cotton_candy', 'carni_prize_plush', 'none'], default: 'carni_golden_ticket' }, pulse: { type: 'bool', label: 'Signal turns off when ducks reset', default: true } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const counter = F.panel(5, 1.0, 1.4, 'crimson', 0.06); g.add(counter); const top = kit.box(5.1, 0.1, 1.5, F.m('brass')); top.position.y = 1.0; g.add(top);
     const back = F.panel(5, 2.4, 0.2, 'midnight', 0.05); back.position.set(0, 1.0, -0.6); g.add(back); const aw = awning(kit, 5.2, 0.9, 'crimson', 'cream'); aw.position.set(0, 3.4, -0.5); g.add(aw);
     for (const sx of [-1, 1]) { const p = stripeCyl(kit, 0.1, 0.1, 2.5, 6, 'cream', 'crimson', 2); p.position.set(sx * 2.45, 1.0, 0.6); g.add(p); }

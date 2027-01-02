@@ -109,7 +109,7 @@ function squadronMesh(part, kit) {
 }
 const squadron = {
   id: 'dogfight_squadron', category: 'enemies', label: 'Squadron Spawner', tier: 2, tags: ['dogfight', 'spawner', 'squadron', 'wing', 'fighter', 'space', 'starport', 'wave'],
-  description: 'Spawns a wing of fighters (enemy raiders or friendly wingmen) in V formation facing its arrow. Trigger at start, when you come near, or on a channel; several waves possible',
+  description: 'Spawns a wing of fighters (enemy raiders or friendly wingmen) in V formation facing its arrow. Trigger at start, when you come near, or on a signal; several waves possible',
   size: [2.8, 1.6, 2.8], scaleMode: 'none',
   props: {
     side: { type: 'select', label: 'Side', options: ['enemy', 'friendly'], default: 'enemy' },
@@ -119,7 +119,7 @@ const squadron = {
     look: { type: 'select', label: 'Ship model', options: LOOKS, default: 'auto' },
     trigger: { type: 'select', label: 'Launch when', options: ['near', 'start', 'channel'], default: 'near' },
     radius: { type: 'number', label: 'Near distance (m)', default: 110, min: 10, max: 400, step: 10 },
-    listen: { type: 'text', label: 'Launch channel (trigger = channel)', default: '' },
+    listen: { type: 'text', label: 'Launch signal (trigger = signal)', default: '' },
     waves: { type: 'number', label: 'Waves', default: 1, min: 1, max: 9, step: 1 },
     delay: { type: 'number', label: 'Delay before a wave (s)', default: 3, min: 0, max: 30, step: 0.5 },
     channel: { type: 'text', label: 'When all waves are down, switch on', default: '' },

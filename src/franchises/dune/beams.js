@@ -145,7 +145,7 @@ class SunAltar extends Mech {
   dispose() { this.draw?.dispose(); liveSet(this.ctx, 'dune_emitter').delete(this); }
 }
 export const sunAltar = mech('dune_sun_altar', 'Sun Altar', 'SUNBEAM source: a golden disc that shoots a beam where it faces. Route it with mirrors, prisms and lenses to Glyph Receivers', [1.6, 2.2, 1.6],
-  { tier: 0, tags: ['light', 'beam', 'laser', 'sun', 'emitter', 'puzzle'], props: { channel: { ...CH0, label: 'Only while channel on (empty = always)' }, invert: BOOL('Invert channel', false), color: SEL('Beam colour', TINTS, 'gold'), power: NUM('Power (2 = focused)', 1, 1, 2), tilt: NUM('Tilt (deg)', 0, -80, 80, 5), pulse: NUM('Pulse period (s, 0 = steady)', 0, 0, 10, 0.5), eclipse: BOOL('Fades during an eclipse', true), scorch: BOOL('Beam hurts the player', false) } },
+  { tier: 0, tags: ['light', 'beam', 'laser', 'sun', 'emitter', 'puzzle'], props: { channel: { ...CH0, label: 'Only while signal on (empty = always)' }, invert: BOOL('Invert signal', false), color: SEL('Beam colour', TINTS, 'gold'), power: NUM('Power (2 = focused)', 1, 1, 2), tilt: NUM('Tilt (deg)', 0, -80, 80, 5), pulse: NUM('Pulse period (s, 0 = steady)', 0, 0, 10, 0.5), eclipse: BOOL('Fades during an eclipse', true), scorch: BOOL('Beam hurts the player', false) } },
   (part, kit) => { const F = D(kit); const g = kit.group();
     g.add(F.panel(1.5, 0.35, 1.5, 'stoneDark', 0.06)); const ped = F.panel(1.0, 0.9, 1.0, 'stone', 0.06); ped.position.y = 0.35; g.add(ped);
     const band = glyphBand(kit, 0.9, 0.2); band.position.set(0, 0.7, 0.51); g.add(band);
@@ -191,7 +191,7 @@ class SunMirror extends Optic {
     const o = this.world(0, 1.25, 0); o.y = b.point.y; return [{ o: o.addScaledVector(r, 0.55), d: r }];
   }
 }
-const opticProps = (extra = {}) => ({ angle: NUM('Facing (deg)', 0, -180, 180, 15), step: NUM('Turn step (deg)', 45, 15, 180, 15), reverse: BOOL('Turn the other way', false), locked: BOOL('Locked (cannot turn)', false), channel: { ...CH0, label: 'Turns on channel pulse' }, spin: NUM('Auto-spin (deg/s)', 0, -90, 90, 5), ...extra });
+const opticProps = (extra = {}) => ({ angle: NUM('Facing (deg)', 0, -180, 180, 15), step: NUM('Turn step (deg)', 45, 15, 180, 15), reverse: BOOL('Turn the other way', false), locked: BOOL('Locked (cannot turn)', false), channel: { ...CH0, label: 'Turns on signal pulse' }, spin: NUM('Auto-spin (deg/s)', 0, -90, 90, 5), ...extra });
 function opticBase(kit, F) { const g = kit.group(); g.add(kit.cyl(0.55, 0.65, 0.3, F.m('stoneDark'), 10)); const post = kit.cyl(0.14, 0.18, 0.75, F.m('gold'), 8); post.position.y = 0.3; g.add(post);
   for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; const st = kit.box(0.12, 0.06, 0.24, F.m('lapis')); st.position.set(Math.sin(a) * 0.52, 0.3, Math.cos(a) * 0.52); st.rotation.y = a; g.add(st); } return g; }
 export const sunMirror = mech('dune_sun_mirror', 'Sun Mirror', 'Polished bronze mirror on a turntable: reflects sunbeams. Press Action (or hit it) to rotate it 45 degrees', [1.3, 2.2, 1.3],
@@ -278,8 +278,8 @@ class GlyphReceiver extends Mech {
   }
   dispose() { liveSet(this.ctx, 'dune_receiver').delete(this); }
 }
-export const glyphReceiver = mech('dune_glyph_receiver', 'Glyph Receiver', 'Carved sun-eye that turns its channel ON while a sunbeam hits it. Receivers sharing a channel: any lit one works, unless set to "Needs all" (then every such receiver must be lit). Optional colour / focus requirement', [1.4, 2.4, 0.8],
-  { tags: ['light', 'beam', 'receiver', 'switch', 'signal', 'target', 'puzzle'], props: { channel: CH, combine: SEL('Same-channel receivers', ['any', 'all'], 'any'), needColor: SEL('Needs colour', ['any', ...TINTS], 'any'), needPower: NUM('Needs power', 1, 1, 2), hold: NUM('Stay lit (s)', 0.5, 0, 30, 0.25), latch: BOOL('Stay on forever', false), invert: BOOL('Invert', false), passThrough: BOOL('Beam continues through', false), announce: BOOL('Toast when lit', true) } },
+export const glyphReceiver = mech('dune_glyph_receiver', 'Glyph Receiver', 'Carved sun-eye that turns its signal ON while a sunbeam hits it. Receivers sharing a signal: any lit one works, unless set to "Needs all" (then every such receiver must be lit). Optional colour / focus requirement', [1.4, 2.4, 0.8],
+  { tags: ['light', 'beam', 'receiver', 'switch', 'signal', 'target', 'puzzle'], props: { channel: CH, combine: SEL('Same-signal receivers', ['any', 'all'], 'any'), needColor: SEL('Needs colour', ['any', ...TINTS], 'any'), needPower: NUM('Needs power', 1, 1, 2), hold: NUM('Stay lit (s)', 0.5, 0, 30, 0.25), latch: BOOL('Stay on forever', false), invert: BOOL('Invert', false), passThrough: BOOL('Beam continues through', false), announce: BOOL('Toast when lit', true) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); const slab = F.panel(1.3, 2.3, 0.6, 'stone', 0.08); g.add(slab); const cap = F.panel(1.45, 0.2, 0.7, 'stoneDark', 0.05); cap.position.y = 2.2; g.add(cap);
     const need = str(part, 'needColor', 'any'); const ringC = need === 'any' ? chanColor(chan(part)) : BEAM_COLORS[need];
     const ring = torusC(kit, 0.42, 0.06, kit.mat(ringC, { emissive: ringC, emissiveIntensity: 0.6 })); ring.position.set(0, 1.4, 0.31); g.add(ring);
@@ -304,7 +304,7 @@ class SunBridge extends Mech {
     if (this.deck) { this.deck.visible = this.k > 0.03; this.deck.scale.set(1, 1, Math.max(0.01, this.k)); const blink = !on && this.holdT > 0 && this.holdT < 0.6 ? (Math.sin(this.t * 40) > 0 ? 1 : 0.3) : 1; this.deck.children.forEach((c) => { if (c.material) c.visible = blink > 0.5 || this.k > 0.9; }); }
   }
 }
-export const sunBridge = mech('dune_sunlight_bridge', 'Sunlight Bridge', 'A crystal node at the near end: hit it with a sunbeam (or power its channel) and a solid bridge of golden light extends; fades a moment after the beam leaves', [2.4, 1.2, 10],
+export const sunBridge = mech('dune_sunlight_bridge', 'Sunlight Bridge', 'A crystal node at the near end: hit it with a sunbeam (or power its signal) and a solid bridge of golden light extends; fades a moment after the beam leaves', [2.4, 1.2, 10],
   { tags: ['light', 'beam', 'bridge', 'platform', 'hardlight', 'puzzle'], props: { channel: CH0, hold: NUM('Linger (s)', 1.5, 0, 20, 0.5) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); const ped = F.panel(1.2, 0.8, 1.2, 'stoneDark', 0.06); ped.position.z = -4.4; g.add(ped);
     const cr = coneC(kit, 0.35, 0.9, kit.mat(0x6ff6e8, { emissive: 0x2fc6b8, emissiveIntensity: 0.5, transparent: true, opacity: 0.85 }), 6); cr.position.set(0, 1.25, -4.4); g.add(cr); const cr2 = cr.clone(); cr2.rotation.x = Math.PI; cr2.position.y = 1.25; g.add(cr2);
@@ -349,7 +349,7 @@ class SunBrazier extends Mech {
     if (this.flame) { this.flame.visible = this.lit; if (this.lit) { this.flame.scale.set(1 + Math.sin(this.t * 13) * 0.1, 1 + Math.sin(this.t * 17) * 0.15, 1); if ((this.ft -= dt) <= 0) { this.ft = 0.25; this.burst('ember', this.world(0, 1.5, 0), { count: 1 }); } } }
   }
 }
-export const sunBrazier = mech('dune_sun_brazier', 'Sun Brazier', 'Bronze fire bowl: a sunbeam or fire lights it (channel on); water douses it. Can relay the light skyward', [1.2, 1.8, 1.2],
+export const sunBrazier = mech('dune_sun_brazier', 'Sun Brazier', 'Bronze fire bowl: a sunbeam or fire lights it (signal on); water douses it. Can relay the light skyward', [1.2, 1.8, 1.2],
   { tags: ['fire', 'torch', 'light', 'switch', 'beam', 'signal'], props: { channel: CH0, startLit: BOOL('Starts lit', false), burn: NUM('Burns for (s, 0 = forever)', 0, 0, 60, 1), relay: BOOL('Relay beam upward', false) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(kit.cyl(0.4, 0.55, 0.25, F.m('stoneDark'), 10)); const st = kit.cyl(0.12, 0.18, 0.9, F.m('gold'), 8); st.position.y = 0.25; g.add(st);
     const bowl = kit.cyl(0.6, 0.3, 0.4, F.m('gold'), 14); bowl.position.y = 1.1; g.add(bowl); const rim = kit.cyl(0.62, 0.62, 0.06, F.m('lapis'), 14); rim.position.y = 1.48; g.add(rim);
@@ -368,8 +368,8 @@ class EclipseDisc extends Mech {
   }
   dispose() { setEclipse(this.ctx, this, false); }
 }
-export const eclipseDisc = mech('dune_eclipse_disc', 'Eclipse Disc', 'An obsidian moon slides across a sun relief: while eclipsed, every Sun Altar with "fades during an eclipse" goes dark (timer or channel)', [2.4, 3.6, 0.8],
-  { tags: ['light', 'eclipse', 'timer', 'beam', 'moon', 'sun'], props: { period: NUM('Cycle (s)', 12, 2, 60, 1), duration: NUM('Eclipse length (s)', 4, 0.5, 30, 0.5), offset: NUM('Offset (s)', 0, 0, 30, 0.5), channel: { ...CH0, label: 'Eclipse while channel on (overrides timer)' } } },
+export const eclipseDisc = mech('dune_eclipse_disc', 'Eclipse Disc', 'An obsidian moon slides across a sun relief: while eclipsed, every Sun Altar with "fades during an eclipse" goes dark (timer or signal)', [2.4, 3.6, 0.8],
+  { tags: ['light', 'eclipse', 'timer', 'beam', 'moon', 'sun'], props: { period: NUM('Cycle (s)', 12, 2, 60, 1), duration: NUM('Eclipse length (s)', 4, 0.5, 30, 0.5), offset: NUM('Offset (s)', 0, 0, 30, 0.5), channel: { ...CH0, label: 'Eclipse while signal on (overrides timer)' } } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(F.panel(2.4, 0.4, 0.8, 'stoneDark', 0.05)); const back = F.panel(2.2, 3.0, 0.4, 'stone', 0.08); back.position.set(0, 0.4, -0.15); g.add(back);
     const s = sunDisc(kit, 0.8, 1); s.position.set(0, 2.0, 0.1); g.add(s); const moon = kit.group(); moon.name = 'moon'; moon.position.set(0.95, 2.0, 0.22); g.add(moon); const m = cylC(kit, 0.82, 0.82, 0.08, F.m('obsidian'), 24); m.rotation.x = Math.PI / 2; m.position.y = 0; moon.add(m);
     const ring = torusC(kit, 0.84, 0.04, F.m('turq')); moon.add(ring); const b = glyphBand(kit, 2.0, 0.25); b.position.set(0, 0.6, 0.06); g.add(b); return g; },

@@ -32,7 +32,7 @@ export default {
       q.visible = s > 0.02; q.scale.set(s - j, Math.max(0.01, s * 0.85 + j), s - j); }
   },
   variants: [
-    { label: 'Normal, 4 x 4', opts: {} }, { label: 'Small, 2 x 2', opts: { size: [2, 0.6, 2] } }, { label: 'Long channel, 3 x 16', opts: { size: [3, 0.9, 16] } },
+    { label: 'Normal, 4 x 4', opts: {} }, { label: 'Small, 2 x 2', opts: { size: [2, 0.6, 2] } }, { label: 'Long signal, 3 x 16', opts: { size: [3, 0.9, 16] } },
     { label: 'Lake, 12 x 12', opts: { size: [12, 0.9, 12] } }, { label: 'Deep, 4 x 2.5 x 4', opts: { size: [4, 2.5, 4] } },
   ],
   hitbox: (o = {}) => { const [w, h, d] = o.size || [4, 0.9, 4]; return [{ type: 'box', size: [w, h - 0.05, d], pos: [0, 0, 0], sensor: true, hurts: true, note: 'not solid: you sink in, it burns and hops you out' }]; },

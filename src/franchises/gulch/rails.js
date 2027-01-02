@@ -11,7 +11,7 @@ import { C, G, at, rod, wagonWheel, barrel, bulb, cylX, ballC, cog } from './mod
 
 const RAIL_Y = 0.18; // rail top above the piece origin
 const GAUGE = 0.62; // half distance between the two rails
-const chProp = { type: 'channel', label: 'Channel', default: 'A' };
+const chProp = { type: 'channel', label: 'Signal', default: 'A' };
 
 // ------------------------------------------------------------------ path builders (local)
 const straightPts = (L, y0 = 0, y1 = 0) => { const n = Math.max(2, Math.ceil(L / 2) + 1); const out = []; for (let i = 0; i < n; i++) { const t = i / (n - 1); out.push([0, RAIL_Y + y0 + (y1 - y0) * t, -L / 2 + L * t]); } return out; };
@@ -83,7 +83,7 @@ export const trestle = railDef({
   colliders: (part) => { const H = num(part, 'height', 4), L = railLen(part); return [box(2.4, 0.2, L, [0, H - 0.2, 0]), box(0.5, H - 0.2, 0.5, [0, 0, -L / 2 + 0.3]), box(0.5, H - 0.2, 0.5, [0, 0, L / 2 - 0.3])]; },
 });
 export const railSwitch = railDef({
-  id: 'gulch_rail_switch', label: 'Rail Switch', description: 'Junction: straight (channel off) or curving branch (channel on). Flip it with a Switch Lever', size: [8, 0.4, 8], linkGroup: 'switch',
+  id: 'gulch_rail_switch', label: 'Rail Switch', description: 'Junction: straight (signal off) or curving branch (signal on). Flip it with a Switch Lever', size: [8, 0.4, 8], linkGroup: 'switch',
   props: { channel: chProp, turn: { type: 'select', label: 'Branch side', options: ['left', 'right'], default: 'left' } },
   railPaths: (part) => { const sx = turnSx(part); return [{ pts: straightPts(8), branch: 'main' }, { pts: curvePts(8, sx, 0, -4), branch: 'side' }]; },
   buildMesh: (part, kit) => {
@@ -184,7 +184,7 @@ class LeverEnt extends Mech {
   }
 }
 export const switchLever = {
-  id: 'gulch_switch_lever', category: 'contraptions', label: 'Switch Lever', description: 'Throw the lever (hit it, step on its plate or press action beside it) to toggle a channel: rail switches, valves, doors', size: [1.2, 1.6, 1.2], scaleMode: 'none', tier: 0, tags: ['switch', 'rail', 'signal'], linkGroup: 'switch',
+  id: 'gulch_switch_lever', category: 'contraptions', label: 'Switch Lever', description: 'Throw the lever (hit it, step on its plate or press action beside it) to toggle a signal: rail switches, valves, doors', size: [1.2, 1.6, 1.2], scaleMode: 'none', tier: 0, tags: ['switch', 'rail', 'signal'], linkGroup: 'switch',
   props: { channel: chProp },
   buildMesh(part, kit) {
     const g = kit.group(); g.add(kit.roundedBox(1.2, 0.3, 1.2, 0.06, C.iron)); g.add(at(kit.box(1.24, 0.08, 1.24, chanColor(chan(part))), 0, 0.24));

@@ -256,9 +256,9 @@ class MountThunder extends Mech {
 }
 export const mountThunder = {
   id: 'fern_mount_thunder', category: 'enemies', label: 'Mount Thunder', tier: 3, scaleMode: 'none', size: [20, 10, 20],
-  description: 'BOSS (3 HP): a grumpy volcano with a face. It marks the ground with glowing rings and lobs lava bombs at them, and its three vents erupt in turn. Roll or carry a Round Boulder into a vent while it is quiet to plug it (an erupting vent spits it back). It hands out boulders as you need them. At 2 HP it turns its Lava channel on: wire a Lava Flow to it for rising lava',
+  description: 'BOSS (3 HP): a grumpy volcano with a face. It marks the ground with glowing rings and lobs lava bombs at them, and its three vents erupt in turn. Roll or carry a Round Boulder into a vent while it is quiet to plug it (an erupting vent spits it back). It hands out boulders as you need them. At 2 HP it turns its Lava signal on: wire a Lava Flow to it for rising lava',
   tags: ['fern', 'volcano', 'boss', 'lava', 'arena'], emits: ['defeated'],
-  props: { arena: NP('Wakes within (m)', 22, 10, 60, 1, 'It wakes when the hero comes this close'), boulders: BP('Hands out boulders', true, 'Drops a Round Boulder near each open vent when the arena has none to spare'), lavaChannel: TP('Lava channel', 'thunder', 'Switched on at 2 HP (rising lava), off when it falls asleep'), goalStar: BP('Drops the Goal Star', true, 'Off: it drops only amber'), flag: TP('Sets flag', 'mount_thunder_asleep', 'Game flag switched on when it falls asleep (rules, RPG quest steps)') },
+  props: { arena: NP('Wakes within (m)', 22, 10, 60, 1, 'It wakes when the hero comes this close'), boulders: BP('Hands out boulders', true, 'Drops a Round Boulder near each open vent when the arena has none to spare'), lavaChannel: TP('Lava signal', 'thunder', 'Switched on at 2 HP (rising lava), off when it falls asleep'), goalStar: BP('Drops the Goal Star', true, 'Off: it drops only amber'), flag: TP('Sets flag', 'mount_thunder_asleep', 'Game flag switched on when it falls asleep (rules, RPG quest steps)') },
   buildMesh: (part, kit) => {
     const F = F_(kit); const g = kit.group();
     const tiers = [[6.5, 2.2, FERN.stoneDark], [5.2, 2.2, FERN.stone], [3.9, 2.2, FERN.stoneDark], [2.7, 2.4, FERN.stone]];

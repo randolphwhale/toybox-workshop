@@ -51,7 +51,7 @@ export const recipePage = item('crumb_recipe_page', 'Recipe Page', 'A page of th
     const w = ctx.world; w._crumbRecipe = (w._crumbRecipe || 0) + 1; const total = (ctx.level?.parts || []).filter((q) => q.type === 'crumb_recipe_page').length || 3;
     if (w._crumbRecipe >= total) { toast(ctx, 'The Grand Recipe is complete! Delicious!'); try { ctx.signals?.set(typeof it.part?.props?.channel === 'string' && it.part.props.channel ? it.part.props.channel : 'H', true); } catch (e) {} }
     else toast(ctx, `Recipe page ${w._crumbRecipe} / ${total}`);
-  }, { r: 0.5, spin: 2, tags: ['recipe', 'quest', 'paper', 'collect'], props: { channel: { type: 'channel', label: 'Channel when all found', default: 'H' } } });
+  }, { r: 0.5, spin: 2, tags: ['recipe', 'quest', 'paper', 'collect'], props: { channel: { type: 'channel', label: 'Signal when all found', default: 'H' } } });
 
 export const sugarAmmo = item('crumb_sugar_ammo', 'Sugar Cube Pack', 'Refills ammo for your active launcher or blaster (+12)', [0.7, 0.9, 0.7],
   (part, kit) => { const a = sugarCube(kit, 0.3); a.position.set(-0.17, -0.3, 0); const b = sugarCube(kit, 0.3); b.position.set(0.17, -0.3, 0); const c = sugarCube(kit, 0.3); c.position.set(0, 0, 0); return kit.group(spinG(kit, 0.45, a, b, c)); },

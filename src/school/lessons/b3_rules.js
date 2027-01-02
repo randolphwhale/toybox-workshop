@@ -23,16 +23,16 @@ export default [
     ],
   },
   {
-    id: 'b3-switches-doors', track: 'B3', title: 'Switches and Doors', minutes: 3, blurb: 'Signals, timed switches, the Wire tool', keywords: 'switch door signal channel wire timed',
+    id: 'b3-switches-doors', track: 'B3', title: 'Switches and Doors', minutes: 3, blurb: 'Signals, timed switches, the Wire tool', keywords: 'switch door signal wire timed',
     start: () => scratch('Switch Room', [
       ['switch', [-4, 1, 2], { props: { channel: 'A' } }], ['door', [0, 1, 6], { props: { channel: 'B' } }],
       ['block', [-5, 1, 6], { scale: [3, 4, 0.5] }], ['block', [5, 1, 6], { scale: [3, 4, 0.5] }],
       ['door', [0, 1, 14], { props: { channel: 'C' } }], ['block', [-5, 1, 14], { scale: [3, 4, 0.5] }], ['block', [5, 1, 14], { scale: [3, 4, 0.5] }], ['goal_star', [0, 1, 18]]]),
-    finish: { say: 'Signals are radio channels: anything set to the same letter hears the switch. The Wire tool makes a private one for you.' },
+    finish: { say: 'Signals are like radio: anything set to the same letter hears the switch. The Wire tool makes a private one for you.' },
     steps: [
-      { say: 'Select the first **door**. In its settings its Channel is **B**, but the switch sends on **A**. Set the door to **A**.', sub: 'Click the switch to check what it sends.', target: { part: (p) => p.type === 'door' && p.pos[2] < 10 },
+      { say: 'Select the first **door**. In its settings its Signal is **B**, but the switch sends on **A**. Set the door to **A**.', sub: 'Click the switch to check what it sends.', target: { part: (p) => p.type === 'door' && p.pos[2] < 10 },
         done: (ed) => { const sw = first(ed, 'switch'); const d = first(ed, (p) => p.type === 'door' && p.pos[2] < 10); return !!sw && !!d && d.props.channel === sw.props.channel; },
-        demo: async (ed) => { const sw = first(ed, 'switch'); const d = first(ed, (p) => p.type === 'door' && p.pos[2] < 10); select(ed, d); patch(ed, d, () => ({ props: { channel: sw.props.channel } }), 'Change Channel'); } },
+        demo: async (ed) => { const sw = first(ed, 'switch'); const d = first(ed, (p) => p.type === 'door' && p.pos[2] < 10); select(ed, d); patch(ed, d, () => ({ props: { channel: sw.props.channel } }), 'Change Signal'); } },
       { say: 'Make the switch close the door again after a while: select it and set **Mode** to *timed*.', target: { part: 'switch' },
         done: (ed) => first(ed, 'switch')?.props?.mode === 'timed', demo: async (ed) => { const sw = first(ed, 'switch'); select(ed, sw); patch(ed, sw, () => ({ props: { mode: 'timed', time: 6 } }), 'Change Mode'); } },
       { say: 'Now the quick way: press [C] and drag from the switch to the **far** door.', sub: 'The Wire tool gives the pair their own private signal and a rule: switch on → open, off → close.', target: { part: (p) => p.type === 'door' && p.pos[2] > 10 },

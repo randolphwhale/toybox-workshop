@@ -48,8 +48,8 @@ class BracketGate extends Mech {
     this.setColEnabled(2, this.u < 0.6);
   }
 }
-export const bracketGate = M({ id: 'champ_bracket_gate', label: 'Bracket Gate', description: 'Tournament gate: it rises once you have won the shown number of league rounds at the Bracket Board (or when its channel turns on). Put the next arena behind it.', size: [5, 4.6, 1],
-  props: { wins: NUM('League wins needed', 1, 1, 3, 1, 'Rounds you must win at the Bracket Board'), channel: CH('Also opens on channel', 'A') }, tags: ['gate', 'door', 'league', 'tournament', 'signature'],
+export const bracketGate = M({ id: 'champ_bracket_gate', label: 'Bracket Gate', description: 'Tournament gate: it rises once you have won the shown number of league rounds at the Bracket Board (or when its signal turns on). Put the next arena behind it.', size: [5, 4.6, 1],
+  props: { wins: NUM('League wins needed', 1, 1, 3, 1, 'Rounds you must win at the Bracket Board'), channel: CH('Also opens on signal', 'A') }, tags: ['gate', 'door', 'league', 'tournament', 'signature'],
   buildMesh: (part, kit) => { const g = kit.group(); const n = Math.round(num(part, 'wins', 1)); for (const sx of [-1, 1]) { const p = pole(kit, 4.6, 0.3, C.navy, C.gold, 5); p.position.x = sx * 2.3; g.add(p); }
     const top = kit.box(5.2, 0.6, 0.8, C.navy); top.position.y = 4.3; g.add(top); for (let i = 0; i < 3; i++) { const t = kit.box(0.6, 0.3, 0.05, i < n ? C.gold : C.silver); t.position.set(-0.8 + i * 0.8, 4.45, 0.42); g.add(t); }
     const door = kit.group(); const slab = kit.box(4.1, 3.6, 0.2, C.track); door.add(slab); for (let i = 0; i < 4; i++) { const ln = kit.box(4.12, 0.08, 0.22, C.chalk); ln.position.y = 0.6 + i * 0.8; door.add(ln); } const band = kit.box(1, 0.5, 0.25, chanColor(chan(part))); band.position.y = 3.1; door.add(band); g.add(door);
@@ -97,8 +97,8 @@ class Slalom extends Mech {
     this._again = this.t + 3; }
   update(dt, ctx) { super.update(dt, ctx); if (this.done && this._again && this.t > this._again) { this.done = false; this._again = 0; this.next = 0; for (let i = 0; i < this.n; i++) this.light(i, false); } }
 }
-export const slalomCourse = M({ id: 'champ_slalom_course', label: 'Slalom Course', description: 'Pairs of poles weaving forward (+Z): pass between every pair in order before the timer runs out (it starts at the first pair) to pulse its channel. Skip one or run out of time and it resets. Works on foot, on skis or in a kart.', size: [8, 2.5, 36],
-  props: { gates: NUM('Gates', 5, 2, 12), spacing: NUM('Spacing (m)', 7, 3, 20, 0.5), sway: NUM('Weave (m)', 3, 0, 8, 0.5), time: NUM('Time limit (s)', 12, 3, 60, 0.5), channel: CH('Pulses channel', 'A') }, tags: ['race', 'challenge', 'skiing', 'timer', 'signature'],
+export const slalomCourse = M({ id: 'champ_slalom_course', label: 'Slalom Course', description: 'Pairs of poles weaving forward (+Z): pass between every pair in order before the timer runs out (it starts at the first pair) to pulse its signal. Skip one or run out of time and it resets. Works on foot, on skis or in a kart.', size: [8, 2.5, 36],
+  props: { gates: NUM('Gates', 5, 2, 12), spacing: NUM('Spacing (m)', 7, 3, 20, 0.5), sway: NUM('Weave (m)', 3, 0, 8, 0.5), time: NUM('Time limit (s)', 12, 3, 60, 0.5), channel: CH('Pulses signal', 'A') }, tags: ['race', 'challenge', 'skiing', 'timer', 'signature'],
   buildMesh: (part, kit) => { const g = kit.group(); const n = Math.round(num(part, 'gates', 5)), gap = num(part, 'spacing', 7), sw = num(part, 'sway', 3); const flags = [];
     for (let i = 0; i < n; i++) { const x = (i % 2 ? 1 : -1) * sw, z = (i + 1) * gap, c = i % 2 ? C.foam : C.track; for (const s of [-1, 1]) { const p = kit.cyl(0.05, 0.05, 2.2, c, 6); p.position.set(x + s * 1.3, 0, z); g.add(p); const b = kit.box(0.02, 0.5, 0.6, c); b.position.set(x + s * 1.3, 1.7, z + 0.3); g.add(b); }
       const lit = kit.box(2.4, 0.08, 0.08, C.gold, { emissive: C.gold, emissiveIntensity: 1 }); lit.position.set(x, 2.2, z); lit.visible = false; g.add(lit); flags.push(lit); }
@@ -124,8 +124,8 @@ class ShotClock extends Mech {
   }
   dispose() { for (const f of this.offs || []) safe(f); super.dispose?.(); }
 }
-export const shotClock = M({ id: 'champ_shot_clock', label: 'Shot Clock', description: 'A big countdown on a post. It starts when you pass under it (or when its Start channel turns on). Score before it hits zero (the Stop channel, e.g. a goal) and it pulses Beat; run out and it pulses Buzzer (drop hazards, shut gates).', size: [2.4, 4.6, 0.6], tier: 1,
-  props: { seconds: NUM('Seconds', 24, 3, 120, 1), start: CH('Start channel (empty: pass under it)', ''), stop: CH('Stop channel (a score)', 'S'), beat: CH('Pulses when beaten', 'B'), buzzer: CH('Pulses at zero', 'C') }, tags: ['timer', 'countdown', 'challenge', 'basketball', 'signal', 'signature'],
+export const shotClock = M({ id: 'champ_shot_clock', label: 'Shot Clock', description: 'A big countdown on a post. It starts when you pass under it (or when its Start signal turns on). Score before it hits zero (the Stop signal, e.g. a goal) and it pulses Beat; run out and it pulses Buzzer (drop hazards, shut gates).', size: [2.4, 4.6, 0.6], tier: 1,
+  props: { seconds: NUM('Seconds', 24, 3, 120, 1), start: CH('Start signal (empty: pass under it)', ''), stop: CH('Stop signal (a score)', 'S'), beat: CH('Pulses when beaten', 'B'), buzzer: CH('Pulses at zero', 'C') }, tags: ['timer', 'countdown', 'challenge', 'basketball', 'signal', 'signature'],
   buildMesh: (part, kit) => { const g = kit.group(); for (const sx of [-1, 1]) { const p = kit.cyl(0.08, 0.1, 3.4, C.silver, 8); p.position.x = sx * 1.0; g.add(p); } const box2 = kit.roundedBox(2.4, 1.3, 0.5, 0.08, C.black); box2.position.y = 3.3; g.add(box2);
     const face = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.05), kit.mat(0x120d0a)); face.name = 'face'; face.position.set(0, 3.95, 0.26); g.add(face); const rim = kit.box(2.5, 0.12, 0.55, C.gold); rim.position.y = 4.6; g.add(rim);
     g.userData.refs = { face }; return g; },

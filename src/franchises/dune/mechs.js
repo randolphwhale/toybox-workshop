@@ -74,8 +74,8 @@ class SandChute extends Mech {
 function fillMesh(kit) { const F = D(kit); const g = kit.group(); g.add(kit.box(4, 0.25, 4, F.m('sand'))); const mound = kit.blob(1.3, F.m('sand'), undefined, 1, 0.25, 1); mound.position.y = 0.25; g.add(mound); return g; }
 class Fill extends Mech {}
 export const sandFill = mech('dune_sand_fill', 'Sand Fill', 'Rising sand floor of a Sand Chute Basin (spawned by it)', [4, 0.25, 4], { hidden: true }, (part, kit) => fillMesh(kit), () => [box(4, 0.25, 4)], Fill);
-export const sandChute = mech('dune_sand_chute', 'Sand Chute Basin', 'FLOWING SAND: a spout pours sand into a walled basin, raising its floor (or draining it to lower it). Channel or timer. Great for burying / revealing paths', [4, 1, 4],
-  { tags: ['sand', 'lift', 'elevator', 'fill', 'hourglass', 'timer', 'moving platform'], props: { channel: CH0, invert: BOOL('Invert channel', false), time: NUM('Fill time (s)', 5, 0.5, 30, 0.5), drain: NUM('Drain speed x', 1, 0.2, 5, 0.1), period: NUM('Timer cycle when no channel (s)', 12, 2, 60, 1), depth: NUM('Basin depth (m)', 3, 1, 12, 0.5), spout: NUM('Spout height', 4, 1, 12, 0.5), startFull: BOOL('Starts full', false) } },
+export const sandChute = mech('dune_sand_chute', 'Sand Chute Basin', 'FLOWING SAND: a spout pours sand into a walled basin, raising its floor (or draining it to lower it). Signal or timer. Great for burying / revealing paths', [4, 1, 4],
+  { tags: ['sand', 'lift', 'elevator', 'fill', 'hourglass', 'timer', 'moving platform'], props: { channel: CH0, invert: BOOL('Invert signal', false), time: NUM('Fill time (s)', 5, 0.5, 30, 0.5), drain: NUM('Drain speed x', 1, 0.2, 5, 0.1), period: NUM('Timer cycle when no signal (s)', 12, 2, 60, 1), depth: NUM('Basin depth (m)', 3, 1, 12, 0.5), spout: NUM('Spout height', 4, 1, 12, 0.5), startFull: BOOL('Starts full', false) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); const depth = num(part, 'depth', 3);
     for (let i = 0; i < 4; i++) { const w = tombBlock(kit, i % 2 ? 0.4 : 4.4, depth + 0.6, i % 2 ? 4 : 0.4, { band: false }); w.position.set(i === 1 ? 2.2 : i === 3 ? -2.2 : 0, -depth, i === 0 ? 2.2 : i === 2 ? -2.2 : 0); g.add(w); }
     const fill = kit.group(); fill.name = 'fill'; fill.position.y = -depth + 0.25; g.add(fill); const top = kit.box(4, 0.25, 4, F.m('sand')); top.position.y = -0.25; fill.add(top); const mound = kit.blob(1.3, F.m('sand'), undefined, 1, 0.25, 1); fill.add(mound);
@@ -111,7 +111,7 @@ function panMesh(kit) { const F = D(kit); const pn = kit.group(); pn.add(F.panel
 class Pan extends Mech {}
 export const hourglassPan = mech('dune_hourglass_pan', 'Hourglass Pan', 'Moving pan of the Rotating Hourglass Chamber (spawned by it)', [3, 0.5, 3], { hidden: true, tags: [] }, (part, kit) => panMesh(kit), () => [box(3, 0.5, 3)], Pan);
 export const hourglassChamber = mech('dune_hourglass_chamber', 'Rotating Hourglass Chamber', 'SET-PIECE: a giant hourglass frame with a sandstone pan at each end. Every few seconds it flips end over end: the low pan sweeps up high and the high pan comes down', [3, 9, 3],
-  { tier: 1, tags: ['hourglass', 'rotating', 'ferris', 'moving platform', 'sand', 'setpiece', 'timer'], props: { radius: NUM('Arm length (m)', 4, 2, 10, 0.5), wait: NUM('Wait between flips (s)', 4, 1, 30, 0.5), flipTime: NUM('Flip time (s)', 2.5, 0.5, 10, 0.5), channel: { ...CH0, label: 'Flip on channel change (overrides timer)' } } },
+  { tier: 1, tags: ['hourglass', 'rotating', 'ferris', 'moving platform', 'sand', 'setpiece', 'timer'], props: { radius: NUM('Arm length (m)', 4, 2, 10, 0.5), wait: NUM('Wait between flips (s)', 4, 1, 30, 0.5), flipTime: NUM('Flip time (s)', 2.5, 0.5, 10, 0.5), channel: { ...CH0, label: 'Flip on signal change (overrides timer)' } } },
   (part, kit) => { const F = D(kit); const g = kit.group(); const R = num(part, 'radius', 4); const c = R + 0.6;
     for (const sz of [-2.0, 2.0]) { const p = kit.cyl(0.3, 0.4, c + 0.4, F.m('stone'), 10); p.position.set(0, 0, sz); g.add(p); const cap = sunDisc(kit, 0.4); cap.position.set(0, c, sz * 1.08); cap.rotation.y = sz > 0 ? 0 : Math.PI; g.add(cap); }
     g.add(F.panel(2.2, 0.3, 3.4, 'stoneDark', 0.06));
@@ -175,8 +175,8 @@ class SandRiver extends Mech {
     for (const e of ctx.world?.entitiesInRadius?.(this.world(0, 0.5, 0), 3.5, (e) => (e.isProp || e.isEnemy) && e.body && !e.carriedBy && !e.dead) || []) { const l = toLocal(this, e.pos, _v); if (Math.abs(l.x) < 1.5 && Math.abs(l.z) < 3 && l.y > 0 && l.y < 0.8) { e.body.vel.x += (f.x - e.body.vel.x) * Math.min(1, dt * 4); e.body.vel.z += (f.z - e.body.vel.z) * Math.min(1, dt * 4); } }
   }
 }
-export const sandRiver = mech('dune_sand_river', 'Sand River', 'FLOWING SAND: a channel of streaming sand that carries you, props and foes along (conveyor). Optional channel to switch it', [3, 0.3, 6],
-  { scaleMode: 'xz', tags: ['conveyor', 'sand', 'flow', 'river', 'push'], props: { speed: NUM('Speed', 4, 0.5, 12, 0.5), reverse: BOOL('Reverse', false), channel: { ...CH0, label: 'Flows while channel on (empty = always)' } } },
+export const sandRiver = mech('dune_sand_river', 'Sand River', 'FLOWING SAND: a signal of streaming sand that carries you, props and foes along (conveyor). Optional signal to switch it', [3, 0.3, 6],
+  { scaleMode: 'xz', tags: ['conveyor', 'sand', 'flow', 'river', 'push'], props: { speed: NUM('Speed', 4, 0.5, 12, 0.5), reverse: BOOL('Reverse', false), channel: { ...CH0, label: 'Flows while signal on (empty = always)' } } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(kit.box(3, 0.3, 6, F.m('sandDark'))); for (const sx of [-1, 1]) { const l = F.panel(0.25, 0.45, 6, 'stoneDark', 0.04); l.position.x = sx * 1.55; g.add(l); }
     const st = kit.group(); st.name = 'stripes'; g.add(st); for (let i = 0; i < 6; i++) { const s = kit.box(2.6, 0.03, 0.35, F.m(i % 2 ? 'sand' : 'light')); s.userData.z0 = i; s.position.set(0, 0.325, i - 3); s.castShadow = false; st.add(s); }
     const ar = coneC(kit, 0.25, 0.5, F.m('turq'), 3); ar.rotation.x = Math.PI / 2; ar.position.set(0, 0.36, 2.6); g.add(ar); return g; },
@@ -218,7 +218,7 @@ class TombDoor extends Mech {
     moveCol(this, 0, 0, y, 0); refresh(this); this.setColEnabled(0, this.k < 0.95);
   }
 }
-export const tombDoor = mech('dune_tomb_door', 'Tomb Door', 'Massive carved slab in a lintel frame: slides up (or sinks) while its channel is on', [4, 4.8, 1],
+export const tombDoor = mech('dune_tomb_door', 'Tomb Door', 'Massive carved slab in a lintel frame: slides up (or sinks) while its signal is on', [4, 4.8, 1],
   { tags: ['door', 'gate', 'channel', 'tomb'], props: { channel: CH, invert: BOOL('Invert', false), sinks: BOOL('Sinks into the floor', false), time: NUM('Open time (s)', 1.5, 0.2, 10, 0.1) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); for (const sx of [-1, 1]) { const j = tombBlock(kit, 0.6, 4.2, 1, { band: false }); j.position.x = sx * 2.1; g.add(j); } const lin = tombBlock(kit, 4.8, 0.6, 1.1); lin.position.y = 4.2; g.add(lin);
     const s = kit.group(); s.name = 'slab'; g.add(s); s.add(F.panel(3.6, 4.0, 0.6, 'stoneDark', 0.06)); const gl = glyph(kit, 'eye', 1.4, 'gold'); gl.position.set(0, 1.6, 0.32); s.add(gl);
@@ -242,7 +242,7 @@ class ScarabLock extends Mech {
     moveCol(this, 0, 0, y, 0); refresh(this); this.setColEnabled(0, this.k < 0.95);
   }
 }
-export const scarabLock = mech('dune_scarab_lock', 'Scarab Seal Door', 'A sealed door with scarab-shaped slots: walk up carrying Scarab Keys to fill them. Opens when all slots glow (and switches its channel on)', [4, 4.8, 1],
+export const scarabLock = mech('dune_scarab_lock', 'Scarab Seal Door', 'A sealed door with scarab-shaped slots: walk up carrying Scarab Keys to fill them. Opens when all slots glow (and switches its signal on)', [4, 4.8, 1],
   { tags: ['door', 'lock', 'key', 'gate'], props: { need: NUM('Keys needed', 3, 1, 5), channel: CH0 } },
   (part, kit) => { const F = D(kit); const g = kit.group(); for (const sx of [-1, 1]) { const j = tombBlock(kit, 0.6, 4.2, 1, { band: false }); j.position.x = sx * 2.1; g.add(j); } const lin = tombBlock(kit, 4.8, 0.6, 1.1); lin.position.y = 4.2; g.add(lin);
     const s = kit.group(); s.name = 'slab'; g.add(s); s.add(F.panel(3.6, 4.0, 0.6, 'lapisDark', 0.06)); const need = Math.round(num(part, 'need', 3));
@@ -262,7 +262,7 @@ class PressureGlyph extends Mech {
     if (this.plate) this.plate.position.y += ((on ? 0.04 : 0.14) - this.plate.position.y) * Math.min(1, dt * 12);
   }
 }
-export const pressureGlyph = mech('dune_pressure_glyph', 'Pressure Glyph', 'Carved floor plate: channel on while you, a prop or a foe stands on it. Pick its glyph (Sphinx riddles!)', [2.2, 0.2, 2.2],
+export const pressureGlyph = mech('dune_pressure_glyph', 'Pressure Glyph', 'Carved floor plate: signal on while you, a prop or a foe stands on it. Pick its glyph (Sphinx riddles!)', [2.2, 0.2, 2.2],
   { tags: ['switch', 'plate', 'button', 'floor', 'signal', 'glyph'], props: { channel: CH, glyph: SEL('Glyph', GLYPHS, 'sun'), hold: NUM('Stay on (s)', 0, 0, 30, 0.5), latch: BOOL('Stay on forever', false), heavy: BOOL('Props / foes press it', true) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(F.panel(2.2, 0.08, 2.2, 'stoneDark', 0.03)); const pl = kit.group(); pl.name = 'plate'; pl.position.y = 0.14; g.add(pl);
     const t = F.panel(1.8, 0.1, 1.8, 'stone', 0.04); t.position.y = -0.1; pl.add(t); const gl = glyph(kit, str(part, 'glyph', 'sun', GLYPHS), 1.3, 'lapis'); gl.rotation.x = -Math.PI / 2; gl.position.set(0, 0.01, 0.6); pl.add(gl);
@@ -280,7 +280,7 @@ class SpikeFloor extends Mech {
     else if (this.k < 0.3 && Math.random() < dt * 0.6 && up) this.burst('dust', this.world(0, 0.2, 0), { count: 2, color: 0xedcf8e });
   }
 }
-export const spikeFloor = mech('dune_spike_floor', 'Obsidian Spike Floor', 'Tile riddled with holes: obsidian spikes jab up on a rhythm (or by channel)', [2, 0.2, 2],
+export const spikeFloor = mech('dune_spike_floor', 'Obsidian Spike Floor', 'Tile riddled with holes: obsidian spikes jab up on a rhythm (or by signal)', [2, 0.2, 2],
   { scaleMode: 'xz', tags: ['spikes', 'trap', 'hazard', 'timer'], props: { period: NUM('Cycle (s)', 3, 0.5, 20, 0.5), offset: NUM('Offset (s)', 0, 0, 20, 0.25), channel: CH0, invert: BOOL('Invert', false) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(F.panel(2, 0.2, 2, 'stone', 0.03)); const sp = kit.group(); sp.name = 'spikes'; sp.position.y = -0.55; g.add(sp);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const s = kit.cone(0.1, 0.5, F.m('obsidian'), 5); s.position.set(-0.72 + i * 0.48, 0.2, -0.72 + j * 0.48); sp.add(s); const h = kit.cyl(0.11, 0.11, 0.01, F.m('dark'), 6); h.position.set(-0.72 + i * 0.48, 0.2, -0.72 + j * 0.48); g.add(kit.trim(h,2)); } return g; },
@@ -296,7 +296,7 @@ class DartWall extends Mech {
   }
   fire(ctx) { const d = _v.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); for (const x of [-0.9, 0, 0.9]) ctx.combat?.fire?.('dune_glyph_dart', { from: this.world(x, 1.1, 0.5), dir: d, owner: this }); this.sfx('bow', { pitch: 1.3 }); this.burst('dust', this.world(0, 1.1, 0.5), { count: 4, color: 0xedcf8e }); }
 }
-export const dartWall = mech('dune_dart_wall', 'Glyph Dart Wall', 'Carved wall with three mouths that spit darts on a timer (or a channel pulse)', [3, 2.4, 0.8],
+export const dartWall = mech('dune_dart_wall', 'Glyph Dart Wall', 'Carved wall with three mouths that spit darts on a timer (or a signal pulse)', [3, 2.4, 0.8],
   { tags: ['trap', 'shooter', 'dart', 'turret', 'wall'], props: { interval: NUM('Interval (s)', 2, 0.4, 15, 0.1), offset: NUM('First delay', 0.5, 0, 10, 0.1), channel: CH0 } },
   (part, kit) => { const F = D(kit); const g = tombBlock(kit, 3, 2.4, 0.8); for (const x of [-0.9, 0, 0.9]) { const m = jackalHead(kit, 0.6, 'stone', 'lapis'); m.position.set(x, 1.0, 0.25); g.add(m); const h = kit.cyl(0.08, 0.08, 0.1, F.m('obsidian'), 8); h.rotation.x = Math.PI / 2; h.position.set(x, 1.1, 0.68); g.add(h); } return g; },
   () => [box(3, 2.4, 0.8)], DartWall);
@@ -331,7 +331,7 @@ class Sarcophagus extends Mech {
   }
   onHit() { this.pop(this.ctx); return true; }
 }
-export const sarcophagus = mech('dune_sarcophagus', 'Sarcophagus', 'Painted coffin of a forgotten noble: hit it (or power its channel) to slide the lid open. Holds treasure... or a wrapped surprise', [1.4, 1.4, 2.8],
+export const sarcophagus = mech('dune_sarcophagus', 'Sarcophagus', 'Painted coffin of a forgotten noble: hit it (or power its signal) to slide the lid open. Holds treasure... or a wrapped surprise', [1.4, 1.4, 2.8],
   { tags: ['coffin', 'chest', 'treasure', 'loot', 'tomb'], props: { contains: SEL('Contains', ['dune_sun_coin', 'dune_lapis_gem', 'dune_scarab_key', 'dune_life_loop', 'dune_sun_shard', 'dune_bandage_dancer', 'dune_canopic_hopper', 'dune_token', 'nothing'], 'dune_sun_coin'), channel: CH0 } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(F.panel(1.3, 1.0, 2.7, 'gold', 0.12)); const b = kit.box(1.32, 0.18, 2.72, F.m('lapis')); b.position.y = 0.4; g.add(b);
     const lid = kit.group(); lid.name = 'lid'; lid.position.y = 1.0; g.add(lid); const l = F.panel(1.36, 0.35, 2.8, 'gold', 0.15); lid.add(l); const face = kit.blob(0.32, F.m('gold'), undefined, 1, 0.5, 1.1); face.position.set(0, 0.3, 0.9); lid.add(face);
@@ -353,7 +353,7 @@ class TimerSwitch extends Mech {
   }
   dispose() { unlinkInteract(this); }
 }
-export const timerSwitch = mech('dune_hourglass_switch', 'Hourglass Timer Switch', 'Turn the hourglass (E or hit): its channel stays ON until the sand runs out. Time 0 = plain toggle', [1.2, 2.2, 1.2],
+export const timerSwitch = mech('dune_hourglass_switch', 'Hourglass Timer Switch', 'Turn the hourglass (E or hit): its signal stays ON until the sand runs out. Time 0 = plain toggle', [1.2, 2.2, 1.2],
   { tags: ['switch', 'lever', 'timer', 'hourglass', 'signal'], props: { channel: CH, time: NUM('Time (s, 0 = toggle)', 8, 0, 60, 0.5) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(F.panel(1.1, 0.8, 1.1, 'stone', 0.06)); const cc = chanColor(chan(part)); const r = kit.box(1.12, 0.1, 1.12, kit.mat(cc, { emissive: cc })); r.position.y = 0.6; g.add(r);
     const piv = kit.group(); piv.position.y = 1.45; g.add(piv); const gl = hourglassMesh(kit, 1.2, 0.3); gl.position.y = -0.6; const w = kit.group(gl); w.name = 'glass'; piv.add(w);
@@ -375,7 +375,7 @@ class OrbPedestal extends Mech {
     if (this.orb) { this.orb.visible = this.has; this.orb.position.y = 1.45 + Math.sin(this.t * 2) * 0.06; this.orb.rotation.y += dt; }
   }
 }
-export const orbPedestal = mech('dune_orb_pedestal', 'Sun-Orb Pedestal', 'Carry a Sun Orb here (drop it on top) to turn the channel on for good', [1.2, 1.4, 1.2],
+export const orbPedestal = mech('dune_orb_pedestal', 'Sun-Orb Pedestal', 'Carry a Sun Orb here (drop it on top) to turn the signal on for good', [1.2, 1.4, 1.2],
   { tags: ['pedestal', 'socket', 'switch', 'deliver', 'orb', 'signal'], props: { channel: CH } },
   (part, kit) => { const F = D(kit); const g = kit.group(); g.add(F.panel(1.2, 0.3, 1.2, 'stoneDark', 0.05)); const c = kit.cyl(0.35, 0.42, 0.9, F.m('stone'), 10); c.position.y = 0.3; g.add(c); const cup = kit.cyl(0.5, 0.3, 0.2, F.m('gold'), 12); cup.position.y = 1.2; g.add(cup);
     const cc = chanColor(chan(part)); const b = kit.cyl(0.37, 0.37, 0.1, kit.mat(cc, { emissive: cc }), 10); b.position.y = 0.8; g.add(b);

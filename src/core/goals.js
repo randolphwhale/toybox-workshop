@@ -94,7 +94,7 @@ export const OBJECTIVE_TYPES = [
     { key: 'tag', label: 'What (blank = any)', kind: 'text', placeholder: 'e.g. chair', default: '' },
     { key: 'count', label: 'How many in one room', kind: 'number', min: 1, max: 99, step: 1, default: 3 }] },
 ];
-const CH_OPTS = (none) => [['', none], ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((c) => [c, 'Channel ' + c])];
+const CH_OPTS = (none) => [['', none], ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((c) => [c, 'Signal ' + c])];
 export const OBJECTIVE_COMMON_FIELDS = [{ key: 'label', label: 'Custom text (optional)', kind: 'text', placeholder: 'shown in the checklist', default: '' },
   { key: 'group', label: 'Quest name (groups it in the quest log)', kind: 'text', placeholder: 'e.g. The Lost Loaf', default: '' },
   { key: 'activate', label: 'Starts when', kind: 'select', options: [...CH_OPTS('At level start'), ['story', 'A talk or rule starts the quest']], default: '' },

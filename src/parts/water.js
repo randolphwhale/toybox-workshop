@@ -34,8 +34,8 @@ const LEVEL = {
   name: { type: 'text', label: 'Name', default: '', tip: 'Rules can raise or drain this water by name (a group works too)' },
   marks: { type: 'text', label: 'Level marks', default: '', tip: 'Named heights for rules, in metres from where you placed it, e.g. "low=-2, high=3"' },
   levelTime: num('Level change time', 3, 0, 60, 0.5, 'Seconds the water takes to rise or drain'),
-  channel: { type: 'channel', label: 'Channel', default: '', tip: 'While this channel is on, the water moves to the level below' },
-  onLevel: { type: 'text', label: 'Level when on', default: 'drain', tip: 'What the channel does: "drain", a mark name, or metres such as 2 or -1.5' },
+  channel: { type: 'channel', label: 'Signal', default: '', tip: 'While this signal is on, the water moves to the level below' },
+  onLevel: { type: 'text', label: 'Level when on', default: 'drain', tip: 'What the signal does: "drain", a mark name, or metres such as 2 or -1.5' },
 };
 const FLOW = {
   flow: num('Current', 0, -20, 20, 0.5, 'Pushes swimmers toward the front of the part (m/s); negative pushes backward'),
@@ -251,7 +251,7 @@ class CurrentEntity extends ZoneEntity {
   }
 }
 const current = {
-  id: 'current', category: 'water', label: 'Current', description: 'An invisible push inside water along its arrow: rivers, jet streams, conveyor channels for swimmers.',
+  id: 'current', category: 'water', label: 'Current', description: 'An invisible push inside water along its arrow: rivers, jet streams, conveyor signals for swimmers.',
   size: [4, 3, 8], scaleMode: 'xyz', scaleLimits: SCALE_LIMITS,
   props: { speed: num('Speed', 4, -24, 24, 0.5, 'How hard it pushes swimmers along the arrow (m/s)'), up: num('Upward push', 0, -12, 12, 0.5, 'Extra push up (or down when negative), m/s'),
     streaks: { type: 'bool', label: 'Show streaks', default: true, tip: 'Faint moving streaks show swimmers where the current flows' } },

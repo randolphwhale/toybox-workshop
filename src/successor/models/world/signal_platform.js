@@ -21,7 +21,7 @@ export default {
     const g = m.done({ ground: false, ao: 0.35 }); g.userData.lamp = lamp; pose(g, opts, 1.2); return g;
   },
   animate(g, t, opts = {}) { pose(g, opts, t); },
-  variants: [{ label: 'Signal off', opts: {} }, { label: 'Signal on', opts: { on: true } }, { label: 'Another channel, on', opts: { on: true, color: 0x2fb4ff } }, { label: 'Small 1.5 x 1.5 m', opts: { size: [1.5, 0.5, 1.5], on: true } }, { label: 'Big 6 x 4 m', opts: { size: [6, 0.5, 4], on: true } }],
+  variants: [{ label: 'Signal off', opts: {} }, { label: 'Signal on', opts: { on: true } }, { label: 'Another signal, on', opts: { on: true, color: 0x2fb4ff } }, { label: 'Small 1.5 x 1.5 m', opts: { size: [1.5, 0.5, 1.5], on: true } }, { label: 'Big 6 x 4 m', opts: { size: [6, 0.5, 4], on: true } }],
   hitbox: (opts = {}) => { const [w, d] = dims(opts); return [{ type: 'box', size: [w, 0.5, d], note: 'solid, stand on it' }]; },
-  notes: 'A purple platform that waits for a signal: one round lamp in each corner and a broadcast sign in the deck. When the signal comes, the lamps light up in the colour of its channel and the waves run outwards.',
+  notes: 'A purple platform that waits for a signal: one round lamp in each corner and a broadcast sign in the deck. When the signal comes, the lamps light up in the colour of its signal and the waves run outwards.',
 };

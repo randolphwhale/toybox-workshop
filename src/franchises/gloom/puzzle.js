@@ -6,7 +6,7 @@ import { GL, gk, emis, moon } from './models.js';
 
 const at = (o, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 const SEL = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
-const CH = (d = 'A') => ({ type: 'select', label: 'Channel', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
+const CH = (d = 'A') => ({ type: 'select', label: 'Signal', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
 const pzCreate = (part, ctx) => { const k = ctx?.kits?.puzzle; return k?.create ? k.create(part, ctx) : undefined; };
 const PZ = (o) => ({ category: 'logic', scaleMode: 'none', tier: 1, franchise: 'gloom', kit: 'puzzle', puzzle: true, w4: true, accepts: [], emits: [], create: pzCreate, props: {}, ...o,
   tags: ['gloom', 'spooky', 'puzzle', 'grid', 'moonbeam', ...(o.tags || [])] });
@@ -21,7 +21,7 @@ export const PUZZLE_SKINS = [
       const rim = kit.torus(0.62, 0.05, F.m(GL.gold)); rim.scale.set(0.85, 1.1, 1); rim.position.y = -0.75; pane.add(rim);
       g.userData.refs = { pane }; return g; } }),
   PZ({ id: 'gloom_pz_moon_dial', label: 'Moon Dial', puzzleBase: 'pz_receiver', size: [1.9, 1.8, 1.9], tags: ['receiver', 'beam', 'light'],
-    description: 'A stone sundial for the moon: its crystal moon glows when a moonbeam lands on it and powers its channel (a beam Receiver in a Puzzle Room)',
+    description: 'A stone sundial for the moon: its crystal moon glows when a moonbeam lands on it and powers its signal (a beam Receiver in a Puzzle Room)',
     props: { channel: CH('A') },
     buildMesh: (part, kit) => { const F = gk(kit); const g = kit.group(); g.add(kit.cyl(0.6, 0.75, 0.9, F.m(GL.stone), 8)); g.add(at(kit.cyl(0.7, 0.7, 0.1, F.m(GL.iron), 16), 0, 0.9));
       const orb = kit.sphere(0.36, F.m(GL.lilac, { emissive: GL.lilac, emissiveIntensity: 0.12 })); orb.position.y = 1.35; g.add(orb);

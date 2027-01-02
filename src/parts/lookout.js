@@ -164,9 +164,9 @@ export const lookout=[
  defineProjectile({id:'watch_pea',label:'Scatter pellet',speed:14,radius:.19,life:2,trail:'sparkle',color:gold,hit:{kind:'shot',damage:1}}),
  ...[['nest','Sniper Nest','Watch for the gold sight. When it turns red the aim is fixed. Sidestep or duck behind cover.'],
  ['rack','Fan Battery','Three slow shots fan out at once. Slip between shots or stomp the launcher.'],
- ['beacon','Spotter Drone','A hovering lookout. Stay out of sight or it will pulse its alarm channel. Connect to a gate or trap.']].map(([k,name,desc])=>part('watch_'+k,name,desc,'enemies',guardModel,Lookout,{
+ ['beacon','Spotter Drone','A hovering lookout. Stay out of sight or it will pulse its alarm signal. Connect to a gate or trap.']].map(([k,name,desc])=>part('watch_'+k,name,desc,'enemies',guardModel,Lookout,{
  hp:num('Health',3,1,30),range:num('Sight range',28,3,80),focus:num('Lock time',1.35,.4,6,.05),rest:num('Recovery',1.8,.3,10,.1),
  ...(k==='beacon'?{}:{velocity:num('Shot speed ×',1,.3,2,.1),damage:num('Damage',1,1,5)}),disable:channel('Sleep while ON'),linger:num('Extra sleep (s)',0,0,60,.5),output:channel('On lock')},[1.4,1.8,1.7])),
  part('watch_supplies','Field Supplies','Walk close to stock the current weapon. Can also patch a wound when ammunition is full.','contraptions',cacheModel,Cache,{clips:num('Magazines',2,1,8),reset:num('Refill delay',12,1,90),heal:{type:'bool',label:'Offer healing',default:true},output:channel('On use')},[1.5,1.3,1]),
- part('watch_relay','Bullseye Relay','Hit the target with a projectile or attack to pulse a channel. Chain hits before the window closes.','contraptions',relayModel,Relay,{hits:num('Hits required',1,1,12),window:num('Time between hits',3,.3,12,.1),reset:num('Cooldown',2,.3,20,.1),output:channel('On success')},[1.3,1.65,.4])
+ part('watch_relay','Bullseye Relay','Hit the target with a projectile or attack to pulse a signal. Chain hits before the window closes.','contraptions',relayModel,Relay,{hits:num('Hits required',1,1,12),window:num('Time between hits',3,.3,12,.1),reset:num('Cooldown',2,.3,20,.1),output:channel('On success')},[1.3,1.65,.4])
 ];

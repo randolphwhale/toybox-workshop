@@ -242,7 +242,7 @@ export function describeTalkCond(c) {
   if (c.item != null) return `has ${Math.max(1, +c.n || +c.count || +c.value || 1)} ${c.item}`;
   if (c.flag != null) return c.is === false ? `has not done "${c.flag}"` : `remembers "${c.flag}"`;
   if (c.var != null) return `${c.var} ${c.op || '>='} ${c.value ?? 0}`;
-  if (c.channel != null) return `channel ${c.channel} is ${c.on === false ? 'off' : 'on'}`;
+  if (c.channel != null) return `signal ${c.channel} is ${c.on === false ? 'off' : 'on'}`;
   if (c.first) return 'first time talking';
   if (c.quest != null) return `quest "${c.quest}" is ${c.state || 'active'}`;
   if (c.stat != null) return `${c.stat} ${c.op || '>='} ${c.value ?? 1}`;
@@ -261,8 +261,8 @@ export function describeTalkAction(a) {
     case 'shop': return 'open the shop';
     case 'playCutscene': return `play cutscene "${v}"`;
     case 'startBattle': return 'start a battle';
-    case 'setChannel': return `switch channel ${a.channel} ${a.value === false ? 'off' : 'on'}`;
-    case 'pulse': return `pulse channel ${a.channel}`;
+    case 'setChannel': return `switch signal ${a.channel} ${a.value === false ? 'off' : 'on'}`;
+    case 'pulse': return `pulse signal ${a.channel}`;
     case 'emote': return `emote ${v}`;
     case 'end': return 'end the talk';
     case 'heal': return 'heal the hero';
@@ -1004,9 +1004,9 @@ export function defineNPC(spec) {
       bark: { type: 'text', label: 'Greeting bubble', default: rec.bark || '' },
       wander: { type: 'number', label: 'Wander radius', default: rec.wander ?? 3, min: 0, max: 20, step: 0.5 },
       tag: { type: 'text', label: 'Quest tag', default: '' },
-      quest: { type: 'select', label: 'Gives quest on channel', default: '', options: [{ value: '', label: 'No quest' }, ...'ABCDEFGH'.split('').map((c) => ({ value: c, label: 'Channel ' + c }))] },
+      quest: { type: 'select', label: 'Gives quest on signal', default: '', options: [{ value: '', label: 'No quest' }, ...'ABCDEFGH'.split('').map((c) => ({ value: c, label: 'Signal ' + c }))] },
       busy: { type: 'text', label: 'Lines while quest runs', default: '' },
-      done: { type: 'select', label: 'Quest done channel', default: '', options: [{ value: '', label: 'None' }, ...'ABCDEFGH'.split('').map((c) => ({ value: c, label: 'Channel ' + c }))] },
+      done: { type: 'select', label: 'Quest done signal', default: '', options: [{ value: '', label: 'None' }, ...'ABCDEFGH'.split('').map((c) => ({ value: c, label: 'Signal ' + c }))] },
       thanks: { type: 'text', label: 'Lines after the quest', default: '' },
       wants: { type: 'text', label: 'Wants item (tag)', default: '' },
       escort: { type: 'bool', label: 'Follows you (escort)', default: false },

@@ -8,7 +8,8 @@ import { COLORS } from '../core/constants.js';
 import { partYaw } from '../core/math.js';
 import model, { blocks, burst as pieces, breakPose, bumpPose, seedAt, LOOKS, BREAK_TIME } from '../successor/models/pieces/brick_block.js';
 // Bricks that break: BrickEntity plays the legacy Brick (parts/land.js); brick_block is the remade one.
-// The remade Brick is made of whole metre blocks: a larger one has more bricks, not larger ones. Every Brick is drawn as a block of its own, also
+// The remade Brick is one block, and made larger it has larger bricks and breaks into larger lumps (w, 2027-01-02). One from before, stretched into a
+// wall, is still made of blocks as large as its shortest side (a metre at least). Every Brick is drawn as a block of its own, also
 // where two touch: they never merge (w).
 
 export class BrickEntity extends Entity {
@@ -44,9 +45,9 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0'), num = (h) => parseInt(
 const SLOTS = model.palette.map((s) => ({ key: s.key, label: s.label, design: s.design }));
 const colours = (part) => Object.fromEntries(SLOTS.map((s) => { const pick = part.props?.$look?.palette?.[s.key]; return [s.key, num(pick ? shiftColour(s.design, paletteShift(s.design, pick)) : s.design)]; }));
 const sizeOf = (part) => [0, 1, 2].map((i) => Math.abs(+part.scale?.[i]) || 1);
-// the metre blocks of a box, each at its bottom centre in the piece's own frame, in metres
+// the blocks of a box, each at its bottom centre in the piece's own frame, in metres
 function split({ lo, hi }) {
-  const size = lo.map((v, i) => hi[i] - v), n = size.map((v) => Math.min(MOST, Math.max(1, Math.round(v)))), step = size.map((v, i) => { const t = v / n[i]; return Math.abs(t - 1) < 1e-3 ? 1 : t; }), out = [];
+  const size = lo.map((v, i) => hi[i] - v), least = Math.min(...size), unit = Math.max(...size) - least < 1e-3 ? least : Math.max(1, least), n = size.map((v) => Math.min(MOST, Math.max(1, Math.round(v / unit)))), step = size.map((v, i) => { const t = v / n[i]; return Math.abs(t - 1) < 1e-3 ? 1 : t; }), out = [];
   for (let x = 0; x < n[0]; x++) for (let y = 0; y < n[1]; y++) for (let z = 0; z < n[2]; z++) out.push({ at: [lo[0] + (x + 0.5) * step[0], lo[1] + y * step[1], lo[2] + (z + 0.5) * step[2]], size: step, edge: !x || !y || !z || x === n[0] - 1 || y === n[1] - 1 || z === n[2] - 1 });
   return out;
 }
@@ -75,7 +76,8 @@ class BrickBlock extends BrickEntity {
   }
   shatter(ctx, c, hit) {
     try { ctx.spawn('brick_bits', { pos: this.pos.toArray(), yawRad: this.yaw, scale: this.scale.toArray(), props: { $look: this.part.props?.$look, $hit: aim(this, hit) } }); } catch (e) { console.error(e); }
-    burst(ctx, 'dust', c, { count: 3, size: 0.45, color: 0xe8c8a8 });
+    const big = Math.cbrt(this.scale.x * this.scale.y * this.scale.z); burst(ctx, 'dust', c, { count: Math.round(Math.min(14, 1 + 2 * big)), size: 0.45 * Math.min(5, Math.max(0.4, big)), color: 0xe8c8a8 });
+    if (big > 1.3) try { ctx.camera?.shake?.(Math.min(0.5, 0.15 * big), 120 + 40 * Math.min(4, big)); } catch (e) { /* no camera */ }
   }
 }
 // which way the blow goes, in the block's own frame, and where it landed
@@ -100,7 +102,7 @@ class BrickBits extends Entity {
 
 export const brickDefs = [
   {
-    id: 'brick_block', category: 'land', inside: { when: ['broken', 'bumped'] }, label: 'Brick', description: 'Breaks when Lad punches, kicks, spins into or ground pounds it, when a weapon swing or a shell hits it, when it is blown up, and when a grown Lad bumps it from below. Made larger, it has more bricks', size: [1, 1, 1], scaleMode: 'xyz', props: {},
+    id: 'brick_block', category: 'land', inside: { when: ['broken', 'bumped'] }, label: 'Brick', description: 'Breaks when Lad punches, kicks, spins into or ground pounds it, when a weapon swing or a shell hits it, when it is blown up, and when a grown Lad bumps it from below. Made larger, its bricks are larger too, and so is the way it breaks', size: [1, 1, 1], scaleMode: 'uniform', props: {},
     palette: SLOTS, hideWash: true, repeatMesh: true, meshVariant: (part) => (sizeOf(part).every((v) => v < 1.5) ? seedOf(part, [0, 0, 0]) : (part.pos || []).join() + partYaw(part)), buildMesh, colliders: () => [box(1, 1, 1, [0, 0, 0], { tag: 'brick' })], create: (part, ctx) => new BrickBlock(part, ctx),
   },
   { id: 'brick_bits', hidden: true, category: 'land', label: 'Brick lumps', description: 'The lumps of a broken Brick', size: [1, 1, 1], scaleMode: 'none', props: {}, buildMesh: () => new THREE.Group(), colliders: () => [], create: (part, ctx) => new BrickBits(part, ctx) },

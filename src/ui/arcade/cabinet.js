@@ -204,7 +204,7 @@ export function cabinetDef(game) {
   const title = multi ? 'Multicade' : game.title.split(' ').map((w) => w[0] + w.slice(1).toLowerCase()).join(' ');
   return {
     id: 'fun_arcade_' + id, category: 'contraptions', label: `Arcade: ${title}`, tier: multi ? 1 : 0,
-    description: multi ? 'Arcade cabinet with all eight mini-games (left/right on the title screen picks). Action to play.' : `Arcade cabinet: ${game.blurb.toLowerCase()}. Press action next to it to play; reach the goal score to fire the channel.`,
+    description: multi ? 'Arcade cabinet with all eight mini-games (left/right on the title screen picks). Action to play.' : `Arcade cabinet: ${game.blurb.toLowerCase()}. Press action next to it to play; reach the goal score to fire the signal.`,
     size: [CAB.w, CAB.h, CAB.d], scaleMode: 'uniform', scaleLimits:[.65,2], tags: ['arcade', 'game', 'minigame', 'cabinet', 'fun', id],
     props: {
       ...(multi ? { prizeDesk:{ type:'bool', label:'Prize desk instead of games', default:false } } : {}),
@@ -213,7 +213,7 @@ export function cabinetDef(game) {
       ...(multi || game.id === 'beat_tapper' ? { tapOffset:{ type:'number', label:'Tap delay (ms)', default:0, min:-150,max:150,step:5 } } : {}),
       medals:{ type:'bool', label:'Show medal targets', default:false },
       target: { type: 'number', label: 'Goal score (0 = none)', default: 0, min: 0, max: 5000, step: 10 },
-      channel: { type: 'channel', label: 'Goal channel', default: 'A' },
+      channel: { type: 'channel', label: 'Goal signal', default: 'A' },
     },
     buildMesh: (part, kit) => cabinetMesh(kit, color),
     colliders: () => [box(CAB.w, CAB.h, CAB.d)],

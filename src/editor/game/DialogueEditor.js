@@ -12,6 +12,7 @@
 // counter, item count, text effects) · Up / Down at the ends move between rows · Ctrl+Enter Try it.
 // API: openDialogueEditor(ed, name?, {tab:'script'|'tree'|'try'}), listDialogues(level), scriptFromTree, treeFromScript,
 //   uniqueName(map, base), speakersOf(ed).
+import { signalNames } from '../signalField.js';
 import { oldQuests } from '../../core/goals.js';
 import { inForce } from '../SystemsDisplays.js';
 import { registerPanel } from '../panels/registry.js';
@@ -281,11 +282,11 @@ const ACTION_MENU = [
   ['give', 'Give', 'an item, coins, a star…'], ['take', 'Take', 'an item from the hero'], ['setGameFlag', 'Remember', 'set a flag ("helped Mossby")'],
   ['forget', 'Forget', 'clear a flag'], ['addVar', 'Change a counter', 'add to (or take from) a rule counter'], ['setVar', 'Set a counter', 'to a number'],
   ['quest', 'Start a quest', 'opens a quest from the level goals'], ['shop', 'Open the shop', "the speaker's vendor stall"], ['startBattle', 'Start a battle', 'with the speaker'],
-  ['playCutscene', 'Play a cutscene', 'after the talk'], ['setChannel', 'Switch a channel on', 'doors, platforms…'], ['pulse', 'Pulse a channel', 'a short signal'],
+  ['playCutscene', 'Play a cutscene', 'after the talk'], ['setChannel', 'Switch a signal on', 'doors, platforms…'], ['pulse', 'Pulse a signal', 'a short signal'],
   ['teleport', 'Send the hero to\u2026', 'a Map Marker, a Waypost, a group or the start'], ['heal', 'Heal the hero', ''], ['win', 'Win the level', 'after the talk'], ['end', 'End the talk', 'right here'],
 ];
 const COND_MENU = [['item', 'Has an item', 'e.g. 6 acorns'], ['flag', 'Remembers', 'a flag is set'], ['noflag', "Hasn't done", 'a flag is not set'], ['var', 'Counter compare', 'e.g. lanterns ≥ 3'],
-  ['first', 'First time talking', ''], ['notfirst', 'Talked before', ''], ['quest', 'Quest state', 'not started / active / done'], ['channel', 'Channel is on', '']];
+  ['first', 'First time talking', ''], ['notfirst', 'Talked before', ''], ['quest', 'Quest state', 'not started / active / done'], ['channel', 'Signal is on', '']];
 const placesOf = (ed) => { const P = ed.store.getLevel().parts || [], n = new Set(); for (const p of P) if (/map_marker|waypost|signpost/.test(p.type) && p.props?.name) n.add(String(p.props.name)); for (const p of P) for (const g of [p.props?.$group].flat()) if (g) n.add(String(g)); return [...n, 'start']; };
 const EMOTES = ['', 'happy', 'worried', 'angry', 'surprised', 'sad', 'love', 'music'];
 const EMO_ICON = { happy: '☺', worried: '?', angry: '#!', surprised: '!', sad: '…', love: '♥', music: '♪' };
@@ -301,7 +302,7 @@ function actionForm(ed, verb, a, onDone, el, close) {
     case 'quest': return popForm(el, 'Start a quest', [quests.length ? { key: 'value', label: 'Quest (from the level goals)', kind: 'select', options: quests.map((q) => [q, q]), value: v.value } : { key: 'value', label: 'Quest name (add goals with this quest name in Level settings)', value: v.value ?? '' }], (x) => x.value && onDone({ do: 'quest', value: x.value }), close);
     case 'playCutscene': return popForm(el, 'Play a cutscene', [cuts.length ? { key: 'value', label: 'Cutscene', kind: 'select', options: cuts.map((c) => [c, c]), value: v.value } : { key: 'value', label: 'Cutscene name', value: v.value ?? '' }], (x) => x.value && onDone({ do: 'playCutscene', value: x.value }), close);
     case 'teleport': return popForm(el, 'Send the hero to', [{ key: 'to', label: 'Place', value: v.to ?? '', list: placesOf(ed), placeholder: 'e.g. Old Well' }], (x) => x.to.trim() && onDone({ do: 'teleport', who: 'hero', to: x.to.trim() }), close);
-    case 'setChannel': case 'pulse': return popForm(el, verb === 'pulse' ? 'Pulse a channel' : 'Switch a channel on', [{ key: 'channel', label: 'Channel', value: v.channel ?? 'A', list: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }], (x) => x.channel && onDone({ do: verb, channel: x.channel }), close);
+    case 'setChannel': case 'pulse': return popForm(el, verb === 'pulse' ? 'Pulse a signal' : 'Switch a signal on', [{ key: 'channel', label: 'Signal', value: v.channel ?? 'A', list: [...signalNames(ed.store.getLevel()), 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }], (x) => x.channel && onDone({ do: verb, channel: x.channel }), close);
     default: close(); onDone({ do: verb }); return null;
   }
 }
@@ -312,7 +313,7 @@ function condForm(ed, kind, c, onDone, el, close) {
     case 'flag': case 'noflag': return popForm(el, kind === 'flag' ? 'Remembers' : "Hasn't done", [{ key: 'flag', label: 'Flag name', value: v.flag ?? '' }], (x) => x.flag && onDone(kind === 'flag' ? { flag: x.flag } : { flag: x.flag, is: false }), close);
     case 'var': return popForm(el, 'Counter compare', [{ key: 'var', label: 'Counter', value: v.var ?? '', list: Object.keys(ed.store.getExt().vars || {}) }, { key: 'op', label: 'Is', kind: 'select', options: [['>=', 'at least'], ['<', 'less than'], ['=', 'exactly'], ['!=', 'not']], value: v.op ?? '>=' }, { key: 'value', label: 'Number', kind: 'number', value: v.value ?? 1 }], (x) => x.var && onDone({ var: x.var, op: x.op, value: x.value }), close);
     case 'quest': { const qs = levelQuests(ed); return popForm(el, 'Quest state', [qs.length ? { key: 'quest', label: 'Quest', kind: 'select', options: qs.map((q) => [q, q]), value: v.quest } : { key: 'quest', label: 'Quest name', value: v.quest ?? '' }, { key: 'state', label: 'Is', kind: 'select', options: [['none', 'not started'], ['active', 'under way'], ['done', 'done'], ['started', 'started or done']], value: v.state ?? 'active' }], (x) => x.quest && onDone({ quest: x.quest, state: x.state }), close); }
-    case 'channel': return popForm(el, 'Channel is on', [{ key: 'channel', label: 'Channel', value: v.channel ?? 'A', list: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }], (x) => x.channel && onDone({ channel: x.channel }), close);
+    case 'channel': return popForm(el, 'Signal is on', [{ key: 'channel', label: 'Signal', value: v.channel ?? 'A', list: [...signalNames(ed.store.getLevel()), 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }], (x) => x.channel && onDone({ channel: x.channel }), close);
     case 'first': close(); onDone({ first: true }); return null;
     case 'notfirst': close(); onDone({ first: true, not: true }); return null;
     default: close(); return null;
@@ -619,7 +620,7 @@ function tryView(root) {
   }
   function run() {
     stage.replaceChildren();
-    const env = { heroName: 'Hero', cond: (c) => { const { not, ...rest } = c; const v = tog.get(condKey(rest)); return v == null ? true : v; }, run: (a) => { if (a.do === 'end') return 'end'; stage.append(h('div', { class: 'fxl' }, '⚡ ' + describeTalkAction(a))); }, onChoice: (c) => { if (c.ch === 'shop') stage.append(h('div', { class: 'fxl' }, '⚡ open the shop')); else if (c.ch) stage.append(h('div', { class: 'fxl' }, '⚡ switch channel ' + c.ch + ' on')); return c.ch === 'shop'; } };
+    const env = { heroName: 'Hero', cond: (c) => { const { not, ...rest } = c; const v = tog.get(condKey(rest)); return v == null ? true : v; }, run: (a) => { if (a.do === 'end') return 'end'; stage.append(h('div', { class: 'fxl' }, '⚡ ' + describeTalkAction(a))); }, onChoice: (c) => { if (c.ch === 'shop') stage.append(h('div', { class: 'fxl' }, '⚡ open the shop')); else if (c.ch) stage.append(h('div', { class: 'fxl' }, '⚡ switch signal ' + c.ch + ' on')); return c.ch === 'shop'; } };
     env.fmt = (t) => formatLine(t, { heroName: 'Hero', getVar: () => 0, have: () => 0 });
     const R = createTalk(tree, env).start();
     const show = () => {

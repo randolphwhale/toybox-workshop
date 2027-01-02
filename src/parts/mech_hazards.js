@@ -83,7 +83,7 @@ const risingLiquid = {
     delay: { type: 'number', label: 'Delay (s)', default: 1.5, min: 0, max: 20, step: 0.5 },
     mode: { type: 'select', label: 'Mode', options: ['once', 'cycle'], default: 'once' },
     hold: { type: 'number', label: 'Cycle hold (s)', default: 3, min: 0, max: 20, step: 0.5 },
-    channel: { type: 'channel', label: 'Channel (signal mode)', default: 'A' },
+    channel: { type: 'channel', label: 'Signal (signal mode)', default: 'A' },
   },
   buildMesh: liquidMesh,
   colliders: (part) => { const r = lqRise(part); const lava = str(part, 'liquid', 'lava') === 'lava'; return [box(LQ.w, r + 1, LQ.d, [0, -(r + 1) - LQ_SINK, 0], lava ? { solid: false, hazard: 'lava' } : { solid: false, water: true })]; },
@@ -228,7 +228,7 @@ class Piston extends Mech {
   dispose() { despawn(this.ctx, this.ram); this.ram = null; }
 }
 const piston = {
-  id: 'piston', category: 'obstacles', label: 'Piston Pusher', description: 'A ram that punches out of its housing on a timer (or while its channel is ON)',
+  id: 'piston', category: 'obstacles', label: 'Piston Pusher', description: 'A ram that punches out of its housing on a timer (or while its signal is ON)',
   size: [2.6, 2.6, 2.6], scaleMode: 'none', linkGroup: 'receiver',
   props: {
     stroke: { type: 'number', label: 'Stroke', default: 3, min: 0.5, max: 8, step: 0.5 },
@@ -236,7 +236,7 @@ const piston = {
     phase: { type: 'number', label: 'Phase (s)', default: 0, min: 0, max: 12, step: 0.1 },
     force: { type: 'number', label: 'Punch force', default: 14, min: 4, max: 30, step: 1 },
     mode: { type: 'select', label: 'Mode', options: ['timed', 'signal'], default: 'timed' },
-    channel: { type: 'channel', label: 'Channel (signal mode)', default: 'A' },
+    channel: { type: 'channel', label: 'Signal (signal mode)', default: 'A' },
   },
   buildMesh: (part, kit) => { const g = housingMesh(part, kit); g.add(ramMesh({ props: { stroke: pistonStroke(part) } }, kit)); g.userData.editorRam = true; return g; },
   colliders: () => [box(2.6, 2.6, 1.8, [0, 0, -0.9])],

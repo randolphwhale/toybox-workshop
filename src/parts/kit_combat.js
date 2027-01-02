@@ -47,7 +47,7 @@ const N = (label, def, min, max, step, tip) => ({ type: 'number', label, default
 const B = (label, def, tip) => ({ type: 'bool', label, default: def, tip });
 const S = (label, options, def, tip) => ({ type: 'select', label, options, default: def, tip });
 const T = (label, def, tip) => ({ type: 'text', label, default: def, tip });
-const CH = (label = 'Signal channel', tip = 'Channel to pulse (leave empty for none)') => ({ type: 'channel', label, default: '', tip });
+const CH = (label = 'Signal', tip = 'Signal to pulse (leave empty for none)') => ({ type: 'channel', label, default: '', tip });
 const foesNear = (ctx, pos, r, skip) => ctx.world?.entitiesInRadius?.(pos, r, (x) => x.isActor && x !== ctx.player && x !== skip && !x.dead && !x.dying && !x.isPal && !x.friendly && !x.isProjectile && !x.isProp) || [];
 const ringGeo = (() => { let g = null; return () => (g ||= (() => { const r = new THREE.RingGeometry(0.9, 1, 40); r.rotateX(-Math.PI / 2); r.userData.shared = true; return r; })()); })();
 
@@ -437,8 +437,8 @@ class Shrine8 extends Mech {
 }
 const shrineDefs = Object.entries(NEW_SHRINES).map(([elId, label]) => ({
   id: 'cb_shrine_' + elId, category: 'contraptions', label, tier: 1, size: [1.6, 2.2, 1.6], scaleMode: 'none', tags: ['element', elId, 'shrine', 'infuse', 'magic'],
-  description: `Touch it: your attacks carry ${elId} for 20 s. Hit it with ${elId} to light it and switch its channel.`,
-  props: { channel: CH('Channel when lit', 'Switched on when it is hit with its element'), hold: N('Stay lit (s, 0 = forever)', 0, 0, 60, 1, 'How long it stays lit') },
+  description: `Touch it: your attacks carry ${elId} for 20 s. Hit it with ${elId} to light it and switch its signal.`,
+  props: { channel: CH('Signal when lit', 'Switched on when it is hit with its element'), hold: N('Stay lit (s, 0 = forever)', 0, 0, 60, 1, 'How long it stays lit') },
   buildMesh: (part, kit) => {
     const c = EL_COLOR[elId]; const g = kit.group(); const base = kit.cyl(0.55, 0.7, 0.4, 0x9aa3ad, 8); g.add(base);
     const col = kit.cyl(0.3, 0.4, 0.8, 0xc4cbd6, 8); col.position.y = 0.4; g.add(col); const bowl = kit.cyl(0.5, 0.3, 0.18, 0xb0b8c4, 8); bowl.position.y = 1.2; g.add(bowl);
@@ -640,7 +640,7 @@ const foeDef = {
 export const BOSS_PATTERNS = {
   return_to_sender: { label: 'Return to Sender', desc: 'Only its own homing orbs, sent back (bat, parry, reflect), open it up', modules: ['bullet_fan', 'homing_orb', 'slam_ring'] },
   climb_giant: { label: 'Climb the Giant', desc: 'Tall: its weak point is on top (stomp it); slams raise climbable pillars', modules: ['slam_ring', 'ceiling_drop', 'floor_wave'] },
-  arena_wrecker: { label: 'Arena Wrecker', desc: 'Each phase floods more of the floor with hazards (and switches channel groups off)', modules: ['surface_flood', 'charge_lane', 'slam_ring'] },
+  arena_wrecker: { label: 'Arena Wrecker', desc: 'Each phase floods more of the floor with hazards (and switches signal groups off)', modules: ['surface_flood', 'charge_lane', 'slam_ring'] },
   machine_tender: { label: 'Machine Tender', desc: 'Invulnerable while its support generators stand: smash them first', modules: ['bullet_spiral', 'summon_adds', 'laser_grid'] },
   chase: { label: 'Chase', desc: 'Pursues you; opens up after its charge crashes into a wall', modules: ['charge_lane', 'floor_wave', 'lob_barrage'] },
   duelist: { label: 'Duelist', desc: 'Front guard; parries mashing; opens after its own heavy misses', modules: ['grab_throw', 'charge_lane', 'slam_ring'] },
@@ -649,7 +649,7 @@ export const BOSS_PATTERNS = {
   element_lock: { label: 'Element Lock', desc: 'Its armour only breaks to the lock element (use the arena: braziers, puddles, wires)', modules: ['surface_flood', 'bullet_spiral', 'shield_orbit'] },
   tug_of_war: { label: 'Tug of War', desc: 'Pulls you in; pulls and launches break its poise fast', modules: ['suction_bite', 'wind_push', 'slam_ring'] },
   shell_game: { label: 'Shell Game', desc: 'Splits into copies: find the real one (light reveals it)', modules: ['clone_split', 'homing_orb', 'burrow_erupt'] },
-  rising_tide: { label: 'Rising Tide', desc: 'Each phase raises the water (rule action / channel); the fight moves up', modules: ['floor_wave', 'lob_barrage', 'surface_flood'] },
+  rising_tide: { label: 'Rising Tide', desc: 'Each phase raises the water (rule action / signal); the fight moves up', modules: ['floor_wave', 'lob_barrage', 'surface_flood'] },
 };
 export const BOSS_MODULES = {
   slam_ring: { label: 'Slam ring', counter: 'dodge', windup: 0.9 }, sweep_beam: { label: 'Sweep beam (jump)', counter: 'dodge', windup: 1.0 }, charge_lane: { label: 'Charge lane', counter: 'dodge', windup: 1.0 },
@@ -909,12 +909,12 @@ function bossMesh(part, kit) {
 const ownPart = (props, part) => { const pr = part?.props || {}; let o = null; for (const [k, sp] of Object.entries(props || {})) if (pr[k] == null && sp?.default != null) (o ||= { ...pr })[k] = sp.default; return o ? { ...part, props: o } : part; };
 const bossDef = {
   id: 'boss_core', category: 'enemies', label: 'Boss Builder', tier: 3, size: [2.4, 2.6, 2.4], scaleMode: 'none', measures: { x: { prop: 'size', per: 1.09 }, y: { prop: 'size', per: 1.18 }, z: { prop: 'size', per: 1.09 } }, tags: ['boss', 'enemy', 'builder', 'combat'], boss: true,
-  description: 'Build a boss: pick a pattern (how the fight loops and how its opening is earned), up to 6 attack modules (each telegraphed with a counter colour, harder every phase), 1-3 phases and a weak rule. Phase changes fire the rule trigger onBossPhase and the channel "<channel>:<n>"; defeat switches the channel on.',
+  description: 'Build a boss: pick a pattern (how the fight loops and how its opening is earned), up to 6 attack modules (each telegraphed with a counter colour, harder every phase), 1-3 phases and a weak rule. Phase changes fire the rule trigger onBossPhase and the signal "<signal>:<n>"; defeat switches the signal on.',
   props: { name: T('Name', '', 'Shown on the boss bar (empty = pattern name)'), pattern: S('Pattern', PATTERN_IDS, 'duelist', 'The loop: Return to Sender, Climb the Giant, Arena Wrecker, Machine Tender, Chase, Duelist, Conductor, Swarm Mother, Element Lock, Tug of War, Shell Game, Rising Tide'),
     modules: T('Attack modules', '', 'Comma list (empty = the pattern\'s set): ' + MODULE_IDS.join(', ')), phases: N('Phases', 3, 1, 3, 1, '1 = mini-boss'), hp: N('Health', 24, 3, 400, 1, 'Hit points (stomps count 2)'),
     size: N('Size', 2.2, 1, 4, 0.1, 'Body size'), color: { type: 'color', label: 'Colour', default: '#8a4ad8', tip: 'Body colour' }, weak: S('Weak rule', ['opening', 'never'], 'opening', 'opening: punish windows after its attack loop; never: only the pattern gate'),
     lockElement: S('Lock element', ['fire', 'ice', 'shock', 'water', 'wind', 'earth', 'light', 'shadow'], 'fire', 'Element Lock: the element that breaks its armour; also its flood surface'),
-    arena: N('Wakes at (m)', 14, 4, 60, 1, 'Wakes up when you come this close'), channel: CH('Channel', 'On at defeat; "<channel>:2" / ":3" at phase changes'), dropStar: B('Drop a star', true, 'Drops a goal star when defeated'),
+    arena: N('Wakes at (m)', 14, 4, 60, 1, 'Wakes up when you come this close'), channel: CH('Signal', 'On at defeat; "<channel>:2" / ":3" at phase changes'), dropStar: B('Drop a star', true, 'Drops a goal star when defeated'),
     support: T('Support part', 'cb_foe', 'Machine Tender: the part id of the generators it raises (empty / unknown = a Role Foe in its support role); they vanish with the boss') },
   buildMesh: (part, kit) => bossMesh(part, kit), create: (part, ctx) => new BossCore(part, ctx),
 };

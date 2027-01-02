@@ -43,7 +43,7 @@ class CreasePanel extends FoldPart {
   constructor(part, ctx) { const D = num(part, 'depth', 4); super(part, ctx, { A: [0], B: [1], speed: 1.6, h: 0.4, hz: D }); this.hinge = this.object3D.getObjectByName('hinge'); this.ang = str(part, 'fold', 'over') === 'wall' ? Math.PI / 2 : Math.PI; this.labelA = 'Fold'; this.labelB = 'Unfold'; }
   pose(k) { if (this.hinge) this.hinge.rotation.x = -k * this.ang; }
 }
-export const creasePanel = mech('fold_crease_panel', 'Crease Panel', 'SIGNATURE: a slab of paper land hinged on a red crease. Fold it 180 degrees onto the other side (it bridges the gap there and opens a hole here) or 90 degrees into a wall. Hit it, press Action or send its channel; it carries no riders, so step off first', [4, 0.4, 4],
+export const creasePanel = mech('fold_crease_panel', 'Crease Panel', 'SIGNATURE: a slab of paper land hinged on a red crease. Fold it 180 degrees onto the other side (it bridges the gap there and opens a hole here) or 90 degrees into a wall. Hit it, press Action or send its signal; it carries no riders, so step off first', [4, 0.4, 4],
   { signature: true, tags: ['crease', 'fold', 'terrain', 'bridge', 'hinge', 'puzzle', 'signal'], props: { width: NUM('Width (m)', 4, 1, 16, 0.5), depth: NUM('Depth (m)', 4, 1, 16, 0.5, 'Size of the flap from the crease'), fold: SEL('Folds to', ['over', 'wall'], 'over', 'Over: 180 degrees onto the other side of the crease. Wall: stands up at 90 degrees'), pattern: PAT('grid'), ...FOLD_PROPS } },
   (part, kit) => { const W = num(part, 'width', 4), D = num(part, 'depth', 4); const g = kit.group(); const h = named(kit.group(), 'hinge'); g.add(h);
     const s = kit.tiledBox(W, 0.4, D, M(kit, str(part, 'pattern', 'grid')), { tile: 2 }); s.position.set(0, -0.2, D / 2); h.add(s); h.add(at(inkRim(kit, W, D, 0.2, 0.05), 0, 0, D / 2));
@@ -69,7 +69,7 @@ class PopupSpread extends PaperMech {
     this.apply(); this.linkE(ctx, dt, 'Turn');
   }
 }
-export const popupSpread = mech('fold_popup_spread', 'Pop-Up Spread', 'SIGNATURE: a giant book with THREE spreads. Each page turn (hit, E, or any change of its channel) folds the current scene flat and pops up the next: a staircase, an arch bridge, a castle keep. Three level layouts in one place', [8, 3.6, 6],
+export const popupSpread = mech('fold_popup_spread', 'Pop-Up Spread', 'SIGNATURE: a giant book with THREE spreads. Each page turn (hit, E, or any change of its signal) folds the current scene flat and pops up the next: a staircase, an arch bridge, a castle keep. Three level layouts in one place', [8, 3.6, 6],
   { signature: true, tags: ['pop-up', 'book', 'stairs', 'bridge', 'castle', 'layout', 'puzzle'], emits: ['foldSpread'], props: { channel: CH0, ...PAPER_PROPS } },
   (part, kit) => { const g = kit.group(); for (const sx of [-1, 1]) { const pg = sheet(kit, 4, 0.25, 6, C.cream); pg.position.x = sx * 2; g.add(pg); } const cov = kit.box(8.3, 0.12, 6.3, C.red); g.add(cov);
     const page = named(kit.group(), 'page'); page.position.y = 0.26; g.add(page); const pp = sheet(kit, 3.9, 0.04, 5.8, 'kraft'); pp.position.x = 1.95; page.add(pp);
@@ -171,7 +171,7 @@ class FuseWall extends PaperMech {
     hubLink(this, ctx, dt, this.lit < 0 && !this.burnt ? 'Light' : '');
   }
 }
-export const fuseWall = mech('fold_fuse_wall', 'Fuse Wall', 'SIGNATURE: a paper wall with a fuse cord running out across the floor. Light the fuse (any fire, a Matchbook with {action}, or its channel): the spark runs the cord, then the wall BURNS AWAY to reveal what is behind. It regrows after its time', [4, 3, 7],
+export const fuseWall = mech('fold_fuse_wall', 'Fuse Wall', 'SIGNATURE: a paper wall with a fuse cord running out across the floor. Light the fuse (any fire, a Matchbook with {action}, or its signal): the spark runs the cord, then the wall BURNS AWAY to reveal what is behind. It regrows after its time', [4, 3, 7],
   { signature: true, tags: ['fire', 'fuse', 'burn', 'secret', 'wall', 'timer', 'puzzle'], props: { width: NUM('Width (m)', 4, 1, 16, 0.5), height: NUM('Height (m)', 3, 1, 10, 0.5), fuse: NUM('Fuse length (m)', 6, 1, 40, 0.5), speed: NUM('Spark speed (m/s)', 2, 0.3, 10, 0.1), channel: CH0, respawn: NUM('Regrow after (s, 0 = never)', 0, 0, 120, 1) } },
   (part, kit) => { const W = num(part, 'width', 4), H = num(part, 'height', 3), L = num(part, 'fuse', 6); const g = kit.group(); const w = kit.tiledBox(W, H, 0.3, M(kit, 'kraft'), { tile: 1 }); g.add(w); g.add(at(inkRim(kit, W, 0.32, H, 0.06), 0, 0, 0));
     const cord = named(kit.group(), 'cord'); cord.position.z = 0.2; g.add(cord); const c = kit.box(0.08, 0.08, L, 0x8a5a2e); c.position.z = L / 2; c.castShadow = false; cord.add(c); const tip = kit.sphere(0.12, C.red); tip.position.set(0, 0, L + 0.2); g.add(tip);
@@ -203,7 +203,7 @@ class DotPanel extends Mech {
     if (this.hit.every(Boolean)) { this.dropped = true; this.dropT = 0; this.setColEnabled(0, false); this.sfx('break', { pitch: 1.3 }); this.burst('confetti', this.world(0, 0.3, 0), { count: 20 }); if (this.ch) setSig(ctx, this.ch, true); try { ctx.events?.emit?.('foldDotsCut', { entity: this }); } catch (e) {} }
   }
 }
-export const dotPanel = mech('fold_dot_panel', 'Cut-Along-the-Dots Panel', 'A floor panel ringed with dotted cut marks. Run over EVERY dot and the panel is cut out: it drops away (a shortcut down, a hidden room) and sends its channel', [4, 0.3, 4],
+export const dotPanel = mech('fold_dot_panel', 'Cut-Along-the-Dots Panel', 'A floor panel ringed with dotted cut marks. Run over EVERY dot and the panel is cut out: it drops away (a shortcut down, a hidden room) and sends its signal', [4, 0.3, 4],
   { tags: ['dots', 'cut', 'floor', 'secret', 'route', 'puzzle', 'signal'], emits: ['foldDotsCut'], props: { width: NUM('Width (m)', 4, 1.5, 16, 0.5), depth: NUM('Depth (m)', 4, 1.5, 16, 0.5), dots: NUM('Dots', 8, 3, 24, 1), channel: CH0, reset: NUM('Reset after (s, 0 = never)', 0, 0, 120, 1) } },
   (part, kit) => { const W = num(part, 'width', 4), D = num(part, 'depth', 4), n = Math.round(num(part, 'dots', 8)); const g = kit.group(); const slab = named(kit.group(), 'slab'); g.add(slab); slab.add(kit.tiledBox(W, 0.3, D, M(kit, C.cream), { tile: 1 }));
     const dots = named(kit.group(), 'dots'); g.add(dots);

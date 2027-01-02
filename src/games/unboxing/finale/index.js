@@ -85,6 +85,6 @@ export function sorter() {
   b.add('goal_star', [0, 1, 13], { hidden: true, group: 'last-lid' });
   b.rule({ on: 'channelOn', channel: 'A' }, [{ do: 'appear', group: 'last-lid' }, { do: 'toast', text: 'Dot: The last lid is off!' }], { name: 'Open the last box' });
   b.note('The three-phase conductor plays a stamp, a fan and a wave. Its health determines when the next phase begins.', [0, 3, 3]);
-  b.note('Disable the default drop and let the defeat channel uncover a fixed star beyond the boss.', [0, 2, 13]);
+  b.note('Disable the default drop and let the defeat signal uncover a fixed star beyond the boss.', [0, 2, 13]);
   return b.level();
 }

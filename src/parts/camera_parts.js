@@ -251,7 +251,7 @@ const camVolume = {
     zoomMax: N('Max distance (m)', 0, 0, 40, 0.5, 'The camera never pulls back farther than this (zoom included). 0 = no limit. Keeps a wide view from showing what lies beyond a wall'),
     seeThrough: S('See-through', ['auto', 'never'], 'auto', 'never: while the hero is inside, no hole opens in front of the camera, the hero\'s dark shape is not shown through walls, and the camera never looks through a wall. Use it around secrets'),
     once: B('Only once', false, 'Works the first visit only (reveals)'),
-    channel: T('Only while channel on', '', 'Channel name: the shot is active only while this channel is on (rules can switch shots)'),
+    channel: T('Only while signal on', '', 'Signal name: the shot is active only while this signal is on (rules can switch shots)'),
   },
   emits: [], accepts: ['appear', 'vanish', 'toggle'],
   buildMesh: (part) => camVolumeMesh(part),
@@ -312,7 +312,7 @@ const camBlocker = {
   props: {
     name: T('Name', '', 'Rules can switch it by this name or its group'),
     blocksView: B('Hides what\'s inside', true, 'On: no hole ever opens in it for the camera and the hero\'s dark shape is not shown through it. Off: it only keeps the camera out'),
-    channel: T('Only while channel on', '', 'Channel name: it works only while this channel is on (blank = always). Switch it off when the secret is found'),
+    channel: T('Only while signal on', '', 'Signal name: it works only while this signal is on (blank = always). Switch it off when the secret is found'),
   },
   emits: [], accepts: ['appear', 'vanish', 'toggle'],
   buildMesh: (part) => blockerMesh(part),

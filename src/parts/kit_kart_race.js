@@ -300,15 +300,15 @@ const controllerProps = (d = {}) => ({
   next: { type: 'level', label: 'Next race level', default: '', tip: T('A cup across levels: travel here after this round') },
   time: { type: 'number', label: 'Battle time (s)', default: d.time ?? 150, min: 30, max: 600, step: 10, showIf: (p) => ['balloon', 'coins', 'tag'].includes(p?.props?.mode) },
   balloons: { type: 'number', label: 'Balloons each', default: d.balloons ?? 3, min: 1, max: 5, step: 1, showIf: (p) => p?.props?.mode === 'balloon' },
-  autoStart: { type: 'bool', label: 'Start when you line up', default: d.autoStart ?? true, tip: T('Off: start with the channel or a "start the race" rule card') },
+  autoStart: { type: 'bool', label: 'Start when you line up', default: d.autoStart ?? true, tip: T('Off: start with the signal or a "start the race" rule card') },
   playerKart: { type: 'bool', label: 'Give the hero a kart', default: true, tip: T('Seat the hero in a kart on the grid if they are not driving one') },
   intro: { type: 'bool', label: 'Intro fly-by', default: d.intro ?? true },
   gridSpot: { type: 'select', label: 'Your grid spot', options: ['back', 'middle', 'front'], default: d.gridSpot || 'back' },
   startBoost: { type: 'bool', label: 'Rocket starts', default: true, tip: T('Holding throttle as the 2 shows gives a boost; too early stalls') },
   ghost: { type: 'bool', label: 'Ghost (time trial)', default: true },
   staffGhost: { type: 'text', label: 'Staff ghost code', default: '', tip: T('Paste a ghost code from a time-trial results card to race it'), showIf: (p) => p?.props?.mode === 'timetrial' },
-  channel: { type: 'channel', label: 'Start on channel', default: '' },
-  winChannel: { type: 'channel', label: 'Channel ON when you win', default: '' },
+  channel: { type: 'channel', label: 'Start on signal', default: '' },
+  winChannel: { type: 'channel', label: 'Signal ON when you win', default: '' },
 });
 const controllerDef = (id, label, desc, defaults, tags) => ({
   id, category: 'sports', label, tags: ['kart', 'race', 'racing', 'controller', ...tags], description: desc,

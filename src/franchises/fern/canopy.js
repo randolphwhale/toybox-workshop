@@ -10,7 +10,7 @@ const TAU = Math.PI * 2;
 const _a = new THREE.Vector3();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const P = (part, k, d, a, b) => clamp(num(part, k, d), a, b);
-const CH = (label = 'Channel', d = '') => ({ type: 'text', label, default: d, tip: 'Signal channel name (A-H or any word). Empty = none' });
+const CH = (label = 'Signal', d = '') => ({ type: 'text', label, default: d, tip: 'Signal name (A-H or any word). Empty = none' });
 const NP = (label, d, min, max, step, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const BP = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
 const SP = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
@@ -73,8 +73,8 @@ class GrowVine extends Mech {
     const segs = Math.floor(this.k * this.n + 1e-3); if (segs !== this._segs) { this._segs = segs; for (let i = 0; i < this.n; i++) this.setColEnabled(i, i < segs); if (on !== this._on && this._on !== null) sfx(this.ctx, on ? 'magic' : 'whoosh', this.pos.clone(), { pitch: on ? 1.2 : 0.7 }); this._on = on; }
   }
 }
-export const growVine = M('fern_grow_vine', 'Grow Vine', 'A sprout in a clay pot that shoots up into a climbable vine once watered with a Dew Gourd (for good), or while its channel is on (shrinking back when it goes off). Only the grown part can be climbed', {
-  size: [0.6, 8, 0.6], tags: ['vine', 'grow', 'climb', 'channel', 'puzzle', 'signature'], props: { length: NP('Full length (m)', 8, 2, 64, 1, 'Height when fully grown'), channel: CH('Grows while channel'), speed: NP('Grow speed (m/s)', 2, 0.2, 20, 0.1, 'How fast it grows and shrinks'), startGrown: BP('Starts grown', false, 'On: grown from the start (with a channel: shrinks while the channel is off)'), needsWater: BP('Needs a Dew Gourd', true, 'Without a channel: stays a sprout until a Dew Gourd is set down by its pot (then grows for good)') }, accepts: ['open', 'close'],
+export const growVine = M('fern_grow_vine', 'Grow Vine', 'A sprout in a clay pot that shoots up into a climbable vine once watered with a Dew Gourd (for good), or while its signal is on (shrinking back when it goes off). Only the grown part can be climbed', {
+  size: [0.6, 8, 0.6], tags: ['vine', 'grow', 'climb', 'channel', 'puzzle', 'signature'], props: { length: NP('Full length (m)', 8, 2, 64, 1, 'Height when fully grown'), channel: CH('Grows while signal'), speed: NP('Grow speed (m/s)', 2, 0.2, 20, 0.1, 'How fast it grows and shrinks'), startGrown: BP('Starts grown', false, 'On: grown from the start (with a signal: shrinks while the signal is off)'), needsWater: BP('Needs a Dew Gourd', true, 'Without a signal: stays a sprout until a Dew Gourd is set down by its pot (then grows for good)') }, accepts: ['open', 'close'],
   buildMesh: (part, kit) => { const L = P(part, 'length', 8, 2, 64); const g = kit.group(); const pot = kit.cyl(0.45, 0.35, 0.5, FERN.clay, 10); g.add(pot); const soil = kit.cyl(0.4, 0.4, 0.06, FERN.mud, 10); soil.position.y = 0.46; g.add(soil); const cord = vineCord(kit, L, { leafEvery: 0.45 }); cord.position.y=.025; cord.scale.y = bool(part, 'startGrown', false) ? 1 : 0.06; g.add(cord); const tip = kit.blob(0.2, FERN.lime, undefined, 1, 1.4, 1); tip.position.y = bool(part, 'startGrown', false) ? L : 0.5; g.add(tip); g.userData.refs = { cord, tip }; return g; },
   colliders: (part) => { const L = P(part, 'length', 8, 2, 64), n = Math.ceil(L), out = []; for (let i = 0; i < n; i++) out.push(sCyl('rope', 0.3, Math.min(1, L - i), [0, i, 0])); out.push(cyl(0.45, 0.5)); return out; },
   create: (part, ctx) => new GrowVine(part, ctx) });
@@ -102,9 +102,9 @@ class QuakePlate extends Mech {
     const t = this.refs.top; if (t) t.position.y = 0.25 - this.down * 0.16; const g = this.refs.glyph; if (g) g.material.emissiveIntensity = this.down ? 1 : 0.15 + 0.1 * Math.sin(this.t * 3);
   }
 }
-export const quakePlate = M('fern_quake_plate', 'Quake Plate', 'A cracked stone plate that ignores light feet: only a ground pound, a heavy mount or beast (Pecking rank at least its Rank), a plummeting sloth or a herd calf sets it off. Turns its channel on (for good, or for a time)', {
+export const quakePlate = M('fern_quake_plate', 'Quake Plate', 'A cracked stone plate that ignores light feet: only a ground pound, a heavy mount or beast (Pecking rank at least its Rank), a plummeting sloth or a herd calf sets it off. Turns its signal on (for good, or for a time)', {
   size: [2.8, 0.5, 2.8], tags: ['switch', 'pressure plate', 'pound', 'pecking order', 'puzzle', 'signature'], emits: ['channelOn'],
-  props: { channel: CH('Channel', 'A'), minRank: NP('Rank', 4, 1, 5, 1, 'Pecking rank a beast or mount needs to press it (the hero needs a ground pound)'), hold: NP('Stays on (s)', 0, 0, 60, 0.5, '0 = stays on for good; otherwise turns off this long after the weight leaves') },
+  props: { channel: CH('Signal', 'A'), minRank: NP('Rank', 4, 1, 5, 1, 'Pecking rank a beast or mount needs to press it (the hero needs a ground pound)'), hold: NP('Stays on (s)', 0, 0, 60, 0.5, '0 = stays on for good; otherwise turns off this long after the weight leaves') },
   buildMesh: (part, kit) => { const F = F_(kit); const g = kit.group(); const base = F.panel(2.8, 0.2, 2.8, 'stone', 0.05); g.add(base); const top = kit.group(); top.position.y = 0.25; const slab = F.panel(2.4, 0.22, 2.4, 0xb8aa8e, 0.05); slab.position.y = -0.2; top.add(slab);
     const gl = kit.mesh(new THREE.RingGeometry(0.5, 0.75, 6).rotateX(-Math.PI / 2), FERN.amber, { emissive: FERN.amber, emissiveIntensity: 0.2 }); gl.position.y = 0.035; top.add(gl);
     for (let i = 0; i < 4; i++) { const c = kit.box(0.06, 0.03, 0.9, FERN.stoneDark); c.position.set(Math.cos(i * 1.6) * 0.6, 0.02, Math.sin(i * 1.6) * 0.6); c.rotation.y = i * 1.6; top.add(c); } g.add(top); g.userData.refs = { top, glyph: gl }; return g; },
@@ -127,7 +127,7 @@ class SpikeFerns extends Mech {
 }
 export const spikeFerns = M('fern_spike_ferns', 'Spike Fern Patch', 'A thicket of needle-tipped ferns: painful to touch. A roar of the set rank or higher (Roar Horn, roar stone, a big mount) makes them fold flat for a few seconds. Leaf-ball rollers pass anyway', {
   size: [4, 1.2, 4], scaleMode: 'none', tags: ['plant', 'spikes', 'hazard', 'roar', 'pecking order', 'signature'],
-  props: { width: NP('Width (m)', 4, 1, 32, 0.5, 'Patch width'), depth: NP('Depth (m)', 4, 1, 32, 0.5, 'Patch depth'), rank: NP('Roar rank', 2, 1, 5, 1, 'Weakest roar that folds them'), flat: NP('Flat for (s)', 6, 1, 60, 0.5, 'Seconds they stay down'), channel: CH('Also folds while channel') },
+  props: { width: NP('Width (m)', 4, 1, 32, 0.5, 'Patch width'), depth: NP('Depth (m)', 4, 1, 32, 0.5, 'Patch depth'), rank: NP('Roar rank', 2, 1, 5, 1, 'Weakest roar that folds them'), flat: NP('Flat for (s)', 6, 1, 60, 0.5, 'Seconds they stay down'), channel: CH('Also folds while signal') },
   buildMesh: (part, kit) => { const W = P(part, 'width', 4, 1, 32), D = P(part, 'depth', 4, 1, 32); const g = kit.group(); const bed = kit.box(W, 0.08, D, FERN.mud); g.add(bed); const fr = kit.group();
     // p3_motion_cam: fronds on a jittered ~0.7 m grid over the whole patch (instanced, any size): the thicket you see covers every
     // spot that pricks (it used to be at most 80 quasi-random fronds, which left bare gaps that still hurt and big patches sparse)
@@ -157,9 +157,9 @@ class SporeLift extends Mech {
     const k = l.y > this.H - 1.5 ? (this.H - l.y) / 1.5 : 1; try { p.addExternalVelocity?.({ x: 0, y: this.lift * clamp(k, 0.15, 1), z: 0 }); } catch (e) {}
   }
 }
-export const sporeLift = M('fern_spore_lift', 'Spore Lift', 'A warm column of drifting spores over a vent: jump or glide into it and it carries you up (gliders soar). Can run on a cycle or a channel', {
+export const sporeLift = M('fern_spore_lift', 'Spore Lift', 'A warm column of drifting spores over a vent: jump or glide into it and it carries you up (gliders soar). Can run on a cycle or a signal', {
   size: [3, 10, 3], tags: ['updraft', 'thermal', 'lift', 'glide', 'vent', 'spores'], camThin: true,
-  props: { height: NP('Height (m)', 10, 2, 64, 0.5, 'Top of the column'), radius: NP('Radius (m)', 1.6, 0.5, 8, 0.1, 'Column radius'), lift: NP('Lift (m/s)', 9, 2, 30, 0.5, 'Upward speed it pushes you to'), cycle: NP('Cycle (s)', 0, 0, 30, 0.5, '0 = always on; otherwise on for 60% of each cycle'), channel: CH('Only while channel') },
+  props: { height: NP('Height (m)', 10, 2, 64, 0.5, 'Top of the column'), radius: NP('Radius (m)', 1.6, 0.5, 8, 0.1, 'Column radius'), lift: NP('Lift (m/s)', 9, 2, 30, 0.5, 'Upward speed it pushes you to'), cycle: NP('Cycle (s)', 0, 0, 30, 0.5, '0 = always on; otherwise on for 60% of each cycle'), channel: CH('Only while signal') },
   buildMesh: (part, kit) => { const H = P(part, 'height', 10, 2, 64), R = P(part, 'radius', 1.6, 0.5, 8); const g = kit.group(); const vent = kit.cyl(R * 0.7, R * 0.9, 0.35, FERN.stoneDark, 12); g.add(vent); const hole = kit.cyl(R * 0.5, R * 0.5, 0.04, 0xf2d24a, 12, { emissive: 0xc8a020 }); hole.position.y = 0.34; g.add(hole);
     const pf = kit.group(); const n = Math.min(24, Math.round(H * 1.2)); for (let i = 0; i < n; i++) { const a = i * 2.4; const s = kit.sphere(0.08, 0xfff0a0, { emissive: 0xb09a30, transparent: true, opacity: 0.8 }); s.castShadow = false; s.position.set(Math.sin(a) * R * 0.6 * ((i % 3) / 3 + 0.3), (i / n) * H, Math.cos(a) * R * 0.6 * ((i % 3) / 3 + 0.3)); pf.add(s); } g.add(pf); g.userData.refs = { puffs: pf }; return g; },
   colliders: (part) => [cyl(P(part, 'radius', 1.6, 0.5, 8) * 0.8, 0.35)], create: (part, ctx) => new SporeLift(part, ctx) });
@@ -209,9 +209,9 @@ class LavaFlow extends Mech {
     if ((this._b = (this._b || 0) - dt) <= 0) { this._b = 0.6; const W = P(this.part, 'width', 6, 1, 64), D = P(this.part, 'depth', 6, 1, 64); burst(this.ctx, 'fire', this.world(((this.t * 7.3) % 1 - 0.5) * W * 0.8, P(this.part, 'thick', 1, 0.2, 8), ((this.t * 3.1) % 1 - 0.5) * D * 0.8), { count: 2 }); }
   }
 }
-export const lavaFlow = M('fern_lava_flow', 'Lava Flow', 'A pool of molten lava (burns and bounces you out). It can rise: while its channel is on, always, or up and down on a cycle, so a volcano level can chase you upward', {
+export const lavaFlow = M('fern_lava_flow', 'Lava Flow', 'A pool of molten lava (burns and bounces you out). It can rise: while its signal is on, always, or up and down on a cycle, so a volcano level can chase you upward', {
   size: [6, 1, 6], tags: ['lava', 'hazard', 'rising', 'volcano', 'liquid'], accepts: ['open', 'close'],
-  props: { width: NP('Width (m)', 6, 1, 64, 0.5, 'Pool width'), depth: NP('Depth (m)', 6, 1, 64, 0.5, 'Pool depth'), thick: NP('Thickness (m)', 1, 0.2, 8, 0.1, 'Height of the lava body'), rise: NP('Rise (m)', 0, 0, 64, 0.5, 'How far it can rise (0 = never moves)'), mode: SP('Rises', ['channel', 'always', 'cycle'], 'channel', 'Channel: while its channel is on. Always: from the start. Cycle: up and down'), speed: NP('Rise speed (m/s)', 0.6, 0.05, 10, 0.05, 'Rising speed'), cycle: NP('Cycle (s)', 20, 2, 300, 1, 'Seconds per up-and-down (Cycle mode)'), channel: CH('Channel') },
+  props: { width: NP('Width (m)', 6, 1, 64, 0.5, 'Pool width'), depth: NP('Depth (m)', 6, 1, 64, 0.5, 'Pool depth'), thick: NP('Thickness (m)', 1, 0.2, 8, 0.1, 'Height of the lava body'), rise: NP('Rise (m)', 0, 0, 64, 0.5, 'How far it can rise (0 = never moves)'), mode: SP('Rises', ['channel', 'always', 'cycle'], 'channel', 'Signal: while its signal is on. Always: from the start. Cycle: up and down'), speed: NP('Rise speed (m/s)', 0.6, 0.05, 10, 0.05, 'Rising speed'), cycle: NP('Cycle (s)', 20, 2, 300, 1, 'Seconds per up-and-down (Cycle mode)'), channel: CH('Signal') },
   buildMesh: (part, kit) => { const W = P(part, 'width', 6, 1, 64), D = P(part, 'depth', 6, 1, 64), T = P(part, 'thick', 1, 0.2, 8); const g = kit.group();
     const body = kit.box(W, T * 0.98, D, FERN.lava, { emissive: 0xc83a10, emissiveIntensity: 0.6 }); g.add(body);
     const surf = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), kit.mat(0xffb02e, { emissive: 0xff6a1a, emissiveIntensity: 0.9 })); surf.position.y = T + 0.005; surf.castShadow = false; g.add(surf);
@@ -251,9 +251,9 @@ class BoneXylophone extends Mech {
   }
 }
 function boneKeyMat(kit) { return kit.mat(FERN.bone, { emissive: FERN.amber, emissiveIntensity: 0 }); }
-export const boneXylophone = M('fern_bone_xylophone', 'Bone Xylophone', 'A row of giant rib bones that ring when you step on them. Step them in the right order (the clue is yours to place: a song, a mural, a townsfolk hint) and its channel turns on', {
+export const boneXylophone = M('fern_bone_xylophone', 'Bone Xylophone', 'A row of giant rib bones that ring when you step on them. Step them in the right order (the clue is yours to place: a song, a mural, a townsfolk hint) and its signal turns on', {
   size: [6, 0.6, 2.4], tags: ['puzzle', 'music', 'bones', 'order', 'sequence'], emits: ['channelOn'],
-  props: { keys: NP('Ribs', 5, 2, 9, 1, 'Number of rib keys'), order: { type: 'text', label: 'Order', default: '13524', tip: 'Key numbers from the left, in the order to step them (e.g. 13524)' }, channel: CH('Channel', 'A') },
+  props: { keys: NP('Ribs', 5, 2, 9, 1, 'Number of rib keys'), order: { type: 'text', label: 'Order', default: '13524', tip: 'Key numbers from the left, in the order to step them (e.g. 13524)' }, channel: CH('Signal', 'A') },
   buildMesh: (part, kit) => { const n = Math.round(P(part, 'keys', 5, 2, 9)); const g = kit.group(); const keys = []; for (let k = 0; k < n; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 2.2 - Math.abs(k - (n - 1) / 2) * 0.12).translate(0, 0.09, 0), boneKeyMat(kit)); m.castShadow = true; m.receiveShadow = true; m.position.set(-n * 0.55 + 0.55 + k * 1.1, 0.18, 0); g.add(m); keys.push(m); const knob = kit.sphere(0.16, FERN.bone); knob.position.set(m.position.x, 0.1, 1.15); g.add(knob); }
     const spine = kit.cyl(0.18, 0.18, n * 1.1 + 0.4, FERN.bone, 8); spine.rotation.z = Math.PI / 2; spine.position.set(n * 0.55 + 0.2, 0.15, -1.15); g.add(spine); g.userData.refs = { keys }; return g; },
   colliders: (part) => [box(Math.round(P(part, 'keys', 5, 2, 9)) * 1.1, 0.36, 2.2)], create: (part, ctx) => new BoneXylophone(part, ctx) });
@@ -276,9 +276,9 @@ class FossilBridge extends Mech {
     const pips = this.refs.pips || []; for (const [i, m] of pips.entries()) m.visible = i < this.got;
   }
 }
-export const fossilBridge = M('fern_fossil_bridge', 'Fossil Bridge', 'A fallen long-necked skeleton by a chasm, missing some bones. Carry Fossil Bones to its pedestal (or turn its channel on): it stands up and its spine becomes a bridge along its facing', {
+export const fossilBridge = M('fern_fossil_bridge', 'Fossil Bridge', 'A fallen long-necked skeleton by a chasm, missing some bones. Carry Fossil Bones to its pedestal (or turn its signal on): it stands up and its spine becomes a bridge along its facing', {
   size: [3, 3, 10], tier: 1, tags: ['bridge', 'bones', 'fossil', 'puzzle', 'carry', 'signature'],
-  props: { need: NP('Bones needed', 3, 1, 8, 1, 'Fossil Bones to bring'), length: NP('Bridge length (m)', 10, 4, 40, 0.5, 'Span along the part\'s facing'), channel: CH('Channel (stands up while on; on when built)') },
+  props: { need: NP('Bones needed', 3, 1, 8, 1, 'Fossil Bones to bring'), length: NP('Bridge length (m)', 10, 4, 40, 0.5, 'Span along the part\'s facing'), channel: CH('Signal (stands up while on; on when built)') },
   buildMesh: (part, kit) => { const L = P(part, 'length', 10, 4, 40), n = Math.round(P(part, 'need', 3, 1, 8)); const g = kit.group(); const F = F_(kit); const ped = F.panel(1.6, 0.8, 1.6, 'stone', 0.05); ped.position.set(0, 0, -1.4); g.add(ped);
     const pips = []; for (let i = 0; i < n; i++) { const pp = kit.sphere(0.12, FERN.bone, { emissive: FERN.amber, emissiveIntensity: 0.4 }); pp.position.set(-0.5 + (i + 0.5) * (1 / n), 0.8, -1.4); pp.visible = false; g.add(pp); pips.push(pp); }
     const skel = kit.group(); skel.position.set(0, 0, 0); const sp = kit.group(); sp.position.y = 1.4;

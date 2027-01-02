@@ -97,11 +97,11 @@ export const meatballProp = defineProp({ id: 'crumb_meatball_ball', franchise: F
 export const nanaNibbles = defineNPC({ id: 'crumb_nana_nibbles', franchise: FR, label: 'Nana Nibbles', idle: 'tap', voice: { pitch: 1.4, rate: 1.1 }, height: 1.2,
   look: { fr: 'crumb', shape: 'round', h: 1.1, body: C.pink, legs: 0x7a5a5a, accent: C.jam, skin: 0xd8c8c0, hat: 'chef', extras: ['apron', 'ears_round', 'tail', 'nose_long'], apron: C.cream, hair: 0xeeeeee, prop: 'tray', tailC: 0xd8c8c0, noseC: C.pink },
   lines: 'Oh my crumbs, a visitor! Welcome to the Crumb Kingdom, dearie.|Everything up here is GIANT. Hobs heat things, freezers chill them.|Melt the butter for a slide, chill the jelly for a trampoline!|{Any tips?>>Light a hob with its knob and stand well back, dear.} {Thanks Nana!}',
-  bark: 'Mind the hobs, dearie!', tags: ['baker', 'mouse', 'granny'], description: 'Nana Nibbles: a kindly mouse grandma baker who explains Heat & Chill. Give her a quest channel or wants.' });
+  bark: 'Mind the hobs, dearie!', tags: ['baker', 'mouse', 'granny'], description: 'Nana Nibbles: a kindly mouse grandma baker who explains Heat & Chill. Give her a quest signal or wants.' });
 export const sirSprinkleton = defineNPC({ id: 'crumb_sir_sprinkleton', franchise: FR, label: 'Sir Sprinkleton', idle: 'sway', voice: { pitch: 0.9, rate: 1 }, height: 1.5,
   look: { fr: 'crumb', shape: 'stout', body: C.mint, legs: C.mintDark, accent: C.butter, skin: 0xffe0f0, hat: 'helmet', hatC: C.steel, extras: ['cape', 'shoulder'], capeC: C.jam, prop: 'spear', hair: 0xff6fa8 },
   lines: 'Halt! Sir Sprinkleton, Knight of the Gumdrop Guard, at your service.|The Head Chef has gone ROGUE. His gloves rampage through the kitchen!|Bring me three Recipe Pages and I shall open the Cake Door.|{I will find them!>H>Splendid! Bravery is the finest sprinkle.} {Maybe later}',
-  bark: 'For the Crumb Kingdom!', tags: ['knight', 'guard', 'quest'], description: 'Sir Sprinkleton: a gumdrop knight who hands out quests (default: switches channel H).' });
+  bark: 'For the Crumb Kingdom!', tags: ['knight', 'guard', 'quest'], description: 'Sir Sprinkleton: a gumdrop knight who hands out quests (default: switches signal H).' });
 export const pipPepperpot = defineNPC({ id: 'crumb_pip_pepperpot', franchise: FR, label: 'Pip Pepperpot', idle: 'hop', voice: { pitch: 1.6, rate: 1.3 }, height: 1.0,
   look: { fr: 'crumb', shape: 'tall', h: 1.0, body: C.porcelain, legs: C.steelDark, accent: C.black, skin: C.porcelain, hat: 'cap', hatC: C.steel, extras: ['scarf'], scarfC: C.jam, hair: 0x2e2e2e },
   lines: 'Achoo! Oh, sorry. I am Pip, a pepper pot. Everyone sneezes near me.|Want to buy something? I sell the best kitchen gear around!|{Show me your wares>shop} {No thanks}',

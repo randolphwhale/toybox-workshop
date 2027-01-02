@@ -8,8 +8,8 @@ export const sig = (ctx, ch) => { try { return !!ch && !!ctx.signals?.get(ch); }
 export const setSig = (ctx, ch, on) => { try { if (ch) ctx.signals?.set(ch, on); } catch (e) {} };
 export const sfxAt = (ctx, n, pos, o) => { try { ctx.audio?.play(n, { pos, ...o }); } catch (e) {} };
 export const fxAt = (ctx, k, pos, o) => { try { ctx.particles?.burst(k, pos, o); } catch (e) {} };
-export const CH = { type: 'channel', label: 'Channel', default: 'A' };
-export const CH0 = { type: 'channel', label: 'Channel (empty = none)', default: '' };
+export const CH = { type: 'channel', label: 'Signal', default: 'A' };
+export const CH0 = { type: 'channel', label: 'Signal (empty = none)', default: '' };
 export const NUM = (label, d, min, max, step = 1) => ({ type: 'number', label, default: d, min, max, step });
 export const BOOL = (label, d) => ({ type: 'bool', label, default: d });
 export const SEL = (label, options, d) => ({ type: 'select', label, options, default: d });

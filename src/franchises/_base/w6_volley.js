@@ -100,7 +100,7 @@ const volleyController = {
     giveRacket: { type: 'bool', label: 'Give the player a racket', default: true },
     balls: { type: 'number', label: 'Dodgeballs', default: 3, min: 1, max: 6, step: 1 },
     winLevel: { type: 'bool', label: 'Winning the match wins the level', default: true },
-    winChannel: { type: 'channel', label: 'Channel ON when you win', default: '' },
+    winChannel: { type: 'channel', label: 'Signal ON when you win', default: '' },
     // table tennis minigame (src/minigames/pingpong)
     minigame: { type: 'bool', label: 'Table tennis: close-up minigame', default: true, tip: 'Off = the old walk-around table tennis' },
     difficulty: { type: 'select', label: 'Table tennis: rival level', options: ['choose', 'auto', 'easy', 'medium', 'hard', 'pro'], default: 'choose', tip: 'choose = the player picks before the match; auto = from the rival skill' },

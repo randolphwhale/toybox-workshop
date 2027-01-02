@@ -8,7 +8,7 @@ import { box, cyl, sensor, sensorCyl, oneWay, hazardVolume } from '../../collisi
 import { Mech, num, bool, str, chan, chanColor, hurtPlayer, spawnPart, despawn } from '../../parts/mech_util.js';
 import { C, G, at, cog, gauge, stack, barrel, puff, bulb, cylX, cylZ, ballC, rivetRow, plank, wagonWheel } from './models.js';
 
-const chProp = { type: 'channel', label: 'Channel', default: 'A' };
+const chProp = { type: 'channel', label: 'Signal', default: 'A' };
 const sigGet = (ctx, ch) => { try { return !!ctx?.signals?.get?.(ch); } catch (e) { return false; } };
 const sigSet = (ctx, ch, on) => { try { ctx?.signals?.set?.(ch, on); } catch (e) {} };
 const mdef = (o) => ({ category: 'contraptions', scaleMode: 'none', tier: 0, ...o, tags: ['steam', 'western', ...(o.tags || [])] });
@@ -38,7 +38,7 @@ class BoilerEnt extends Mech {
   }
 }
 export const boiler = mdef({
-  id: 'gulch_boiler', label: 'Steam Boiler', description: 'Builds steam pressure; at full pressure its channel turns ON. Mode stoke: hit it, press action or pound it to feed the fire', size: [2, 3.4, 2], tags: ['pressure', 'signal', 'source'], linkGroup: 'switch',
+  id: 'gulch_boiler', label: 'Steam Boiler', description: 'Builds steam pressure; at full pressure its signal turns ON. Mode stoke: hit it, press action or pound it to feed the fire', size: [2, 3.4, 2], tags: ['pressure', 'signal', 'source'], linkGroup: 'switch',
   props: { channel: chProp, mode: { type: 'select', label: 'Fire', options: ['always', 'stoke'], default: 'stoke' }, fill: { type: 'number', label: 'Seconds to full', default: 4, min: 0.5, max: 20, step: 0.5 }, burn: { type: 'number', label: 'Burn time (stoke)', default: 15, min: 3, max: 60, step: 1 } },
   buildMesh(part, kit) {
     const F = G(kit); const g = kit.group();
@@ -73,8 +73,8 @@ class ValveEnt extends Mech {
   }
 }
 export const valveWheel = mdef({
-  id: 'gulch_valve_wheel', label: 'Valve Wheel', description: 'Turn it (hit it or press action) to open/close: passes pressure from Input channel to Output channel', size: [1.4, 1.6, 1.2], tags: ['pressure', 'signal', 'logic'], linkGroup: 'switch',
-  props: { input: { type: 'channel', label: 'Input channel', default: 'A' }, channel: { type: 'channel', label: 'Output channel', default: 'B' }, open: { type: 'bool', label: 'Starts open', default: false } },
+  id: 'gulch_valve_wheel', label: 'Valve Wheel', description: 'Turn it (hit it or press action) to open/close: passes pressure from Input signal to Output signal', size: [1.4, 1.6, 1.2], tags: ['pressure', 'signal', 'logic'], linkGroup: 'switch',
+  props: { input: { type: 'channel', label: 'Input signal', default: 'A' }, channel: { type: 'channel', label: 'Output signal', default: 'B' }, open: { type: 'bool', label: 'Starts open', default: false } },
   buildMesh(part, kit) {
     const g = kit.group(); g.add(kit.roundedBox(1.0, 0.3, 1.0, 0.06, C.iron));
     g.add(at(cylX(kit, 0.2, 1.4, C.rust, 12), 0, 1.1, -0.2));
@@ -104,7 +104,7 @@ class PistonEnt extends Mech {
   }
 }
 export const pistonPlatform = mdef({
-  id: 'gulch_piston_platform', label: 'Piston Platform', description: 'Steam piston that lifts its plate while its channel is on (from a Boiler or Valve)', size: [3, 0.8, 3], tags: ['pressure', 'platform', 'signal'], linkGroup: 'switch',
+  id: 'gulch_piston_platform', label: 'Piston Platform', description: 'Steam piston that lifts its plate while its signal is on (from a Boiler or Valve)', size: [3, 0.8, 3], tags: ['pressure', 'platform', 'signal'], linkGroup: 'switch',
   props: { channel: chProp, height: { type: 'number', label: 'Lift height', default: 4, min: 1, max: 14, step: 0.5 }, invert: { type: 'bool', label: 'Invert (down when on)', default: false } },
   buildMesh(part, kit) {
     const F = G(kit); const g = kit.group();
@@ -137,7 +137,7 @@ class PipeEnt extends Mech {
   }
 }
 export const steamPipe = mdef({
-  id: 'gulch_steam_pipe', label: 'Steam Pipe', description: 'Brass-flanged pipe run; puffs while its channel is pressurised. Weak pipes burst after 3 s of pressure into a jet that launches you skyward', size: [4, 1.2, 0.8], tags: ['pressure', 'pipe', 'launcher'], linkGroup: 'switch',
+  id: 'gulch_steam_pipe', label: 'Steam Pipe', description: 'Brass-flanged pipe run; puffs while its signal is pressurised. Weak pipes burst after 3 s of pressure into a jet that launches you skyward', size: [4, 1.2, 0.8], tags: ['pressure', 'pipe', 'launcher'], linkGroup: 'switch',
   props: { channel: chProp, weak: { type: 'bool', label: 'Weak (bursts)', default: false } },
   buildMesh(part, kit) {
     const g = kit.group(); g.add(at(cylX(kit, 0.28, 4, C.rust, 14), 0, 0.8)); for (const x of [-1.9, -0.6, 0.6, 1.9]) g.add(at(cylX(kit, 0.36, 0.14, C.brass, 14), x, 0.8));
@@ -159,7 +159,7 @@ class WhistleEnt extends Mech {
   step(dt) { if (this.tootT > 0) { this.tootT -= dt; if (rand() < dt * 25) this.burst('smoke', this.world(0, 2.1, 0), { count: 1, size: 0.8, speed: 5, color: 0xffffff }); } const b = this.refs.bell; if (b) b.scale.y = 1 + (this.tootT > 0 ? Math.sin(this.t * 50) * 0.05 : 0); }
 }
 export const whistle = mdef({
-  id: 'gulch_steam_whistle', label: 'Pressure Whistle', description: 'Toots a big steam blast whenever its channel switches on', size: [0.8, 2.2, 0.8], tags: ['pressure', 'signal', 'sound'], linkGroup: 'switch',
+  id: 'gulch_steam_whistle', label: 'Pressure Whistle', description: 'Toots a big steam blast whenever its signal switches on', size: [0.8, 2.2, 0.8], tags: ['pressure', 'signal', 'sound'], linkGroup: 'switch',
   props: { channel: chProp },
   buildMesh(part, kit) { const g = kit.group(); g.add(kit.cyl(0.1, 0.12, 1.4, C.iron, 10)); const bell = kit.group(); bell.position.y = 1.4; g.add(bell); bell.add(kit.cyl(0.18, 0.24, 0.55, C.brass, 14)); bell.add(at(kit.cone(0.2, 0.2, C.brassDark, 14), 0, 0.55)); g.add(at(kit.box(0.3, 0.08, 0.3, chanColor(chan(part))), 0, 0.2)); g.userData.refs = { bell }; return g; },
   colliders: () => [cyl(0.25, 2.2)],
@@ -220,7 +220,7 @@ class GeyserEnt extends Mech {
   }
 }
 export const geyser = mdef({
-  id: 'gulch_steam_geyser', label: 'Steam Geyser', description: 'Vent that erupts a column of steam: rides you (and props, enemies) skyward. Timer or channel', size: [2, 0.4, 2], tags: ['launcher', 'pressure'], linkGroup: 'switch',
+  id: 'gulch_steam_geyser', label: 'Steam Geyser', description: 'Vent that erupts a column of steam: rides you (and props, enemies) skyward. Timer or signal', size: [2, 0.4, 2], tags: ['launcher', 'pressure'], linkGroup: 'switch',
   props: { mode: { type: 'select', label: 'Mode', options: ['timer', 'channel'], default: 'timer' }, channel: chProp, period: { type: 'number', label: 'Rest (s)', default: 3, min: 0.5, max: 12, step: 0.5 }, power: { type: 'number', label: 'Launch speed', default: 20, min: 8, max: 34, step: 1 } },
   buildMesh(part, kit) {
     const g = kit.group();
@@ -249,7 +249,7 @@ class GearLiftEnt extends Mech {
   }
 }
 export const gearLift = mdef({
-  id: 'gulch_gear_lift', label: 'Gear Lift', description: 'Cog-cranked elevator: loops, rises while ridden, or follows a channel', size: [3, 6.5, 3], tags: ['elevator', 'platform', 'cog'], linkGroup: 'switch',
+  id: 'gulch_gear_lift', label: 'Gear Lift', description: 'Cog-cranked elevator: loops, rises while ridden, or follows a signal', size: [3, 6.5, 3], tags: ['elevator', 'platform', 'cog'], linkGroup: 'switch',
   props: { height: { type: 'number', label: 'Height', default: 6, min: 1, max: 20, step: 0.5 }, mode: { type: 'select', label: 'Mode', options: ['loop', 'ride', 'channel'], default: 'loop' }, channel: chProp },
   buildMesh(part, kit) {
     const F = G(kit); const H = num(part, 'height', 6); const g = kit.group();
@@ -298,7 +298,7 @@ class PlungerEnt extends Mech {
   }
 }
 export const tntPlunger = mdef({
-  id: 'gulch_tnt_plunger', label: 'TNT Plunger', description: 'Push the plunger (stand on it, hit it or action) to blow every TNT Crate on its channel', size: [1, 1.4, 0.8], tags: ['explosive', 'signal'], linkGroup: 'switch',
+  id: 'gulch_tnt_plunger', label: 'TNT Plunger', description: 'Push the plunger (stand on it, hit it or action) to blow every TNT Crate on its signal', size: [1, 1.4, 0.8], tags: ['explosive', 'signal'], linkGroup: 'switch',
   props: { channel: chProp },
   buildMesh(part, kit) {
     const F = G(kit); const g = kit.group(); g.add(F.panel(0.9, 0.8, 0.7, C.red, 0.06)); g.add(at(kit.box(0.6, 0.2, 0.02, C.cream), 0, 0.4, 0.36)); g.add(at(kit.box(0.94, 0.08, 0.74, chanColor(chan(part))), 0, 0.78));
@@ -318,7 +318,7 @@ class TntEnt extends Mech {
   }
 }
 export const tntCrate = mdef({
-  id: 'gulch_tnt_crate', label: 'TNT Crate', description: 'Blows up on its channel (TNT Plunger) or when caught in another blast: clears Crumble Rock, outlaws, you', size: [1.2, 1.2, 1.2], tags: ['explosive', 'block'], linkGroup: 'switch',
+  id: 'gulch_tnt_crate', label: 'TNT Crate', description: 'Blows up on its signal (TNT Plunger) or when caught in another blast: clears Crumble Rock, outlaws, you', size: [1.2, 1.2, 1.2], tags: ['explosive', 'block'], linkGroup: 'switch',
   props: { channel: chProp, radius: { type: 'number', label: 'Blast radius', default: 3.5, min: 1.5, max: 8, step: 0.5 } },
   buildMesh(part, kit) { const F = G(kit); const g = kit.group(); g.add(F.panel(1.2, 1.2, 1.2, C.red, 0.06)); for (const sz of [-1, 1]) { g.add(at(kit.box(1.0, 0.36, 0.02, C.cream), 0, 0.42, sz * 0.61)); g.add(at(kit.box(0.2, 0.2, 0.03, C.black), 0, 0.5, sz * 0.62)); } for (const y of [0.1, 1.0]) g.add(at(F.trim(1.24, 0.1, 1.24, C.woodDark), 0, y)); g.add(at(kit.box(1.24, 0.1, 1.24, chanColor(chan(part))), 0, 1.12)); return g; },
   colliders: () => [box(1.2, 1.2, 1.2)],
@@ -368,7 +368,7 @@ class SlideEnt extends Mech {
   step(dt) { const prev = this.k; this.k += Math.sign((this.on ? 1 : 0) - this.k) * Math.min(Math.abs((this.on ? 1 : 0) - this.k), dt * 1.2); if (prev !== this.k) { const d = this.k * this.L; _v.set(this.base.x + Math.sin(this.yaw) * d, this.base.y, this.base.z + Math.cos(this.yaw) * d); this.setPose(_v); if (this.refs.dock) this.refs.dock.position.z = -d; } }
 }
 export const valvePlatform = mdef({
-  id: 'gulch_valve_platform', label: 'Steam Bridge Plate', description: 'Riveted plate that slides out (+Z) from its dock while its channel is pressurised', size: [3, 0.5, 3], tags: ['pressure', 'platform', 'bridge'], linkGroup: 'switch',
+  id: 'gulch_valve_platform', label: 'Steam Bridge Plate', description: 'Riveted plate that slides out (+Z) from its dock while its signal is pressurised', size: [3, 0.5, 3], tags: ['pressure', 'platform', 'bridge'], linkGroup: 'switch',
   props: { channel: chProp, reach: { type: 'number', label: 'Slide distance', default: 4, min: 1, max: 12, step: 0.5 } },
   buildMesh(part, kit) { const F = G(kit); const g = kit.group(); g.add(F.panel(3, 0.4, 3, 'brass', 0.05)); g.add(at(F.panel(2.7, 0.06, 2.7, 'rust', 0.02), 0, 0.38)); g.add(rivetRow(kit, 2.6, 0.25, 1.5, 6)); const dock = kit.group(); g.add(dock); dock.add(at(kit.box(3.2, 0.3, 0.6, C.iron), 0, -0.1, -1.8)); dock.add(at(kit.box(3.24, 0.08, 0.62, chanColor(chan(part))), 0, 0.2, -1.8)); g.userData.refs = { dock }; return g; },
   colliders: () => [box(3, 0.4, 3)],

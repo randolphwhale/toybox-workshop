@@ -19,7 +19,7 @@ import { legacyMotion, attachMover } from '../motion/Mover.js';
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const OFF = 0x4a4f5c;
-const chProp = { type: 'channel', label: 'Channel', default: 'A' };
+const chProp = { type: 'channel', label: 'Signal', default: 'A' };
 const isCrouching = (ctx, p) => !!(ctx?.input?.crouch?.held || p?.isPounding || /crouch|pound/i.test(p?.state || ''));
 const playerPound = (p) => !!(p?.isPounding || /pound/i.test(p?.state || ''));
 function sigGet(ctx, ch) { try { return !!ctx?.signals?.get?.(ch); } catch (e) { return false; } }
@@ -135,7 +135,7 @@ const elevator = {
   editorGizmo: (part, kit) => pathGizmo(part, kit, () => platformMesh(part, kit, 'elev'), [0, 8, 0], 0xffe066),
 };
 const signalPlatform = {
-  id: 'signal_platform', category: 'contraptions', label: 'Signal Platform', description: 'Moves to its offset while its channel is ON',
+  id: 'signal_platform', category: 'contraptions', label: 'Signal Platform', description: 'Moves to its offset while its signal is ON',
   size: [3, 0.5, 3], scaleMode: 'xz', linkGroup: 'receiver',
   props: { channel: chProp, inverted: { type: 'bool', label: 'Inverted', default: false }, offset: { type: 'vec3', label: 'Travel offset', default: [0, 0, 6] }, speed: { type: 'number', label: 'Speed', default: 3, min: 0.5, max: 12, step: 0.5 } },
   buildMesh: (part, kit) => { const g = platformMesh(part, kit, 'signal'); track(part, g.children[0], 'receiver'); return g; },
@@ -599,7 +599,7 @@ class SwitchEnt extends Mech {
   }
 }
 const switchDef = {
-  id: 'switch', category: 'contraptions', label: 'Switch', description: 'Step on (or ground-pound) to send a signal on its channel',
+  id: 'switch', category: 'contraptions', label: 'Switch', description: 'Step on (or ground-pound) to send a signal on its signal',
   size: [1.6, 0.6, 1.6], scaleMode: 'xz', linkGroup: 'switch',
   props: {
     channel: chProp,
@@ -716,7 +716,7 @@ class LockedDoorEnt extends Mech {
   }
 }
 const door = {
-  id: 'door', category: 'contraptions', label: 'Signal Door', description: 'Rolls open while its channel is ON (or OFF if inverted)',
+  id: 'door', category: 'contraptions', label: 'Signal Door', description: 'Rolls open while its signal is ON (or OFF if inverted)',
   size: [3, 3.5, 0.7], scaleMode: 'xyz', linkGroup: 'receiver',
   props: { channel: chProp, inverted: { type: 'bool', label: 'Inverted', default: false } },
   buildMesh: (part, kit) => doorMesh(part, kit, false), colliders: doorColliders,
@@ -911,7 +911,7 @@ class WarpEnt extends Mech {
     if (!(l && Math.hypot(l.x, l.z) < 1.4) || (this.kind === 'tube' && on && p?.grounded && !isCrouching(this.ctx, p))) this.armed = true;
     if (this.state === 'idle' && on && this.armed && !p.mounted && (this.kind === 'tele' || isCrouching(this.ctx, p))) {
       const dst = this.part.props?.target||this.partner();
-      if (!dst) { if (this.msgT <= 0) { this.msgT = 3; toast(this.ctx, 'No partner on channel ' + this.channel); } }
+      if (!dst) { if (this.msgT <= 0) { this.msgT = 3; toast(this.ctx, 'No partner on signal ' + this.channel); } }
       else { this.state = 'charge'; this.timer = 0; this.dst = dst; this.sfx(this.kind === 'tube' ? 'pound' : 'whoosh', { pitch: 1.3 }); }
     }
     if (this.state === 'charge') {
@@ -945,7 +945,7 @@ class WarpEnt extends Mech {
   dispose() { this.set.delete(this); }
 }
 const teleporter = {
-  id: 'teleporter', category: 'contraptions', label: 'Teleporter Pad', description: 'Beams you to the next pad on the same channel',
+  id: 'teleporter', category: 'contraptions', label: 'Teleporter Pad', description: 'Beams you to the next pad on the same signal',
   size: [2.2, 1.9, 2.2], scaleMode: 'radial', linkGroup: 'teleporter', doorway: { top: 0.36, blank: 'Its pair' },
   props: { channel: chProp, target:warpTarget, entrance:{type:'text',label:'Arrive at',default:'',hidden:true} },
   buildMesh: teleMesh, colliders: () => [cyl(1.0, 0.33), ...[0,1,2].map(i=>cyl(.105,1.4,[.95*Math.sin(i*2*Math.PI/3),.3,.95*Math.cos(i*2*Math.PI/3)]))],
@@ -1081,7 +1081,7 @@ class BridgeEnt extends Mech {
   }
 }
 const bridge = {
-  id: 'bridge', category: 'contraptions', label: 'Pop-out Bridge', description: 'Planks slide out while its channel is ON',
+  id: 'bridge', category: 'contraptions', label: 'Pop-out Bridge', description: 'Planks slide out while its signal is ON',
   size: [2.6, 0.5, 9.6], sizeFor:part=>[2.6,.7,bridgeCount(part)+1.6], scaleMode:'xyz', scaleLimits:[.5,5], linkGroup: 'receiver',
   props: { channel: chProp, inverted: { type: 'bool', label: 'Inverted', default: false },
     plankCount:{type:'number',label:'Planks',default:8,min:1,max:32,step:1,tip:'Each plank adds one unit of length before scaling.'},

@@ -31,7 +31,12 @@ ok('every Brick is a block of its own: it hops and breaks alone, in a few lumps 
 { const def = registry.getDef('brick_block'), size = (scale) => { const g = def.buildMesh({ id: 'x', type: def.id, pos: [0, 0, 0], scale, props: {} }, kit); g.scale.set(...scale); g.updateMatrixWorld(true); return [new THREE.Box3().setFromObject(g), tris(g)]; }, one = size([1, 1, 1])[1];
   for (const s of [[1, 1, 1], [2, 1, 1], [3, 2, 1], [1, 4, 1], [0.5, 0.5, 0.5], [2.4, 1, 1], [40, 3, 1]]) { const [b, t] = size(s), v = b.getSize(new THREE.Vector3()).toArray(); v.forEach((q, i) => assert(Math.abs(q - s[i]) < 0.02 * Math.max(1, s[i]), `${s}: ${v}`)); if (s.every(Number.isInteger) && s[0] < 14) assert(Math.abs(t / one - s[0] * s[1] * s[2]) < 0.25 * s[0] * s[1] * s[2], `${s} has as many bricks as it has metres: ${t / one}`); }
   const s = play([P('brick_block', [0, 0, 0], { scale: [6, 4, 3] })]); live(s, 'brick_block')[0].onHit({ kind: 'explosion', from: s.p }, s.w.ctx); s.run(3); const bits = live(s, 'brick_bits')[0]; assert(bits.bits.length <= 3, 'a large one stays cheap to break'); s.run(45); assert(!live(s, 'brick_bits').length); }
-ok('a larger one has more bricks, not larger ones');
+ok('an old one, stretched into a wall, still has bricks of a metre block');
+{ // made larger it is one block with larger bricks, in three courses as ever, and it breaks into lumps as much larger (w, 2027-01-02)
+  const def = registry.getDef('brick_block'), at = (k) => { const g = def.buildMesh({ id: 'x', type: def.id, pos: [0, 0, 0], scale: [k, k, k], props: {} }, kit); g.scale.set(k, k, k); g.updateMatrixWorld(true); return [tris(g), new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).x]; };
+  assert.equal(def.scaleMode, 'uniform'); for (const k of [0.5, 2, 3.5]) { assert.equal(at(k)[0], at(1)[0]); assert(Math.abs(at(k)[1] - k) < 0.02 * k); }
+  const wide = (k) => { const s = play([P('brick_block', [0, 0, 0], { scale: [k, k, k] })]); live(s, 'brick_block')[0].onHit({ kind: 'explosion', from: s.p }, s.w.ctx); s.run(14); const b = live(s, 'brick_bits')[0]; b.object3D.updateMatrixWorld(true); return new THREE.Box3().setFromObject(b.object3D, true).getSize(new THREE.Vector3()).x; }, one = wide(1), three = wide(3); assert(three > one * 2.5, `${one} ${three}`); }
+ok('a larger one has larger bricks and breaks larger');
 
 // mortar = the vertices painted from the mortar cell of the atlas (its left edge, below the brick faces)
 { const def = registry.getDef('brick_block'), out = (x) => { let far = 0, seen = 0; def.buildMesh({ id: 'x', type: def.id, pos: [x, 0, 0], scale: [1, 1, 1], props: {} }, kit).traverse((m) => { if (!m.isMesh) return; const { position: p, uv } = m.geometry.attributes;

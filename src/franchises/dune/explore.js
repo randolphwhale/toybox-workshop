@@ -56,7 +56,7 @@ class MirrorSeal extends Mech {
     if (this.eye?.material) this.eye.material.emissiveIntensity = 0.1 + (this.k / need) * 1.4;
   }
 }
-export const mirrorSeal = mech('dune_mirror_seal', 'Mirror Seal', 'EXPLORATION: a stone seal with a sun glyph that opens only to LIGHT: keep a sunbeam on the glyph for a moment (bounce one in with mirrors, or fire a Sunmirror sun lance). Stays open by default; channel on when open',
+export const mirrorSeal = mech('dune_mirror_seal', 'Mirror Seal', 'EXPLORATION: a stone seal with a sun glyph that opens only to LIGHT: keep a sunbeam on the glyph for a moment (bounce one in with mirrors, or fire a Sunmirror sun lance). Stays open by default; signal on when open',
   [3.2, 4.2, 0.8], { category: 'contraptions', tags: ['dune', 'exploration', 'gate', 'light', 'beam', 'door'], props: { channel: CH0, hold: { type: 'number', label: 'Light needed (s)', default: 1, min: 0.1, max: 6, step: 0.1 }, stays: BOOL('Stays open', true) } },
   (part, kit) => { const F = D(kit); const g = kit.group(); for (const sx of [-1, 1]) { const p = tombBlock(kit, 0.6, 4.2, 0.8, {}); p.position.x = sx * 1.3; g.add(p); } const lin = tombBlock(kit, 3.2, 0.5, 0.9, { band: true }); lin.position.y = 3.9; g.add(lin);
     const slab = kit.group(); slab.name = 'slab'; g.add(slab); const s = F.panel(2, 3.9, 0.5, 'stoneDark', 0.05); slab.add(s); const d = kit.mesh(new THREE.CircleGeometry(0.5, 24), kit.mat(0xffd65a, { emissive: 0xffb020, emissiveIntensity: 0.1 })); d.name = 'eye'; d.position.set(0, 2.2, 0.26); slab.add(d); const gl = glyph(kit, 'sun', 0.9, 'gold'); gl.position.set(0, 1.45, 0.27); slab.add(gl); return g; },

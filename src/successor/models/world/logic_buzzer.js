@@ -16,5 +16,5 @@ export default {
   animate(g, t, { on } = {}) { pose(g, on ? 1 : 0, t); },
   variants: [{ label: 'Quiet', opts: {} }, { label: 'Ringing', opts: { on: true } }],
   hitbox: [{ type: 'box', size: [1, 1.2, 0.34], note: 'solid arch and bell' }],
-  notes: 'A big gold bell in a fat red arch. When its channel turns on the bell swings hard and rings. It is one solid piece.',
+  notes: 'A big gold bell in a fat red arch. When its signal turns on the bell swings hard and rings. It is one solid piece.',
 };

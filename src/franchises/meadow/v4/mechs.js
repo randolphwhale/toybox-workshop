@@ -58,9 +58,9 @@ class Beanstalk extends Mech {
 }
 const leafY = (H, every) => { const out = []; for (let y = every; y <= H - 0.5; y += every) out.push(y); return out; };
 const beanstalk = M({ id: 'meadow_beanstalk_seed', label: 'Beanstalk Seed', size: [2.6, 12, 2.6], tags: ['beanstalk', 'grow', 'climb', 'pole', 'vine', 'water', 'signature'],
-  description: 'A magic bean in a mound of soil. Water it (watering can, sprinkler, rain barrel, rain), switch its channel or let it grow at the start, and a climbable beanstalk shoots up with leaf platforms unfurling up its sides.',
+  description: 'A magic bean in a mound of soil. Water it (watering can, sprinkler, rain barrel, rain), switch its signal or let it grow at the start, and a climbable beanstalk shoots up with leaf platforms unfurling up its sides.',
   props: { height: CN('Height (m)', 12, 3, 60, 1, 'How tall the stalk grows'), growTime: CN('Grow time (s)', 4, 0.2, 30, 0.2, 'Seconds to full height'), leafEvery: CN('Leaf every (m)', 3, 1.5, 10, 0.5, 'Spacing of the leaf platforms (alternating sides)'),
-    trigger: CS('Grows when', ['water', 'channel', 'start', 'seed'], 'water', 'Water: any watering nearby. Channel: its channel turns on. Start: grows as the level begins. Seed: a Golden Seed is brought to it'), channel: CH(), wilt: CN('Wilts after (s)', 0, 0, 120, 1, '0 = stays grown') },
+    trigger: CS('Grows when', ['water', 'channel', 'start', 'seed'], 'water', 'Water: any watering nearby. Signal: its signal turns on. Start: grows as the level begins. Seed: a Golden Seed is brought to it'), channel: CH(), wilt: CN('Wilts after (s)', 0, 0, 120, 1, '0 = stays grown') },
   emits: ['beanstalkGrown'], accepts: ['grow', 'wilt', 'appear', 'toggle'],
   colliders: (part) => { const H = clamp(num(part, 'height', 12), 3, 60), every = Math.max(1.5, num(part, 'leafEvery', 3)); return [climbVolume('pole', 0.7, H, 0.7, [0, 0.3, 0]), ...leafY(H, every).map((y, i) => oneWay(1.6, 0.25, 1.4, [(i % 2 ? -1 : 1) * 1.05, y, 0]))]; },
   buildMesh: (part, kit) => {
@@ -117,7 +117,7 @@ class Bloom extends Mech {
   dispose() { this.set.delete(this); }
 }
 const bloom = M({ id: 'meadow_bloom_platform', label: 'Bloom Platform', size: [3, 2, 3], tags: ['flower', 'bloom', 'platform', 'timed', 'beat', 'sun', 'day', 'night', 'signature'],
-  description: 'A giant flower whose open petals are a platform; closed, it is only a bud you fall through. Pick what opens it: the beat of the music (A/B with Invert), day or night, rain, a Sun Lens beam on it, or a channel.',
+  description: 'A giant flower whose open petals are a platform; closed, it is only a bud you fall through. Pick what opens it: the beat of the music (A/B with Invert), day or night, rain, a Sun Lens beam on it, or a signal.',
   props: { rule: CS('Opens with', ['beat', 'day', 'night', 'sun', 'rain', 'channel'], 'beat', 'What makes it open'), beats: CN('Beats open', 2, 1, 16, 1, 'Beat rule: beats open, then the same closed'), invert: CB('Invert', false, 'Open when the rule says closed (pair two for A/B paths)'), channel: CH() },
   colliders: () => [box(2.8, 0.3, 2.8, [0, 1.7, 0])],
   buildMesh: (part, kit) => { const g = kit.group(); g.add(kit.cyl(0.14, 0.18, 1.75, MW.stem, 8)); for (const sx of [-1, 1]) { const l = leafPad(kit, 0.45); l.position.set(sx * 0.4, 0.6, 0); l.rotation.z = sx * 0.4; g.add(l); }
@@ -172,7 +172,7 @@ class Sprout extends Mech {
   apply() { if (this.cube) this.cube.scale.set(1, Math.max(0.01, this.k), 1); this.setColEnabled(1, this.k > 0.9); }
 }
 const sprout = M({ id: 'meadow_sprout_block', label: 'Sprout Block', size: [2, 2, 2], tags: ['sprout', 'hedge', 'grow', 'water', 'block', 'timed', 'signature'],
-  description: 'A patch of tilled soil with a seedling. Water it (watering can, sprinkler, rain barrel or rain) or switch its channel and it bursts into a solid hedge cube for a while, then withers back. Rows of them make bridges you grow as you go.',
+  description: 'A patch of tilled soil with a seedling. Water it (watering can, sprinkler, rain barrel or rain) or switch its signal and it bursts into a solid hedge cube for a while, then withers back. Rows of them make bridges you grow as you go.',
   props: { life: CN('Stays grown (s)', 8, 0, 120, 1, '0 = stays for good'), channel: CH() }, accepts: ['grow', 'appear'],
   colliders: () => [box(2, 0.25, 2, [0, 0, 0]), box(2, 2, 2, [0, 0, 0])],
   buildMesh: (part, kit) => { const g = kit.group(); g.add(kit.roundedBox(2, 0.25, 2, 0.06, MW.dirt)); for (let i = 0; i < 3; i++) g.add(at(kit.box(1.8, 0.04, 0.16, MW.burrow), 0, 0.25, -0.6 + i * 0.6)); const s = kit.group(); s.position.y = 0.25; s.add(kit.cyl(0.03, 0.03, 0.3, MW.stem, 5)); for (const sx of [-1, 1]) { const l = leafPad(kit, 0.12); l.position.set(sx * 0.1, 0.28, 0); l.rotation.z = sx * 0.5; s.add(l); } g.add(s);
@@ -189,7 +189,7 @@ class Lens extends Mech {
   dispose() { this.set.delete(this); }
 }
 const lens = M({ id: 'meadow_sun_lens', label: 'Sun Lens', size: [1.4, 2.2, 1.4], tags: ['sun', 'lens', 'beam', 'light', 'puzzle', 'rotate', 'signature'],
-  description: 'A brass magnifying glass on a stand that focuses sunlight into a beam along its facing. Sun-rule Bloom Platforms in the beam open. Hit it (or a rule) to turn it an eighth; useless at night. Its channel is on while it lights a bloom.',
+  description: 'A brass magnifying glass on a stand that focuses sunlight into a beam along its facing. Sun-rule Bloom Platforms in the beam open. Hit it (or a rule) to turn it an eighth; useless at night. Its signal is on while it lights a bloom.',
   props: { range: CN('Beam length (m)', 14, 2, 40, 0.5, 'How far the sunbeam reaches'), channel: CH() }, emits: ['lensTurned'], accepts: ['rotate', 'toggle'],
   colliders: () => [cyl(0.5, 1.2, [0, 0, 0])],
   buildMesh: (part, kit) => { const R = Math.max(2, num(part, 'range', 14)); const g = kit.group(); g.add(kit.cyl(0.5, 0.6, 0.3, MW.stone, 12)); g.add(at(kit.cyl(0.07, 0.07, 1.2, 0xc8a050, 6), 0, 0.3, 0)); const ring = kit.torus(0.45, 0.07, 0xd8b050); ring.position.set(0, 1.12, 0); g.add(ring); const glass = kit.cyl(0.42, 0.42, 0.06, 0xbfe8ff, 20, { transparent: true, opacity: 0.6 }); glass.rotation.x = Math.PI / 2; glass.position.set(0, 1.6, 0.03); g.add(glass);
@@ -358,7 +358,7 @@ class HiveGate extends Mech {
   }
 }
 const hiveGate = M({ id: 'meadow_beehive_gate', label: 'Beehive Gate', size: [3.6, 4, 1.2], tags: ['gate', 'door', 'honey', 'deliver', 'hive', 'count', 'lock'],
-  description: 'A door in a giant beehive. Bring it Honey Jars (carry or throw them into the hive mouth): the lamps fill one by one, and at the set number the comb door rises. Its channel turns on when it opens.',
+  description: 'A door in a giant beehive. Bring it Honey Jars (carry or throw them into the hive mouth): the lamps fill one by one, and at the set number the comb door rises. Its signal turns on when it opens.',
   props: { need: CN('Honey jars needed', 3, 1, 8, 1, 'How many jars open it'), channel: CH() }, emits: ['gateOpened'], accepts: ['open'],
   colliders: () => [box(1.66,2.4,.26,[0,0,.6]),
     ...[-1,1].flatMap(side=>[box(.82,.8,1.7,[side*1.24,0,-.2]),box(.64,.8,1.5,[side*1.15,.8,-.2]),box(.42,.8,1.3,[side*1.04,1.6,-.2])]),
@@ -383,7 +383,7 @@ class Turnstile extends Mech {
   }
 }
 const turnstile = M({ id: 'meadow_turnstile_flower', label: 'Turnstile Flower', size: [3.2, 2.4, 0.6], tags: ['turnstile', 'one way', 'gate', 'flower', 'counter'],
-  description: 'A big four-petal flower on a spindle: walk through from the front (stem side) and its petals turn to let you pass, but it will not turn back. Each pass pulses its channel and counts for rules.',
+  description: 'A big four-petal flower on a spindle: walk through from the front (stem side) and its petals turn to let you pass, but it will not turn back. Each pass pulses its signal and counts for rules.',
   props: { channel: CH() }, emits: ['turnstilePass'],
   colliders: () => [box(3.2, 2.4, 0.4, [0, 0, 0.15])],
   buildMesh: (part, kit) => { const g = kit.group(); g.add(kit.cyl(0.12, 0.16, 2.2, MW.stem, 8)); const rot = kit.group(); rot.name = 'rot'; rot.position.y = 1.2; for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; const pv = kit.group(); pv.rotation.y = a; const p = kit.blob(0.55, i % 2 ? MW.pink : 0xffd0e4, undefined, 2.6, 1.6, 0.18); p.position.set(0.85, -0.85, 0); pv.add(p); rot.add(pv); } rot.add(at(kit.sphere(0.25, MW.sun), 0, 0.85, 0)); g.add(rot); for (const sx of [-1, 1]) g.add(at(kit.cyl(0.08, 0.08, 2.4, MW.wood, 6), sx * 1.55, 0, 0)); return g; },
@@ -462,7 +462,7 @@ class Bell extends Mech {
   }
 }
 const bell = M({ id: 'meadow_bellflower_spring', label: 'Bellflower Spring', size: [2.4, 1.6, 2.4], tags: ['spring', 'bounce', 'bell', 'flower', 'chain', 'combo', 'trampoline'],
-  description: 'An upturned bellflower that rings and springs you up. Land on bellflowers again within a moment for a higher note and a higher bounce (three tiers): chain them to climb. The third note pulses its channel.',
+  description: 'An upturned bellflower that rings and springs you up. Land on bellflowers again within a moment for a higher note and a higher bounce (three tiers): chain them to climb. The third note pulses its signal.',
   props: { bounce: CN('First bounce (m/s)', 14, 6, 30, 0.5, 'Bounce speed of the first note'), channel: CH() }, emits: ['bellChime'],
   colliders: () => [box(2.0, 1.5, 2.0, [0, 0, 0])],
   buildMesh: (part, kit) => { const g = kit.group(); g.add(kit.cyl(0.25, 0.3, 0.6, MW.stem, 8)); for (const sx of [-1, 1]) { const l = leafPad(kit, 0.5); l.position.set(sx * 0.7, 0.15, 0); g.add(l); } const cup = kit.group(); cup.name = 'cup'; cup.position.y = 0.5; cup.add(kit.cyl(1.15, 0.45, 1.0, 0x9a80f0, 16)); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; cup.add(at(kit.cone(0.3, 0.35, 0x9a80f0, 6), Math.sin(a) * 1.05, 0.95, Math.cos(a) * 1.05)); } cup.add(at(kit.cyl(1.0, 1.0, 0.04, 0xd8ccff, 16), 0, 0.98, 0)); g.add(cup); return g; },

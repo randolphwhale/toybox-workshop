@@ -286,7 +286,7 @@ const decathlonController = {
   props: {
     radius: { type: 'number', label: 'Event search radius (m)', default: 160, min: 10, max: 400, step: 10 },
     winLevel: { type: 'bool', label: 'A decathlon medal wins the level', default: false },
-    winChannel: { type: 'channel', label: 'Channel ON on a decathlon medal', default: '' },
+    winChannel: { type: 'channel', label: 'Signal ON on a decathlon medal', default: '' },
   },
   buildMesh: safeMesh('decathlon_controller', podiumMesh),
   colliders: () => [box(1.5, 1.2, 1.6, [0, 0, -1]), box(1.5, 0.8, 1.6, [-1.5, 0, -1]), box(1.5, 0.5, 1.6, [1.5, 0, -1])],
@@ -355,7 +355,7 @@ const bnbController = {
     skill: { type: 'number', label: 'Rival skill (1-5)', default: 3, min: 1, max: 5, step: 1 },
     fence: { type: 'number', label: 'Home run distance (m)', default: BNB.fence, min: 15, max: 120, step: 1 },
     winLevel: { type: 'bool', label: 'Winning the game wins the level', default: false },
-    winChannel: { type: 'channel', label: 'Channel ON when you win', default: '' },
+    winChannel: { type: 'channel', label: 'Signal ON when you win', default: '' },
   },
   buildMesh: safeMesh('bnb_controller', boardMesh),
   colliders: () => [box(0.3, 4.2, 0.3, [-2, 0, 0]), box(0.3, 4.2, 0.3, [2, 0, 0]), box(5.4, 2.6, 0.4, [0, 4, 0])],

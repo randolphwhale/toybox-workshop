@@ -113,7 +113,7 @@ export const PROFILES = [
   { id: 'halfpipe', label: 'Half-pipe', key: '5', tip: 'U-shaped trough for skating and jumping', glyph: SVG('<path d="M3 5 C3 18 6 19 16 19 S29 18 29 5"/>'), d: { width: 8, height: 3 } },
   { id: 'tube', label: 'Tube', key: '6', tip: 'Closed walk-in pipe', glyph: SVG('<circle cx="16" cy="11" r="8"/><circle cx="16" cy="11" r="5"/>'), d: { width: 4 } },
   { id: 'slide', label: 'Slide', key: '7', tip: 'Banked slippery chute', glyph: SVG('<path d="M3 6 C6 18 26 18 29 6"/><path d="M8 4 L11 9" stroke-width="1.6"/>'), d: { width: 3, autoBank: 80 } },
-  { id: 'trench', label: 'Trench', key: '8', tip: 'Sunken channel: a river bed you can fill with water', glyph: SVG('<path d="M2 8 H7 C7 18 9 18 16 18 S25 18 25 8 H30"/>'), d: { width: 4, height: 1.5 } },
+  { id: 'trench', label: 'Trench', key: '8', tip: 'Sunken signal: a river bed you can fill with water', glyph: SVG('<path d="M2 8 H7 C7 18 9 18 16 18 S25 18 25 8 H30"/>'), d: { width: 4, height: 1.5 } },
   { id: 'track', label: 'Kart track', key: '9', tip: 'Wide race road with red-white kerbs and a start line', glyph: SVG('<path d="M2 15 L6 13 H26 L30 15"/><path d="M6 17 h4 M14 17 h4 M22 17 h4" stroke-width="2.6"/>'), d: { width: 10, autoBank: 60 } },
 ].filter((p) => RIBBON_PROFILES.includes(p.id));
 const OLD = new Set(['road', 'track']); // the Road tool draws these now (tools/road.js); a ribbon that is one stays one

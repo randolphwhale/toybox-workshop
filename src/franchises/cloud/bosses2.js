@@ -199,7 +199,7 @@ class Nimbostratus extends Foe {
 }
 export const nimbostratus = enemy('cloud_headmaster_nimbostratus', 'Headmaster Nimbostratus', 'MINI-BOSS final exam. A storm-giant examiner sets three graded trials in one arena: a GLIDE SLALOM through rings, a CROSSWIND beacon run in a shifting gale, then a DUEL ON THE TILTING DECK. Fail a trial (time out or fall) and you repeat only that one. He can only be hurt in the duel.', [3, 4.6, 3],
   { tags: ['boss', 'miniboss', 'academy', 'exam', 'storm', 'trials'], tier: 2, boss: true, max: 1,
-    props: { hp: HP(9), arena: NUMP('Arena radius (m)', 10, 5, 30, 1, 'Where his rings and beacons go'), timeLimit: NUMP('Trial time (s)', 28, 10, 90, 1, 'Seconds for the slalom and crosswind trials'), fallDepth: NUMP('Fail depth (m)', 6, 2, 30, 1, 'Dropping this far below him fails the trial'), vaneChannel: { type: 'channel', label: 'Vane channel', default: 'exam', tip: 'Wind Vanes on this channel turn with his crosswind' }, loot: LOOT('goal_star') } },
+    props: { hp: HP(9), arena: NUMP('Arena radius (m)', 10, 5, 30, 1, 'Where his rings and beacons go'), timeLimit: NUMP('Trial time (s)', 28, 10, 90, 1, 'Seconds for the slalom and crosswind trials'), fallDepth: NUMP('Fail depth (m)', 6, 2, 30, 1, 'Dropping this far below him fails the trial'), vaneChannel: { type: 'channel', label: 'Vane signal', default: 'exam', tip: 'Wind Vanes on this signal turn with his crosswind' }, loot: LOOT('goal_star') } },
   (part, kit) => {
     const F = CK(kit); const r = F.rigBase(4.4); const g = kit.group(); r.inner.add(g);
     const body = puff(kit, 2.6, 2.4, 2.2, F.m('storm')); body.position.y = 0.4; g.add(body);

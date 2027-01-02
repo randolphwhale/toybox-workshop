@@ -12,7 +12,7 @@ import { SF, hullBlock, glowMat, glassMat, at, rockLump, ringFlat, thruster, CYA
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const N = (label, d, min, max, step = 1) => ({ type: 'number', label, default: d, min, max, step });
 const B = (label, d) => ({ type: 'bool', label, default: d });
-const CH = (label = 'Channel') => ({ type: 'channel', label, default: 'A' });
+const CH = (label = 'Signal') => ({ type: 'channel', label, default: 'A' });
 const SEL = (label, options, d) => ({ type: 'select', label, options, default: d });
 const M = (id, label, description, size, buildMesh, colliders, Cls, o = {}) => ({
   id: 'star_' + id, category: o.category || 'contraptions', label, description, size, scaleMode: o.scaleMode || 'none', tier: o.tier ?? 0,
@@ -500,10 +500,10 @@ export const MECHS = [
     { props: { radius: N('Radius', 6, 2, 20, 0.5), gravity: N('Gravity left', 0.35, 0, 0.9, 0.05), centerY: N('Centre height', 3, 0, 20, 0.5) }, tags: ['gravity', 'zone', 'moon'] }),
   M('planetoid', 'Planetoid', 'Tiny walkable moon with an atmosphere: low gravity and an inward pull near it', [6, 6, 6], bPlanet, cPlanet, class extends LowGravZone { constructor(part, ctx) { super(part, ctx); const s = num(part, 'size', 3); this.R = s * 2; this.cy = s; this.k = 0.3; this.pull = num(part, 'pull', 4); } },
     { category: 'land', props: { ...moonSettings,size: N('Radius', 3, 1, 10, 0.5), style: SEL('Style', ['rock', 'ice', 'gas', 'candy', 'moss'], 'rock'), pull: N('Classic pull', 4, 0, 12, 0.5) }, tags: ['planet', 'moon', 'sphere', 'gravity', 'signature'], tier: 0 }),
-  M('energy_bridge', 'Energy Bridge', 'Hard-light bridge that appears while its channel is on', [2.6, 0.6, 8], bBridge, (part) => [box(2.2, 0.12, num(part, 'length', 8), [0, 0, 0]), box(2.6, 0.6, 0.6, [0, -0.3, -num(part, 'length', 8) / 2]), box(2.6, 0.6, 0.6, [0, -0.3, num(part, 'length', 8) / 2])].map((c, i) => (i === 0 ? { ...c, offset: [0, -0.06, 0] } : c)), EnergyBridge,
-    { props: { channel: CH(), invert: B('Invert (on when channel off)', false), length: N('Length', 8, 2, 20, 1) }, tags: ['bridge', 'signal', 'light'] }),
+  M('energy_bridge', 'Energy Bridge', 'Hard-light bridge that appears while its signal is on', [2.6, 0.6, 8], bBridge, (part) => [box(2.2, 0.12, num(part, 'length', 8), [0, 0, 0]), box(2.6, 0.6, 0.6, [0, -0.3, -num(part, 'length', 8) / 2]), box(2.6, 0.6, 0.6, [0, -0.3, num(part, 'length', 8) / 2])].map((c, i) => (i === 0 ? { ...c, offset: [0, -0.06, 0] } : c)), EnergyBridge,
+    { props: { channel: CH(), invert: B('Invert (on when signal off)', false), length: N('Length', 8, 2, 20, 1) }, tags: ['bridge', 'signal', 'light'] }),
   M('laser_grid', 'Laser Grid', 'Wall of laser beams: timed, signal-off or always on', [5, 2.6, 0.6], bGrid, (part) => { const w = num(part, 'width', 4); return [box(0.4, 2.6, 0.5, [-(w / 2 + 0.2), 0, 0]), box(0.4, 2.6, 0.5, [w / 2 + 0.2, 0, 0])]; }, LaserGrid,
-    { props: { width: N('Width', 4, 1, 12, 0.5), mode: SEL('Mode', ['timed', 'signal', 'always'], 'timed'), period: N('Cycle (s)', 3, 1, 10, 0.5), channel: CH('Channel (off while on)') }, tags: ['laser', 'hazard', 'gate'] }),
+    { props: { width: N('Width', 4, 1, 12, 0.5), mode: SEL('Mode', ['timed', 'signal', 'always'], 'timed'), period: N('Cycle (s)', 3, 1, 10, 0.5), channel: CH('Signal (off while on)') }, tags: ['laser', 'hazard', 'gate'] }),
   M('tractor_beam', 'Tractor Beam', 'Green beam that hauls you and props toward its emitter', [1.8, 2, 10], bTractor, () => [box(1.8, 1.8, 1.4, [0, 0, -0.2])], TractorBeam,
     { props: { length: N('Length', 10, 3, 30, 0.5), strength: N('Strength', 6, 1, 16, 0.5), push: B('Push instead', false), mode: SEL('Mode', ['always', 'signal'], 'always'), channel: CH() }, tags: ['beam', 'pull', 'magnet'], tier: 1 }),
   M('launch_rail', 'Launch Rail', 'Catapult rail: step on the sled to be flung forward', [2, 0.6, 6], bRail, () => [box(2, 0.3, 6)], LaunchRail,
@@ -514,8 +514,8 @@ export const MECHS = [
     { props: { mode: SEL('Opens', ['auto', 'signal'], 'auto'), channel: CH(), invert: B('Invert', false) }, tags: ['door', 'gate', 'airlock'] }),
   M('hangar_door', 'Hangar Door', 'Huge striped hangar door that opens on a signal', [7.4, 6.2, 1], bDoor(6, 5.4), () => [box(0.7, 6.2, 1, [-3.35, 0, 0]), box(0.7, 6.2, 1, [3.35, 0, 0]), box(7.4, 0.7, 1, [0, 5.5, 0]), box(6, 5.4, 0.4)], HangarDoor,
     { props: { mode: SEL('Opens', ['signal', 'auto'], 'signal'), channel: CH(), invert: B('Invert', false) }, tags: ['door', 'gate', 'hangar'], tier: 1 }),
-  M('warp_gate', 'Warp Gate', 'Step through to exit at the other gate on the same channel. Props and shots warp too', [2.8, 3.2, 1.2], bGate, () => [box(0.4, 3, 0.6, [-1.3, 0, 0]), box(0.4, 3, 0.6, [1.3, 0, 0]), box(2.8, 0.3, 1.2)], WarpGate,
-    { props: { channel: CH('Pair channel') }, tags: ['portal', 'teleport', 'warp'], tier: 1 }),
+  M('warp_gate', 'Warp Gate', 'Step through to exit at the other gate on the same signal. Props and shots warp too', [2.8, 3.2, 1.2], bGate, () => [box(0.4, 3, 0.6, [-1.3, 0, 0]), box(0.4, 3, 0.6, [1.3, 0, 0]), box(2.8, 0.3, 1.2)], WarpGate,
+    { props: { channel: CH('Pair signal') }, tags: ['portal', 'teleport', 'warp'], tier: 1 }),
   M('landing_pad', 'Starport Landing Pad', 'Pad that sets your checkpoint, refills oxygen and repairs ships', [6, 0.5, 6], bPad, () => [cyl(2.9, 0.45)], LandingPad, { props: {}, tags: ['checkpoint', 'pad', 'refuel'] }),
   { id: 'star_fuel_tank', category: 'contraptions', label: 'Fuel Tank', description: 'Red fuel canister: hit it and stand clear!', size: [1.3, 2, 1.3], scaleMode: 'none', tier: 0, tags: ['star', 'barrel', 'explosive', 'bomb'], props: {}, buildMesh: bFuel, colliders: () => [cyl(0.62, 1.9)], create: (part, ctx) => new FuelTank(part, ctx) },
   M('turret', 'Turret Emplacement', 'Mountable twin pulse cannon. Steer left/right, attack or jump to fire', [2.6, 2, 2.6], bTurret, () => [cyl(1.2, 0.5)], Turret, { props: {}, tags: ['cannon', 'gun', 'mountable', 'turret'], tier: 1 }),

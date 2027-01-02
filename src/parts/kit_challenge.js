@@ -39,7 +39,7 @@ const N = (label, def, min, max, step, tip, extra) => ({ type: 'number', label, 
 const B = (label, def, tip) => ({ type: 'bool', label, default: def, tip });
 const S = (label, options, def, tip) => ({ type: 'select', label, options, default: def, tip });
 const T = (label, def, tip) => ({ type: 'text', label, default: def, tip });
-const CH = (label = 'Signal channel', def = '', tip = 'Channel to pulse (leave empty for none). Rules can listen for it') => ({ type: 'text', label, default: def, tip, channel: true });
+const CH = (label = 'Signal', def = '', tip = 'Signal to pulse (leave empty for none). Rules can listen for it') => ({ type: 'text', label, default: def, tip, channel: true });
 // shared clock props (every timed ch_ part)
 const clockProps = (period = 2, o = {}) => ({
   ...(o.noPeriod ? {} : { period: N(o.periodLabel || 'Cycle (s)', period, 0.25, 60, 0.05, o.periodTip || 'Seconds for one full cycle') }),
@@ -381,7 +381,7 @@ const COURSE_DEFS = [
     description: 'Big board that shows the course\'s medal times, your best time and medal, and the last run',
     props: { course: COURSE_T }, buildMesh: boardMesh, colliders: () => [box(0.3, 3.6, 0.3, [-1.3, 0, 0]), box(0.3, 3.6, 0.3, [1.3, 0, 0])] }),
   CHD({ id: 'ch_beat_conductor', category: 'logic', label: 'Beat Conductor', tags: ['beat', 'tempo', 'bpm', 'rhythm', 'music'], size: [1.2, 2.7, 1.2],
-    description: 'Sets the level tempo every beat block, beat spike and beat-timed enemy follows. Ticks along so you can feel the beat; can pulse a channel each bar',
+    description: 'Sets the level tempo every beat block, beat spike and beat-timed enemy follows. Ticks along so you can feel the beat; can pulse a signal each bar',
     props: { bpm: N('Tempo (BPM)', 0, 0, 240, 1, '0 = the tempo of the level music (120 without music)'), perBar: S('Beats per bar', ['4', '3', '2'], '4', 'Time signature'),
       click: B('Audible tick', true, 'Soft tick each beat, a brighter one on the bar'), channel: CH('Bar signal', '', 'Pulsed at the start of each bar') },
     buildMesh: conductorMesh, colliders: () => [box(1.2, 0.6, 1.2, [0, 0, 0])], emits: ['beat'] }),
@@ -424,8 +424,8 @@ const COURSE_DEFS = [
     description: 'Grab it to take seconds off the course clock (or add seconds to a running countdown)', props: { seconds: N('Seconds', 3, 0.5, 60, 0.5, 'Seconds saved') },
     buildMesh: (part, kit) => { const g = grp(stopwatchMesh(kit)); g.userData.refs = { spin: g.children[0] }; return g; } }),
   CHD({ id: 'ch_clock_switch', category: 'contraptions', label: 'Clock Switch', tags: ['switch', 'timer', 'button'], size: [2, 0.6, 2],
-    description: 'Stomp it to switch its channel on (and show / hide a group) for a few seconds while it ticks down. Race to use what it opened',
-    props: { seconds: N('Seconds', 6, 1, 120, 0.5, 'How long it stays on'), channel: CH('Channel', 'A', 'Held on while the switch runs'), group: T('Show group', '', 'Group that appears while it runs (and hides after)'), hide: T('Hide group', '', 'Group that hides while it runs') },
+    description: 'Stomp it to switch its signal on (and show / hide a group) for a few seconds while it ticks down. Race to use what it opened',
+    props: { seconds: N('Seconds', 6, 1, 120, 0.5, 'How long it stays on'), channel: CH('Signal', 'A', 'Held on while the switch runs'), group: T('Show group', '', 'Group that appears while it runs (and hides after)'), hide: T('Hide group', '', 'Group that hides while it runs') },
     buildMesh: clockSwitchMesh, colliders: () => [cyl(1.0, 0.3, [0, 0, 0]), cyl(0.75, 0.5, [0, 0, 0])], emits: ['switchOn', 'switchOff'] }),
   CHD({ id: 'ch_time_gate', category: 'contraptions', label: 'Time Gate', tags: ['door', 'timer', 'medal'], size: [3.8, 3.8, 0.5],
     description: 'Bars that stay open only while the course clock is under the limit (or open only after it): a shortcut for fast runners',
@@ -666,9 +666,9 @@ const LASER_DEFS = [
     props: { length: N('Length (m)', 4, 1, 24, 0.25, 'Beam length'), height: N('Height (m)', 0.6, 0.2, 8, 0.1, 'Beam height'), mode: S('Motion', ['spin', 'sweep'], 'spin', 'Spin or sweep back and forth'), arc: N('Sweep arc (deg)', 90, 10, 350, 5, 'Arc for Sweep'), dir: S('Direction', ['ccw', 'cw'], 'ccw', 'Turning direction'), ...clockProps(6, { noWarn: true, periodLabel: 'Seconds per turn' }) },
     buildMesh: laserMesh('cross'), colliders: () => [cyl(0.3, 1.0, [0, 0, 0])], editorGizmo: (part) => gCircle(P(part, 'length', 4, 1, 24), P(part, 'height', 0.6, 0.2, 8), 0xff3355) }),
   CHD({ id: 'ch_tripwire', category: 'logic', label: 'Tripwire', tags: ['laser', 'tripwire', 'alarm', 'sensor'], size: [4.2, 0.8, 0.3],
-    description: 'A faint green beam that never hurts: crossing it pulses its channel (alarm, trap, door), or fails a No-hit run, or sends you back to the course start',
+    description: 'A faint green beam that never hurts: crossing it pulses its signal (alarm, trap, door), or fails a No-hit run, or sends you back to the course start',
     props: { width: N('Width (m)', 4, 1, 32, 0.25, 'Distance between the posts'), height: N('Height (m)', 0.4, 0.1, 6, 0.05, 'Beam height'),
-      effect: S('Effect', ['signal', 'fail', 'restart'], 'signal', 'Signal: pulse the channel. Fail: ends a running course run. Restart: back to the course start'), channel: CH('Channel', 'A', 'Pulsed when crossed') },
+      effect: S('Effect', ['signal', 'fail', 'restart'], 'signal', 'Signal: pulse the signal. Fail: ends a running course run. Restart: back to the course start'), channel: CH('Signal', 'A', 'Pulsed when crossed') },
     buildMesh: laserMesh('trip'), emits: ['tripped'] }),
 ];
 
@@ -1804,9 +1804,9 @@ export const CW_DEFS = [
     buildMesh: (part, kit) => buildGnome(kit), create: (part, ctx) => new Metrognome(part, ctx),
     editorGizmo: (part) => { const prog = String(part.props?.program ?? 'FFJFWRR').toUpperCase(), c = pnum(part, 'cell', 1), dirs = [[0, 1], [1, 0], [0, -1], [-1, 0]]; let x = 0, z = 0, h = 0; const pts = [[0, 0.1, 0]]; for (let rep = 0; rep < 4; rep++) { for (const ch of prog) { if (ch === 'L') h = (h + 1) % 4; if (ch === 'R') h = (h + 3) % 4; if (ch === 'F' || ch === 'J') { x += dirs[h][0]; z += dirs[h][1]; } if (ch === 'B') { x -= dirs[h][0]; z -= dirs[h][1]; } pts.push([x * c, 0.1, z * c]); } if (!x && !z && !h) break; } return gLine(pts); } }),
   CWD2({ id: 'cw_lighthouse', label: 'Lighthouse Eye', touch: 'X', size: [1.2, 2.9, 1.2], scaleMode: 'none', tags: ['searchlight', 'beam', 'stealth', 'alarm', 'eye'],
-    description: 'Eyeball lamp on a post turning a beam of light. Stay in the beam longer than the grace time and it triggers: hurt, send you back to the checkpoint, pulse an alarm channel or wake enemies. Walls cast safe shadows.',
+    description: 'Eyeball lamp on a post turning a beam of light. Stay in the beam longer than the grace time and it triggers: hurt, send you back to the checkpoint, pulse an alarm signal or wake enemies. Walls cast safe shadows.',
     props: { rate: CN3('Turn speed (deg/s)', 45, -360, 360, 5, 'Negative turns the other way'), arc: CN3('Sweep arc', 0, 0, 360, 5, '0 = turns all the way round. Otherwise sweeps back and forth over this many degrees'), width: CN3('Beam width', 30, 5, 120, 1, 'Degrees'), length: CN3('Beam length (m)', 8, 1, 40, 0.5, 'Reach'),
-      effect: S('When it spots you', ['hurt', 'checkpoint', 'signal', 'wake'], 'hurt', 'Hurt; Checkpoint (back to last checkpoint); Signal (pulse the channel only); Wake (fire the alarm rule trigger)'), channel: CH('Alarm channel'), grace: CN3('Grace (s)', 0.3, 0, 3, 0.05, 'How long you can be in the beam before it reacts') },
+      effect: S('When it spots you', ['hurt', 'checkpoint', 'signal', 'wake'], 'hurt', 'Hurt; Checkpoint (back to last checkpoint); Signal (pulse the signal only); Wake (fire the alarm rule trigger)'), channel: CH('Alarm signal'), grace: CN3('Grace (s)', 0.3, 0, 3, 0.05, 'How long you can be in the beam before it reacts') },
     colliders: () => [cyl(0.35, 2.4, [0, 0, 0])],
     buildMesh: (part, kit) => buildLighthouse(kit, part), create: (part, ctx) => new LighthouseEye(part, ctx),
     editorGizmo: (part) => { const L = pnum(part, 'length', 8), w = pnum(part, 'width', 30) * DEG / 2, arc = pnum(part, 'arc', 0) * DEG, pts = [[0, 0.1, 0]], a0 = arc > 0 ? -arc / 2 - w : -Math.PI, a1 = arc > 0 ? arc / 2 + w : Math.PI; for (let i = 0; i <= 32; i++) { const a = a0 + (a1 - a0) * i / 32; pts.push([Math.sin(a) * L, 0.1, Math.cos(a) * L]); } pts.push([0, 0.1, 0]); return gLine(pts, 0xfff3a0); } }),
@@ -1850,8 +1850,8 @@ export const CW_DEFS = [
     props: { speed: CN3('Speed (m/s)', 2.5, 0.2, 10, 0.1, 'Drift speed'), leash: CN3('Leash (m)', 12, 1, 60, 0.5, 'How far from home it may go'), look: S('Facing means', ['facing', 'camera'], 'facing', 'Facing: where the hero faces. Camera: where the camera looks') },
     buildMesh: (part, kit) => buildBlot(kit), create: (part, ctx) => new BashfulBlot(part, ctx), editorGizmo: (part) => gCircle(pnum(part, 'leash', 12), 0.1, 0xb08aff) }),
   CWD2({ id: 'cw_afterimp', label: 'Afterimp', touch: 'HX', reactive: true, size: [1, 1.9, 1], scaleMode: 'none', tags: ['copy', 'echo', 'replay', 'puzzle', 'zone'],
-    description: 'Signpost that records you inside its zone: after the delay a scribbled copy of you replays your exact path, then another, up to the count. Touching a copy hurts. Leaving the zone (or the end channel pulsing) erases them.',
-    props: { delay: CN3('Delay (s)', 2, 0.3, 10, 0.1, 'How far behind you each copy runs'), count: CN3('Copies', 3, 1, 6, 1, 'Copies, each one delay further behind'), zoneWidth: CN3('Zone width (m)', 16, 1, 80, 1, 'Recording zone around the signpost'), zoneDepth: CN3('Zone depth (m)', 16, 1, 80, 1, 'Recording zone around the signpost'), zoneHeight: CN3('Zone height (m)', 8, 1, 40, 1, 'Height of the zone'), end: CH('End channel', '', 'When this channel pulses the copies vanish until you leave and re-enter') },
+    description: 'Signpost that records you inside its zone: after the delay a scribbled copy of you replays your exact path, then another, up to the count. Touching a copy hurts. Leaving the zone (or the end signal pulsing) erases them.',
+    props: { delay: CN3('Delay (s)', 2, 0.3, 10, 0.1, 'How far behind you each copy runs'), count: CN3('Copies', 3, 1, 6, 1, 'Copies, each one delay further behind'), zoneWidth: CN3('Zone width (m)', 16, 1, 80, 1, 'Recording zone around the signpost'), zoneDepth: CN3('Zone depth (m)', 16, 1, 80, 1, 'Recording zone around the signpost'), zoneHeight: CN3('Zone height (m)', 8, 1, 40, 1, 'Height of the zone'), end: CH('End signal', '', 'When this signal pulses the copies vanish until you leave and re-enter') },
     buildMesh: (part, kit) => buildAfterimpZone(kit, part), create: (part, ctx) => new Afterimp(part, ctx),
     editorGizmo: (part) => { const w = pnum(part, 'zoneWidth', 16) / 2, d = pnum(part, 'zoneDepth', 16) / 2; return gLine([[-w, 0.1, -d], [w, 0.1, -d], [w, 0.1, d], [-w, 0.1, d]], 0xb08aff, true); } }),
 ];

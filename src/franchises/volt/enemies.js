@@ -69,8 +69,8 @@ class PatrolDrone extends VoltEnemy {
   }
   animate(dt) { const { beam, rotors } = this.rig; if (rotors) rotors.forEach((r) => (r.rotation.y += dt * 30)); if (beam) beam.material = this.alarm > 0 ? this.rig.red : this.rig.cyan; this.rig.spin.rotation.z = Math.sin(this.t * 2) * 0.08; }
 }
-export const patrolDrone = E({ id: 'volt_patrol_drone', label: 'Patrol Drone', description: 'Hovering sentry with a searchlight: spots you, raises the alarm (optional channel) and zaps. Hack it to make it fight for you', size: [1.2, 1, 1.2], tags: ['enemy', 'drone', 'flying', 'hackable'],
-  props: { hover: { type: 'number', label: 'Hover height', default: 2.5, min: 0.5, max: 10, step: 0.5 }, patrol: { type: 'number', label: 'Patrol radius', default: 6, min: 0, max: 20, step: 1 }, channel: { type: 'text', label: 'Alarm channel (optional)', default: '' } },
+export const patrolDrone = E({ id: 'volt_patrol_drone', label: 'Patrol Drone', description: 'Hovering sentry with a searchlight: spots you, raises the alarm (optional signal) and zaps. Hack it to make it fight for you', size: [1.2, 1, 1.2], tags: ['enemy', 'drone', 'flying', 'hackable'],
+  props: { hover: { type: 'number', label: 'Hover height', default: 2.5, min: 0.5, max: 10, step: 0.5 }, patrol: { type: 'number', label: 'Patrol radius', default: 6, min: 0, max: 20, step: 1 }, channel: { type: 'text', label: 'Alarm signal (optional)', default: '' } },
   buildMesh(part, kit) {
     const { F, r } = rigOf(kit, 0.8); const body = F.panel(0.9, 0.4, 0.9, 'light', 0.18); body.position.y = 0.2; r.inner.add(body);
     const band = kit.box(0.92, 0.08, 0.92, glowM(kit, 'magenta')); band.position.y = 0.35; r.inner.add(band);

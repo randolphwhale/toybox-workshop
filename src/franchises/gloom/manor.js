@@ -20,7 +20,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const N = (label, d, min, max, step, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const SEL = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
 const B = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
-const CH = (label = 'Channel', d = '', tip) => ({ type: 'select', label, options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d, tip });
+const CH = (label = 'Signal', d = '', tip) => ({ type: 'select', label, options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d, tip });
 const sig = (ctx, ch) => { try { return !!ctx.signals?.get?.(ch); } catch (e) { return false; } };
 const setSig = (ctx, ch, on) => { if (!ch) return; try { ctx.signals?.set?.(ch, !!on); } catch (e) {} };
 const named = (o, n) => { o.name = n; return o; };
@@ -75,8 +75,8 @@ function buildLight(part, kit) {
   g.add(haloDisc(kit)); return g;
 }
 const candleStand = SIGM({ id: 'gloom_candle_stand', label: 'Candle Stand', size: [1, 1.6, 1], tags: ['candle', 'lamp', 'light source', 'fire', 'switch'],
-  description: 'A light source (candle, candelabra, wall lamp or hearth): its glow is LIT space. Dark Floors turn solid in it, Shylights freeze, watchers see you in it. Press Interact (or hit it) to light or snuff it; fire lights it, water and wind put it out. Its channel follows the flame',
-  props: { style: SEL('Style', Object.keys(STYLES), 'candle', 'The look and the default light radius'), radius: N('Light radius (m)', 3.5, 1, 20, 0.25, 'How far the light reaches'), startLit: B('Starts lit', true), channel: CH('Channel = lit'), relight: N('Relights after (s)', 0, 0, 60, 1, '0 = stays out') },
+  description: 'A light source (candle, candelabra, wall lamp or hearth): its glow is LIT space. Dark Floors turn solid in it, Shylights freeze, watchers see you in it. Press Interact (or hit it) to light or snuff it; fire lights it, water and wind put it out. Its signal follows the flame',
+  props: { style: SEL('Style', Object.keys(STYLES), 'candle', 'The look and the default light radius'), radius: N('Light radius (m)', 3.5, 1, 20, 0.25, 'How far the light reaches'), startLit: B('Starts lit', true), channel: CH('Signal = lit'), relight: N('Relights after (s)', 0, 0, 60, 1, '0 = stays out') },
   colliders: (part) => (part?.props?.style === 'hearth' ? [box(2.6, 2.3, 1.1)] : part?.props?.style === 'wall_lamp' ? [] : [cyl(0.3, 1.2)]),
   buildMesh: buildLight, create: (part, ctx) => new LightSource(part, ctx), accepts: ['activate', 'deactivate', 'toggle'] });
 
@@ -114,8 +114,8 @@ function buildMoonWindow(part, kit) {
   sh.position.set(0, 2.6, 0.2); sh.rotation.x = -(Math.PI / 2 - pitch); sh.name = 'shaft'; sh.castShadow = false; sh.renderOrder = 3; sh.raycast = () => {}; g.add(sh); return g;
 }
 const moonWindow = SIGM({ id: 'gloom_moon_window', label: 'Moon Window', size: [2.4, 3.8, 0.6], tags: ['window', 'moonbeam', 'shutter', 'curtain', 'cone', 'room light'],
-  description: 'A tall window that throws a cone of moonlight into the room: everything in the beam is LIT. Open or close its shutters (Interact, hit, rules or a channel) to switch the room\'s light; clouds can cover the moon on a timer. Point it into the room (+Z)',
-  props: { reach: N('Beam reach (m)', 10, 3, 30, 0.5), angle: N('Tilt down (deg)', 40, 0, 85, 1, 'How steeply the beam falls'), spread: N('Beam width (deg)', 22, 6, 80, 1), startOpen: B('Shutters open', true), channel: CH('Channel'), follow: B('Follow channel', false, 'On: the channel opens / closes it. Off: it writes its state to the channel'), cloud: N('Clouds every (s)', 0, 0, 60, 1, '0 = clear night. Else clouds hide the moon for the last quarter of each cycle') },
+  description: 'A tall window that throws a cone of moonlight into the room: everything in the beam is LIT. Open or close its shutters (Interact, hit, rules or a signal) to switch the room\'s light; clouds can cover the moon on a timer. Point it into the room (+Z)',
+  props: { reach: N('Beam reach (m)', 10, 3, 30, 0.5), angle: N('Tilt down (deg)', 40, 0, 85, 1, 'How steeply the beam falls'), spread: N('Beam width (deg)', 22, 6, 80, 1), startOpen: B('Shutters open', true), channel: CH('Signal'), follow: B('Follow signal', false, 'On: the signal opens / closes it. Off: it writes its state to the signal'), cloud: N('Clouds every (s)', 0, 0, 60, 1, '0 = clear night. Else clouds hide the moon for the last quarter of each cycle') },
   colliders: () => [box(2.4, 3.8, 0.5, [0, 0, -0.1])], buildMesh: buildMoonWindow, create: (part, ctx) => new MoonWindow(part, ctx), accepts: ['open', 'close', 'toggle'] });
 
 // ====================================================================================== Dark Floor (a pit until light touches it)
@@ -159,8 +159,8 @@ class HouseClock extends LMech {
   }
 }
 const houseClock = SIGM({ id: 'gloom_house_clock', label: 'House Clock', size: [1.4, 3.4, 0.9], tags: ['clock', 'hour', 'timer', 'beat', 'channel', 'grandfather'],
-  description: 'The mansion\'s grandfather clock runs the house: every Hour (s) it strikes, the rule counter hour goes up (1..12) and its channel flips (on in odd hours, off in even ones): wire stairs, doors and ghosts to appear and vanish by the hour. Interact or hit it to turn the hands one hour forward (so does a Clock Key)',
-  props: { period: N('One hour lasts (s)', 8, 1, 120, 0.5), hours: N('Hours on the face', 12, 2, 13, 1), startHour: N('Starts at hour', 12, 1, 13, 1), channel: CH('Channel (on in odd hours)', 'A') },
+  description: 'The mansion\'s grandfather clock runs the house: every Hour (s) it strikes, the rule counter hour goes up (1..12) and its signal flips (on in odd hours, off in even ones): wire stairs, doors and ghosts to appear and vanish by the hour. Interact or hit it to turn the hands one hour forward (so does a Clock Key)',
+  props: { period: N('One hour lasts (s)', 8, 1, 120, 0.5), hours: N('Hours on the face', 12, 2, 13, 1), startHour: N('Starts at hour', 12, 1, 13, 1), channel: CH('Signal (on in odd hours)', 'A') },
   colliders: () => [box(1.3, 3.2, 0.8)],
   buildMesh: (part, kit) => { const F = gk(kit); const g = kit.group(); g.add(F.panel(1.2, 3.0, 0.7, GL.woodDark, 0.06)); g.add(at(kit.cone(0.75, 0.5, F.m(GL.wood), 4), 0, 3.0, 0, Math.PI / 4));
     const face = kit.cyl(0.45, 0.45, 0.06, F.m(GL.bone), 24); face.rotation.x = Math.PI / 2; face.position.set(0, 2.45, 0.36); g.add(face);
@@ -286,7 +286,7 @@ class BellPull extends LMech {
 }
 const bellPull = M({ id: 'gloom_bell_pull', label: 'Servant Bell Pull', size: [0.6, 3, 0.4], tags: ['stealth', 'distraction', 'bell', 'noise', 'lure'],
   description: 'A tasselled bell pull. Pull it (Interact or hit) and, a moment later, a servant bell rings over at its Ring spot: every watcher within Noise (m) of THAT spot walks over to look. Lure guards away from the door you need',
-  props: { ringX: N('Ring spot X (m)', 0, -40, 40, 0.5, 'Where the bell rings, from the pull (local)'), ringZ: N('Ring spot Z (m)', 10, -40, 40, 0.5), noise: N('Noise radius (m)', 12, 2, 40, 0.5), delay: N('Delay (s)', 0.6, 0, 5, 0.1), channel: CH('Channel (pulse)') },
+  props: { ringX: N('Ring spot X (m)', 0, -40, 40, 0.5, 'Where the bell rings, from the pull (local)'), ringZ: N('Ring spot Z (m)', 10, -40, 40, 0.5), noise: N('Noise radius (m)', 12, 2, 40, 0.5), delay: N('Delay (s)', 0.6, 0, 5, 0.1), channel: CH('Signal (pulse)') },
   colliders: () => [box(0.5, 0.12, 0.3, [0, 2.85, 0])], editorGizmo: (part) => { const v = [new THREE.Vector3(0, 1.5, 0), new THREE.Vector3(num(part, 'ringX', 0), 1.5, num(part, 'ringZ', 10))]; return new THREE.Line(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color: GL.gold, transparent: true, opacity: 0.8, depthTest: false })); },
   buildMesh: (part, kit) => { const F = gk(kit); const g = kit.group(); g.add(at(kit.box(0.5, 0.12, 0.3, F.m(GL.gold)), 0, 2.85)); const rope = named(kit.group(), 'rope'); rope.add(at(kit.box(0.12, 2.0, 0.06, F.m(GL.red)), 0, 0.85)); const tas = kit.cone(0.14, 0.4, F.m(GL.gold), 8); tas.rotation.x = Math.PI; tas.position.y = 0.85; rope.add(tas); g.add(rope); g.userData.refs = { rope }; return g; },
   create: (part, ctx) => new BellPull(part, ctx), accepts: ['activate'] });

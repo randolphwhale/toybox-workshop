@@ -156,9 +156,9 @@ class SteamTrain extends TrainUnit {
 const trainProps = {
   cars: T('Cars', 'TBF', 'One letter per car behind the engine: T tender, B boxcar, F flatcar, P passenger coach, S strongbox car (max 8)'),
   speed: N('Speed (m/s)', 6, 1, 20, 0.5, 'Cruising speed'), wait: N('Wait at line ends (s)', 2, 0, 30, 0.5, 'Pause before reversing at a buffer or the end of the rails'),
-  run: CH('Runs while channel', '', 'Empty = always runs; else it only moves while this channel is on'), stop: CH('Stops while channel', '', 'Brakes to a stand while this channel is on (Block Signals, levers)'),
+  run: CH('Runs while signal', '', 'Empty = always runs; else it only moves while this signal is on'), stop: CH('Stops while signal', '', 'Brakes to a stand while this signal is on (Block Signals, levers)'),
   crew: T('Crew (enemy ids)', '', 'Comma list of enemies placed on the cars in order at the start (- = none), e.g. gulch_clank_deputy, -, gulch_lasso_lad'),
-  heist: CH('Strongbox channel', '', 'Turned on when a strongbox car is cracked'),
+  heist: CH('Strongbox signal', '', 'Turned on when a strongbox car is cracked'),
 };
 export const steamTrain = {
   id: LOCO_ID, category: 'contraptions', label: 'Steam Train', franchise: 'gulch', tier: 1, scaleMode: 'none', size: [2.6, 3.8, 6.6], tags: ['train', 'rail', 'locomotive', 'moving level', 'ride', 'signature', 'western'], linkGroup: 'switch',
@@ -183,8 +183,8 @@ class BlockSignal extends Mech {
 }
 export const blockSignal = {
   id: 'gulch_block_signal', category: 'contraptions', label: 'Block Signal', franchise: 'gulch', tier: 1, scaleMode: 'none', size: [1, 4.2, 1], tags: ['signal', 'rail', 'train', 'timer', 'channel', 'signature'], linkGroup: 'switch',
-  description: 'A railway signal mast. Red (channel on) halts every Steam Train whose Stop channel matches; green lets them roll. Give it a Cycle and it flips itself like a level crossing; hit it to flip it by hand.',
-  props: { channel: CH('Channel', 'S', 'On = red (stop)'), cycle: N('Cycle (s)', 0, 0, 120, 0.5, '0 = only levers / hits flip it; else one red + green cycle every N seconds'), red: N('Red share', 0.4, 0.05, 0.95, 0.05, 'Fraction of the cycle it shows red'), phase: N('Phase', 0, 0, 1, 0.05, 'Offset in the cycle') },
+  description: 'A railway signal mast. Red (signal on) halts every Steam Train whose Stop signal matches; green lets them roll. Give it a Cycle and it flips itself like a level crossing; hit it to flip it by hand.',
+  props: { channel: CH('Signal', 'S', 'On = red (stop)'), cycle: N('Cycle (s)', 0, 0, 120, 0.5, '0 = only levers / hits flip it; else one red + green cycle every N seconds'), red: N('Red share', 0.4, 0.05, 0.95, 0.05, 'Fraction of the cycle it shows red'), phase: N('Phase', 0, 0, 1, 0.05, 'Offset in the cycle') },
   buildMesh(part, kit) { const g = kit.group(); g.add(kit.cyl(0.1, 0.13, 4, C.iron, 8)); g.add(at(kit.roundedBox(0.7, 0.25, 0.7, 0.05, C.black), 0, 0, 0)); const head = kit.roundedBox(0.6, 1.2, 0.4, 0.1, C.black); head.position.set(0, 2.9, 0.1); g.add(head);
     const red = bulb(kit, 0.17, 0xff3b2e); red.position.set(0, 3.7, 0.32); red.name = 'red'; g.add(red); const green = bulb(kit, 0.17, 0x3ddc84); green.position.set(0, 3.2, 0.32); green.name = 'green'; g.add(green);
     const arm = kit.group(); arm.position.set(0.3, 3.9, 0.1); const a = kit.box(1.4, 0.18, 0.06, C.red); a.geometry.translate(0.7, 0, 0); arm.add(a); arm.add(at(kit.box(0.2, 0.2, 0.07, C.cream), 1.1, 0, 0)); g.add(arm);
@@ -261,8 +261,8 @@ class CompanyOffice extends Mech {
 }
 export const companyOffice = {
   id: 'gulch_company_office', category: 'contraptions', label: 'Company Office', franchise: 'gulch', tier: 1, scaleMode: 'none', modeRole: 'upgrade', size: [3, 3.6, 3], tags: ['tycoon', 'upgrade', 'shop', 'office', 'cash', 'signature'],
-  description: 'Upgrade station: press Interact at the counter to buy its upgrade with cash. Bigger Wagon (+2 crates carried), Faster Mines, Better Prices (+25 %), or Hire a Train (turns its channel on: give a Steam Train that Run channel). Each level costs more.',
-  props: { upgrade: S('Upgrade', Object.keys(UPG), 'wagon', 'What this counter sells'), cost: N('First cost', 60, 1, 100000, 1), grow: N('Cost growth', 2, 1, 5, 0.1, 'Each level costs this many times the last'), max: N('Max level', 3, 1, 10, 1), channel: CH('Train channel', 'T', 'Hire a Train turns this channel on') },
+  description: 'Upgrade station: press Interact at the counter to buy its upgrade with cash. Bigger Wagon (+2 crates carried), Faster Mines, Better Prices (+25 %), or Hire a Train (turns its signal on: give a Steam Train that Run signal). Each level costs more.',
+  props: { upgrade: S('Upgrade', Object.keys(UPG), 'wagon', 'What this counter sells'), cost: N('First cost', 60, 1, 100000, 1), grow: N('Cost growth', 2, 1, 5, 0.1, 'Each level costs this many times the last'), max: N('Max level', 3, 1, 10, 1), channel: CH('Train signal', 'T', 'Hire a Train turns this signal on') },
   buildMesh(part, kit) { const g = kit.group(); const k = str(part, 'upgrade', 'wagon'); const col = { wagon: C.woodLight, mine: C.rust, price: C.gold, train: C.teal }[k] || C.woodLight;
     g.add(at(kit.roundedBox(2.6, 2.6, 1.6, 0.08, C.wood), 0, 0, -0.6)); g.add(at(kit.box(3, 0.14, 2.2, col), 0, 2.9, -0.4)); g.add(at(kit.box(2.6, 1.1, 0.5, C.woodLight), 0, 0, 0.45)); g.add(at(kit.box(2.7, 0.08, 0.6, C.brass), 0, 1.1, 0.45));
     g.add(at(kit.box(2, 0.5, 0.06, C.cream), 0, 2.3, 0.21)); g.add(at(kit.box(1.8, 0.1, 0.07, col), 0, 2.3, 0.25)); const bell = kit.group(); bell.position.set(0.8, 1.18, 0.45); bell.add(kit.cone(0.15, 0.2, C.brass, 10)); bell.add(at(ballC(kit, 0.04, C.black), 0, 0.22, 0)); g.add(bell);

@@ -118,7 +118,7 @@ function holder(el, c, { type, props, path, put, slide, mixed = false, unloot = 
 
   const change = put, live = slide, list = whenFor(def), say = heroWords(c.ed.store.getLevel()), R = (label, ctl, tip) => el.append(c.row(label, ctl, false, say(tip)));
   R('When', c.control({ type: 'select', options: list.map((w) => ({ value: w, label: say(WHEN[w]) })) }, [s.when], { commit: (v) => change((x) => { x.when = v; }, 'When it comes out') }), 'What makes it come out.');
-  if (s.when === 'signal') R('Channel', c.control({ type: 'channel' }, [s.channel], { commit: (v) => change((x) => { x.channel = v || 'A'; }, 'Channel') }), 'The channel whose signal makes it come out.');
+  if (s.when === 'signal') R('Signal', c.control({ type: 'channel' }, [s.channel], { commit: (v) => change((x) => { x.channel = v || 'A'; }, 'Signal') }), 'The signal that makes it come out.');
   if (!s.table && (items.length > 1 || s.pick === 'one')) R('Comes out', c.control({ type: 'select', options: [{ value: 'all', label: 'Everything' }, { value: 'one', label: def.inside?.oneLabel || 'One of them, at random' }] }, [s.pick], { commit: (v) => change((x) => { x.pick = v; }, 'What comes out') }), 'All of it, or a single one of the pieces above.');
   if (REPEATS.has(s.when)) {
     R('How often', c.control({ type: 'select', options: [{ value: 'once', label: 'Once' }, { value: 'again', label: 'Again and again' }] }, [s.again ? 'again' : 'once'], { commit: (v) => change((x) => { x.again = v === 'again' ? 10 : 0; }, 'How often') }), 'Once until Lad starts over, or filled up again after a while.');

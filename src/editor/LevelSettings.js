@@ -22,6 +22,7 @@ import {editAreas} from './AreaStudio.js';
 //                        wallRefresh: true (wall kicks refill air spin / rollout), tripleTurn: true (chain survives a turn-around) }   (read by PlayerController / swim.js)
 //   settings.systems = the Systems & displays list (game/systemsRecord.js). It took over from settings.hud, settings.timer and settings.kits,
 //   which are still read.   settings.inherit = 'level': this area uses the level's settings where it has none (game/forPlay.js)
+import { withNames } from './signalField.js';
 import { CATEGORIES, FRANCHISES, CHANNELS } from '../core/constants.js';
 import { shelfOf } from '../systems/rideGroups.js';
 import * as OBJ from '../systems/objectives.js';
@@ -185,7 +186,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
 }
 function coinSection(set, st, powers) {
   const c = coinBonusControls(coinBonus(st), (coins, label) => set({ coinBonus: coins }, label), powers);
-  return sec('Coins', row('Bonus', c.what), c.every && row('Every', [c.every, h('small', {}, 'coins')]), c.channel && row('Channel', c.channel), h('p', { class: 'tb-row-note' }, c.note));
+  return sec('Coins', row('Bonus', c.what), c.every && row('Every', [c.every, h('small', {}, 'coins')]), c.channel && row('Signal', c.channel), h('p', { class: 'tb-row-note' }, c.note));
 }
 function gravityNote(g) { return g < 0.45 ? 'Floaty: big moon jumps' : g < 0.8 ? 'Low gravity (space levels use ×0.6)' : g > 1.25 ? 'Heavy: short, snappy jumps' : g > 1.02 ? 'A little heavier than normal' : 'Normal gravity'; }
 
@@ -198,7 +199,7 @@ function objectivesSection(ui, ed, st) {
   const how = { level, st, ed, def: (t) => ed.registry?.getDef?.(t), own: { goals: level.settings?.goals, quests: level.settings?.quests }, below: gameSettings(openGame()), put: (k, map, label) => ed.setSettings({ [k]: map }, label), note: (t) => h('p', { class: 'tb-row-note' }, t) };
   const pick = (opts, v, label, on) => h('select', { class: 'tb-select', 'aria-label': label, onchange: (e) => on(e.target.value) }, opts.map(([k, t]) => h('option', { value: k, selected: k === (v || '') }, t)));
   const F = (label, ...kids) => h('div', { class: 'gl-f' }, h('span', {}, label), ...kids), text = (v, label, on, ph = '') => h('input', { class: 'tb-text', type: 'text', value: v || '', placeholder: ph, 'aria-label': label, onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); }, onchange: (e) => on(e.target.value.trim()) });
-  const CH = 'ABCDEFGH'.split('').map((c) => [c, 'Channel ' + c]);
+  const CH = 'ABCDEFGH'.split('').map((c) => [c, 'Signal ' + c]);
   const rows = objs.map((o, i) => {
     const listed = types.find((t) => t.type === o.type), seen = OBJ.goalOf(o, goals);
     // goals that a game system reports (golf, party, garage: REPORTED_TYPES) are set by showcases: shown, not changed
@@ -207,7 +208,7 @@ function objectivesSection(ui, ed, st) {
       : h('select', { class: 'tb-select tb-obj-type', 'aria-label': 'Goal ' + (i + 1), onchange: (e) => { const { optional, activate, rewards, sparks, reward, survives, once } = o, keep = { optional, activate, rewards, sparks, reward, survives, once }; for (const k in keep) if (!keep[k]) delete keep[k]; save(objs.map((x, j) => (j === i ? { ...madeOf(e.target.value), ...keep } : x)), 'Goal type'); } }, kindOptions(goals, types)); if (!sys) kind.value = o.goal ? 'goal:' + o.goal : o.type;
     const old = { ...(o.sparks > 0 && { sparks: o.sparks }), ...(o.reward && { channel: o.reward }) }, gets = { ...old, ...o.rewards }, key = i + ':' + (o.goal || o.type);
     const more = h('details', { class: 'gl-one', open: goalsOpen.has(key), ontoggle: (e) => { if (e.target.open) goalsOpen.add(key); else goalsOpen.delete(key); } }, h('summary', {}, h('b', {}, 'More'), h('small', {}, [o.optional && o.optional !== 'no' ? 'not needed to win' : '', OBJ.rewardText(gets).join(', ')].filter(Boolean).join('; '))), h('div', { class: 'gl-in' },
-      F('Words on screen', text(o.label, 'Words on screen', (label) => patchAt(i, { label }), seen ? OBJ.describeObjective({ ...seen, label: '', count: seen.count || 1 }) : '')), F('To win', pick([['', 'Needed'], ['yes', 'Not needed']], o.optional && o.optional !== 'no' ? 'yes' : '', 'To win', (optional) => patchAt(i, { optional }))), F('Starts', pick([['', 'With the level'], ...CH.map(([c, t]) => [c, `When ${t.toLowerCase()} turns on`]), ['story', 'When a talk or rule starts it']], o.activate, 'Starts', (activate) => patchAt(i, { activate }))),
+      F('Words on screen', text(o.label, 'Words on screen', (label) => patchAt(i, { label }), seen ? OBJ.describeObjective({ ...seen, label: '', count: seen.count || 1 }) : '')), F('To win', pick([['', 'Needed'], ['yes', 'Not needed']], o.optional && o.optional !== 'no' ? 'yes' : '', 'To win', (optional) => patchAt(i, { optional }))), F('Starts', withNames(pick([['', 'With the level'], ...CH.map(([c, t]) => [c, `When ${t.toLowerCase()} turns on`]), ['story', 'When a talk or rule starts it']], o.activate, 'Starts', (activate) => patchAt(i, { activate })), level, o.activate, (v) => `When \u201c${v}\u201d turns on`)),
       F('After dying', pick([['', 'As the level says'], ['yes', 'Progress stays'], ['no', 'It starts again']], o.survives, 'After dying', (survives) => patchAt(i, { survives }))), o.goal ? F('Earlier progress', pick([['', 'Does not count'], ['yes', 'Counts']], o.earlier ? 'yes' : '', 'Earlier progress', (v) => patchAt(i, { earlier: v === 'yes' || undefined }))) : null,
       o.group ? F('Part of quest', text(o.group, 'Part of quest', (group) => patchAt(i, { group }))) : null, o.group ? F('Its steps', pick([['', 'All at once'], ['yes', 'One after another']], o.seq ? 'yes' : '', 'Its steps', (seq) => patchAt(i, { seq }))) : null,
       h('p', { class: 'gl-h' }, 'Rewards'), ...rewardRows(gets, (rewards, label) => patchAt(i, { rewards, sparks: undefined, reward: undefined }, label), how), Object.keys(gets).length ? F('Given', pick([['', 'Every time'], ['yes', 'Only the first time']], o.once ? 'yes' : '', 'Given', (v) => patchAt(i, { once: v === 'yes' || undefined }))) : null,
@@ -265,10 +266,10 @@ function worldSections(ui, ed, st, own) {
     world.push(row('High water', ui.controlNum({ min: -20, max: 60, step: 0.5 }, tide.high ?? 2, (v) => patchObj('tide', { high: v }, 'High tide'))));
     world.push(row('Cycle', slider({ min: 10, max: 300, step: 5, value: tide.period ?? 60, fmt: (v) => v + ' s', onCommit: (v) => patchObj('tide', { period: v }, 'Tide cycle') })));
     world.push(row('Starts at', h('div', { class: 'tb-seg' }, [['low', 'Low'], ['high', 'High']].map(([id, l]) => h('button', { class: (tide.start === 'high' ? 'high' : 'low') === id ? 'on' : '', onclick: () => patchObj('tide', { start: id === 'high' ? 'high' : undefined }, 'Tide start') }, l)))));
-    const chSel = (key, none, tip, label) => h('select', { class: 'tb-select', 'data-tip': tip, onchange: (e) => patchObj('tide', { [key]: e.target.value || undefined }, label) },
-      h('option', { value: '', selected: !tide[key] }, none), CHANNELS.map((c) => h('option', { value: c, selected: tide[key] === c }, 'Channel ' + c)));
-    world.push(row('High on', chSel('channel', 'None (always cycles)', 'Optional: a switch on this channel forces high tide', 'Tide channel')));
-    world.push(row('Low on', chSel('lowChannel', 'None', 'Optional: a switch on this channel forces low tide', 'Low tide channel')));
+    const chSel = (key, none, tip, label) => withNames(h('select', { class: 'tb-select', 'data-tip': tip, onchange: (e) => patchObj('tide', { [key]: e.target.value || undefined }, label) },
+      h('option', { value: '', selected: !tide[key] }, none), CHANNELS.map((c) => h('option', { value: c, selected: tide[key] === c }, 'Signal ' + c))), ed.store.getLevel(), tide[key]);
+    world.push(row('High on', chSel('channel', 'None (always cycles)', 'Optional: a switch on this signal forces high tide', 'Tide signal')));
+    world.push(row('Low on', chSel('lowChannel', 'None', 'Optional: a switch on this signal forces low tide', 'Low tide signal')));
     if ((tide.high ?? 2) <= (tide.low ?? -1)) world.push(h('p', { class: 'tb-row-note tb-warnnote' }, 'High water should be above low water.'));
   }
   const air = st.air === true ? 'on' : st.air === false ? 'off' : 'auto';

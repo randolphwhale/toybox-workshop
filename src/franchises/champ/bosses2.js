@@ -58,5 +58,5 @@ export const mascotDef = bossCoreDef({ id: 'champ_unbeaten_mascot', label: 'The 
 export const riposteDef = bossCoreDef({ id: 'champ_maestro_riposte', label: 'Maestro Riposte', franchise: 'champ', tags: ['champ', 'sports', 'boss', 'fencing', 'duel', 'giant'],
   pattern: 'duelist', modules: 'charge_lane, grab_throw, sweep_beam, slam_ring', phases: 3, hp: 30, size: 2.4, color: C.chalk, name: 'Maestro Riposte, Fencing Grandmaster',
   subtitle: 'Its guard parries mashing: bait the lunge, sidestep, then strike the opening', arena: 18, sizeBox: [3, 5.4, 3], buildMesh: riposteMesh,
-  description: 'Boss: a towering fencer. Its guard parries button-mashing; it lunges down a lane, tries to bind you and sweeps its blade. Sidestep a lunge or dodge the bind and it is open: strike then. Faster each phase (phase changes fire <channel>:2 / :3). Drops a Goal Star.' });
+  description: 'Boss: a towering fencer. Its guard parries button-mashing; it lunges down a lane, tries to bind you and sweeps its blade. Sidestep a lunge or dodge the bind and it is open: strike then. Faster each phase (phase changes fire <signal>:2 / :3). Drops a Goal Star.' });
 export const BOSSES2 = [mascotDef, riposteDef];

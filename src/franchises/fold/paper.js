@@ -18,8 +18,8 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 export const sig = (ctx, ch) => { try { return !!ctx.signals?.get(ch); } catch (e) { return false; } };
 export const setSig = (ctx, ch, on) => { try { ctx.signals?.set(ch, on); } catch (e) {} };
-export const CH0 = { type: 'channel', label: 'Channel (empty = hit only)', default: '' };
-export const CH = { type: 'channel', label: 'Channel', default: 'A' };
+export const CH0 = { type: 'channel', label: 'Signal (empty = hit only)', default: '' };
+export const CH = { type: 'channel', label: 'Signal', default: 'A' };
 const ease = (k) => k * k * (3 - 2 * k);
 const lerp = (a, b, k) => a + (b - a) * k;
 const FIRE_KINDS = new Set(['fire']), WATER_KINDS = new Set(['water', 'ice']);
@@ -37,7 +37,7 @@ export const PAPER_PROPS = {
 export const FOLD_PROPS = {
   channel: CH0,
   folded: { type: 'bool', label: 'Start folded (shape B)', default: false },
-  invert: { type: 'bool', label: 'Invert channel', default: false },
+  invert: { type: 'bool', label: 'Invert signal', default: false },
   autoBack: { type: 'number', label: 'Fold back after (s, 0 = stay)', default: 0, min: 0, max: 30, step: 0.5 },
   pressE: { type: 'bool', label: 'Interact key folds it', default: true },
   ...PAPER_PROPS,
@@ -334,7 +334,7 @@ class CreaseSwitch extends PaperMech {
     if (this.mode !== 'plate') this.linkE(ctx, dt, this.on ? 'Unfold' : 'Fold');
   }
 }
-export const creaseSwitch = mech('fold_crease_switch', 'Crease Switch', 'A paper tab you fold down (hit, E or step on in plate mode) to send a signal to Fold parts on its channel', [1.6, 1, 1.6],
+export const creaseSwitch = mech('fold_crease_switch', 'Crease Switch', 'A paper tab you fold down (hit, E or step on in plate mode) to send a signal to Fold parts on its signal', [1.6, 1, 1.6],
   { tags: ['switch', 'button', 'lever', 'signal', 'plate'], props: { channel: CH, mode: { type: 'select', label: 'Mode', options: ['toggle', 'plate', 'timer'], default: 'toggle' }, time: NUM('Timer (s)', 5, 1, 30, 0.5), pressE: { type: 'bool', label: 'Interact key folds it', default: true }, ...PAPER_PROPS } },
   (part, kit) => { const ch = str(part, 'channel', 'A'); const c = CHAN_HEX[ch] ?? 0xffffff; const g = kit.group(); g.add(sheet(kit, 1.6, 0.2, 1.6, 'kraft')); g.add(at(inkRim(kit, 1.6, 1.6, 0.2), 0, 0, 0));
     const f = named(kit.group(), 'flap'); f.position.set(0, 0.2, -0.1); g.add(f); const t = tri(kit, 1.0, 0.9, kit.mat(c, { emissive: c, emissiveIntensity: 0.3 })); f.add(t); const b = tri(kit, 1.0, 0.9, C.paper); b.position.z = -0.01; f.add(b); g.userData.refs = { flap: f }; return g; },
@@ -384,7 +384,7 @@ class PopupBook extends PaperMech {
   }
   applyCols() { const st = this.turning ? 'T' : this.side > 0 ? 'R' : 'L'; this.setColEnabled(1, st === 'R'); this.setColEnabled(2, st === 'L'); this.setColEnabled(3, st === 'L'); this.setColEnabled(4, st === 'R'); }
 }
-export const popupBook = mech('fold_popup_book', 'Pop-Up Book', 'SET-PIECE: a giant open book. Its page turns from side to side (timer, hit/E or channel) and the uncovered side pops up a paper castle tower to climb', [PB.PW * 2, 3, PB.PD],
+export const popupBook = mech('fold_popup_book', 'Pop-Up Book', 'SET-PIECE: a giant open book. Its page turns from side to side (timer, hit/E or signal) and the uncovered side pops up a paper castle tower to climb', [PB.PW * 2, 3, PB.PD],
   { tags: ['book', 'popup', 'platform', 'moving', 'setpiece'], tier: 2, props: { period: NUM('Turn every (s)', 6, 2, 30, 0.5), channel: CH0, pressE: { type: 'bool', label: 'Interact key turns it', default: true }, ...PAPER_PROPS } },
   (part, kit) => { const { PW, PD } = PB; const g = kit.group(); const cover = sheet(kit, PW * 2 + 0.3, 0.3, PD + 0.3, C.red); g.add(cover);
     for (const sx of [-1, 1]) { const pg = sheet(kit, PW - 0.05, 0.15, PD, 'ruled'); pg.position.set(sx * PW / 2, 0.3, 0); g.add(pg); }
@@ -411,8 +411,8 @@ class PinwheelFan extends PaperMech {
     this.linkE(ctx, dt, on ? 'Stop' : 'Spin');
   }
 }
-export const pinwheelFan = mech('fold_pinwheel_fan', 'Pinwheel Fan', 'A tall pinwheel blowing an updraft column: float up it (fold flat for big lift). Hit/E/channel toggles it; soggy pinwheels stop', [1.2, 2.6, 1.2],
-  { tags: ['fan', 'wind', 'updraft', 'lift', 'glide'], props: { height: NUM('Updraft height', 9, 2, 25, 0.5), radius: NUM('Updraft radius', 1.6, 0.8, 4, 0.1), power: NUM('Lift', 11, 4, 24, 0.5), channel: CH0, invert: { type: 'bool', label: 'Invert channel', default: false }, pressE: { type: 'bool', label: 'E key toggles', default: true }, ...PAPER_PROPS } },
+export const pinwheelFan = mech('fold_pinwheel_fan', 'Pinwheel Fan', 'A tall pinwheel blowing an updraft column: float up it (fold flat for big lift). Hit/E/signal toggles it; soggy pinwheels stop', [1.2, 2.6, 1.2],
+  { tags: ['fan', 'wind', 'updraft', 'lift', 'glide'], props: { height: NUM('Updraft height', 9, 2, 25, 0.5), radius: NUM('Updraft radius', 1.6, 0.8, 4, 0.1), power: NUM('Lift', 11, 4, 24, 0.5), channel: CH0, invert: { type: 'bool', label: 'Invert signal', default: false }, pressE: { type: 'bool', label: 'E key toggles', default: true }, ...PAPER_PROPS } },
   (part, kit) => { const g = kit.group(); const base = kit.cyl(0.5, 0.6, 0.3, C.ink, 8); g.add(base); const stick = kit.cyl(0.06, 0.06, 2.0, C.wood, 6); g.add(stick); const pw = pinwheel(kit, 1.1); pw.rotation.x = -Math.PI / 2; pw.position.y = 2.15; g.add(pw); const ring = kit.sparkleRing(1.5, 0xffffff); ring.position.y = 0.35; g.add(ring); return g; },
   () => [cyl(0.5, 0.3)], PinwheelFan);
 

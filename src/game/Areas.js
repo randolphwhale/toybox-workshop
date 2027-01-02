@@ -49,7 +49,7 @@ export const memories=[
  ['flags','Story flags','Named flags and saved variables']
 ];
 export const localMemories=[
- ['signals','Switches','On/off channels and counters'],
+ ['signals','Switches','On/off signals and counters'],
  ['rules','Events','One-shot rules and local variables'],
  ['loot','Pickups','Keep collected items gone'],
  ['foes','Enemies','Keep defeated enemies gone']

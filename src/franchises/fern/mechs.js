@@ -14,7 +14,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const M = (id, label, description, o) => ({ id, category: o.category ?? 'contraptions', label, description, size: o.size, scaleMode: o.scaleMode ?? 'none', tier: o.tier ?? 0, hidden: o.hidden,
   tags: ['fern', ...(o.tags || [])], props: o.props ?? {}, buildMesh: o.buildMesh, colliders: o.colliders, create: o.create, editorGizmo: o.editorGizmo });
 const refsMesh = (g, refs) => { g.userData.refs = refs; return g; };
-const chanProp = (d = '') => ({ type: 'select', label: 'Channel', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
+const chanProp = (d = '') => ({ type: 'select', label: 'Signal', options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
 const sig = (ctx, ch) => { try { return !!ctx.signals?.get?.(ch); } catch (e) { return false; } };
 const setSig = (ctx, ch, on) => { if (!ch) return; try { ctx.signals?.set?.(ch, on); } catch (e) {} };
 
@@ -51,7 +51,7 @@ class BoulderRun extends Mech {
   }
   onSignal(ch, on) { if (ch === this.ch && on) this.cd = Math.min(this.cd, 0.6); }
 }
-export const boulderRun = M('fern_boulder_run', 'Boulder Run', 'Temple gate that rolls giant boulders out every few seconds (or when its channel is on)', { category: 'obstacles', size: [3, 3.5, 2], tier: 1, tags: ['boulder', 'temple', 'spawner'],
+export const boulderRun = M('fern_boulder_run', 'Boulder Run', 'Temple gate that rolls giant boulders out every few seconds (or when its signal is on)', { category: 'obstacles', size: [3, 3.5, 2], tier: 1, tags: ['boulder', 'temple', 'spawner'],
   props: { interval: { type: 'number', label: 'Every (s)', default: 5, min: 1.5, max: 20, step: 0.5 }, speed: { type: 'number', label: 'Speed', default: 7, min: 3, max: 16 }, delay: { type: 'number', label: 'First delay', default: 1, min: 0, max: 10 }, channel: chanProp('') },
   buildMesh: (part, kit) => { const F = F_(kit); const g = kit.group(); for (const sx of [-1, 1]) { const p = F.panel(0.6, 3.2, 1.6, 'stone', 0.06); p.position.x = sx * 1.2; g.add(p); } const lintel = F.panel(3, 0.6, 1.8, 'stone', 0.06); lintel.position.y = 2.9; g.add(lintel); const band = kit.box(3.02, 0.2, 1.82, FERN.clay); band.position.y = 3.1; g.add(band); const face = kit.sphere(0.3, FERN.amber, { emissive: FERN.amber, emissiveIntensity: 0.6 }); face.position.set(0, 3.0, 0.85); g.add(face); const door = kit.group(); const slab = kit.box(1.8, 1.9, 0.2, FERN.stoneDark); door.add(slab); door.position.set(0, 0, 0.6); g.add(door); const back = kit.box(1.8, 2.9, 0.2, FERN.dark); back.position.z = -0.7; g.add(back); const arrow = kit.wedge(0.8, 0.05, 0.8, FERN.lava); arrow.position.set(0, 0.02, 1.6); g.add(arrow); return refsMesh(g, { door }); },
   colliders: () => [box(0.6, 3.2, 1.6, [-1.2, 0, 0]), box(0.6, 3.2, 1.6, [1.2, 0, 0]), box(3, 0.6, 1.8, [0, 2.9, 0]), box(1.8, 2.9, 0.2, [0, 0, -0.7])], create: (p, c) => new BoulderRun(p, c) });
@@ -67,7 +67,7 @@ class DartWall extends Mech {
     const eyes = this.refs.eyes; if (eyes) eyes.visible = this.cd < 0.5;
   }
 }
-export const dartWall = M('fern_dart_wall', 'Dart Wall', 'Carved wall that fires darts when you pass in front (or while its channel is on)', { category: 'obstacles', size: [3, 3, 0.8], tags: ['dart', 'trap', 'temple'],
+export const dartWall = M('fern_dart_wall', 'Dart Wall', 'Carved wall that fires darts when you pass in front (or while its signal is on)', { category: 'obstacles', size: [3, 3, 0.8], tags: ['dart', 'trap', 'temple'],
   props: { interval: { type: 'number', label: 'Every (s)', default: 1.6, min: 0.4, max: 8, step: 0.1 }, range: { type: 'number', label: 'Range', default: 10, min: 3, max: 30 }, channel: chanProp('') },
   buildMesh: (part, kit) => { const F = F_(kit); const g = kit.group(); g.add(F.panel(3, 3, 0.8, 'stone', 0.06)); for (const x of [-1, 0, 1]) { const head = kit.roundedBox(0.6, 0.6, 0.12, 0.08, FERN.clay); head.position.set(x, 0.6 + (x === 0 ? 0.6 : 0), 0.4); g.add(head); const hole = kit.cyl(0.08, 0.08, 0.1, FERN.tar, 8); hole.rotation.x = Math.PI / 2; hole.position.set(x, 0.9 + (x === 0 ? 0.6 : 0), 0.45); g.add(hole); } const eyes = kit.group(); for (const sx of [-1, 1]) { const e = kit.sphere(0.1, FERN.lava, { emissive: FERN.lava }); e.position.set(sx * 0.6, 2.4, 0.38); eyes.add(e); } eyes.visible = false; g.add(eyes); const top = kit.box(3.02, 0.2, 0.82, FERN.clay); top.position.y = 2.75; g.add(top); return refsMesh(g, { eyes }); },
   colliders: () => [box(3, 3, 0.8)], create: (p, c) => new DartWall(p, c) });
@@ -84,7 +84,7 @@ class RisingFloor extends Mech {
     if (this.refs.glyph) this.refs.glyph.rotation.y += dt * (Math.abs(target - this.h) > 1e-3 ? 2 : 0.2);
   }
 }
-export const risingFloor = M('fern_rising_floor', 'Rising Temple Floor', 'Glyph-carved floor slab that rises and sinks (auto, or follows its channel)', { size: [4, 1, 4], scaleMode: 'xz', tags: ['platform', 'elevator', 'temple'],
+export const risingFloor = M('fern_rising_floor', 'Rising Temple Floor', 'Glyph-carved floor slab that rises and sinks (auto, or follows its signal)', { size: [4, 1, 4], scaleMode: 'xz', tags: ['platform', 'elevator', 'temple'],
   props: { rise: { type: 'number', label: 'Rise (m)', default: 4, min: 0.5, max: 20, step: 0.5 }, speed: { type: 'number', label: 'Speed', default: 1.2, min: 0.2, max: 6 }, pause: { type: 'number', label: 'Pause', default: 2, min: 0, max: 10 }, channel: chanProp('') },
   buildMesh: (part, kit) => { const F = F_(kit); const g = kit.group(); g.add(F.panel(4, 1, 4, 'stone', 0.06)); const ring = kit.torus(1.3, 0.1, FERN.clay); ring.geometry.translate(0, -(1.3 + 0.1), 0); ring.rotation.x = Math.PI / 2; const glyph = kit.group(); const rw = kit.group(ring); rw.position.y = 1.0; kit.trim(rw); glyph.add(rw); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; const m = kit.box(0.3, 0.06, 0.3, FERN.amber, { emissive: FERN.amber, emissiveIntensity: 0.4 }); m.position.set(Math.sin(a) * 0.8, 1.0, Math.cos(a) * 0.8); m.rotation.y = a; kit.trim(m, 2); glyph.add(m); } g.add(glyph); return refsMesh(g, { glyph }); },
   editorGizmo: (part, kit) => { const r = part.props?.rise ?? 4; const g = kit.group(); const m = kit.box(4, 0.06, 4, 0xffb02e, { transparent: true, opacity: 0.35 }); m.position.y = r + 1; g.add(m); const l = kit.cyl(0.04, 0.04, r, 0xffb02e, 6); l.position.y = 1; g.add(l); return g; },
@@ -140,7 +140,7 @@ class StoneFaceDoor extends Mech {
     if (r.sockets) r.sockets.forEach((s, i) => { s.visible = i < Math.min(this.need, 5); s.material = i < have ? r.lit : r.unlit; });
   }
 }
-export const stoneFaceDoor = M('fern_stone_face_door', 'Stone Face Door', 'Giant carved face that sinks away once you have collected enough golden idols (or its channel turns on)', { size: [4, 4.5, 1.2], tier: 1, tags: ['door', 'idol', 'temple', 'gate'],
+export const stoneFaceDoor = M('fern_stone_face_door', 'Stone Face Door', 'Giant carved face that sinks away once you have collected enough golden idols (or its signal turns on)', { size: [4, 4.5, 1.2], tier: 1, tags: ['door', 'idol', 'temple', 'gate'],
   props: { need: { type: 'number', label: 'Idols needed', default: 3, min: 1, max: 5, step: 1 }, channel: chanProp('') },
   buildMesh: (part, kit) => { const F = F_(kit); const g = kit.group(); for (const sx of [-1, 1]) { const p = F.panel(0.6, 4.5, 1.2, 'stone', 0.05); p.position.x = sx * 2.3; g.add(p); } const lintel = F.panel(5.2, 0.6, 1.2, 'stone', 0.05); lintel.position.y = 4; g.add(lintel);
     const face = kit.group(); g.add(face); const slab = kit.roundedBox(4, 4, 0.8, 0.12, FERN.stone); face.add(slab); const brow = kit.box(3.4, 0.3, 0.3, FERN.stoneDark); brow.position.set(0, 2.7, 0.45); face.add(brow); for (const sx of [-1, 1]) { const e = kit.roundedBox(0.8, 0.45, 0.2, 0.1, FERN.dark); e.position.set(sx * 0.85, 2.2, 0.42); face.add(e); const pu = kit.sphere(0.12, FERN.amber, { emissive: FERN.amber }); pu.position.set(sx * 0.85, 2.2, 0.48); face.add(pu); } const nose = kit.wedge(0.7, 0.9, 0.5, FERN.stoneDark); nose.position.set(0, 1.25, 0.55); face.add(nose); const mouth = kit.roundedBox(2.2, 0.6, 0.2, 0.1, FERN.tar); mouth.position.set(0, 0.45, 0.42); face.add(mouth); for (let i = 0; i < 5; i++) { const t = kit.box(0.25, 0.22, 0.1, FERN.bone); t.position.set(-0.8 + i * 0.4, 0.82, 0.5); face.add(t); } const band = kit.box(4.02, 0.25, 0.82, FERN.clay); band.position.y = 3.4; face.add(band);
@@ -247,7 +247,7 @@ class EggNest extends Mech {
     const r = this.refs; if (r.eggs) r.eggs.forEach((e, i) => { e.visible = i < this.eggs; e.rotation.z = Math.sin(this.t * 3 + i) * 0.08; });
   }
 }
-export const eggNest = M('fern_egg_nest', 'Dino Nest', 'Twig nest: carry Dino Eggs here. Turns its channel on when full', { size: [3, 1, 3], tags: ['nest', 'egg', 'deliver', 'goal'],
+export const eggNest = M('fern_egg_nest', 'Dino Nest', 'Twig nest: carry Dino Eggs here. Turns its signal on when full', { size: [3, 1, 3], tags: ['nest', 'egg', 'deliver', 'goal'],
   props: { need: { type: 'number', label: 'Eggs needed', default: 3, min: 1, max: 5, step: 1 }, start: { type: 'number', label: 'Eggs at start', default: 0, min: 0, max: 5, step: 1 }, channel: chanProp('A') },
   buildMesh: (part, kit) => { const g = kit.group(); const base = kit.cyl(1.4, 1.2, 0.35, FERN.mud, 14); g.add(base); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; const t = kit.cyl(0.06, 0.06, 1.2, i % 2 ? 0xa8703f : 0x7a5030, 5); t.rotation.z = Math.PI / 2; t.geometry.translate(0, -0.6, 0); t.rotation.y = a + 0.4; t.position.set(Math.sin(a) * 1.2, 0.45, Math.cos(a) * 1.2); const tw = kit.group(t); tw.position.y = 0; g.add(tw); } const ring = kit.torus(1.2, 0.25, 0x8a6038); ring.geometry.translate(0, -(1.2 + 0.25), 0); ring.rotation.x = Math.PI / 2; const rw = kit.group(ring); rw.position.y = 0.4; g.add(rw); const fl = kit.cyl(0.95, 0.95, 0.05, FERN.leaf, 14); fl.position.y = 0.36; g.add(fl); const eggs = []; for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const e = eggMesh(kit); e.position.set(Math.sin(a) * 0.45, 0.4, Math.cos(a) * 0.45); e.visible = i < num(part, 'start', 0); g.add(e); eggs.push(e); } return refsMesh(g, { eggs }); },
   colliders: () => [cyl(1.42, 0.6)], create: (p, c) => new EggNest(p, c) });

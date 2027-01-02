@@ -190,7 +190,7 @@ const bowlLane = {
   id: 'bowl_lane', category: 'sports', label: 'Scoring Bowling Lane', tier: 1, tags: ['bowling', 'lane', 'pins', 'scorecard', 'sport', 'party'],
   description: 'Full 20 m lane that keeps a ten-frame scorecard. Grab the ball by the return, throw (or kick) it from the approach (-Z end). Counts pins, sweeps and resets the rack, scores strikes, spares and 10th-frame bonus balls.',
   size: [4, 2.4, 20], scaleMode: 'none',
-  props: { title: { type: 'text', label: 'Lane name', default: 'Lane 1' }, channel: { type: 'text', label: 'Channel pulse on strike', default: '' } },
+  props: { title: { type: 'text', label: 'Lane name', default: 'Lane 1' }, channel: { type: 'text', label: 'Signal pulse on strike', default: '' } },
   buildMesh: (part, kit) => {
     const g = kit.group();
     const wood = kit.texMat('planks', 0xf0c98e), woodD = kit.texMat('planks', 0xd9a66a);

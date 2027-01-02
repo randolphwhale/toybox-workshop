@@ -18,7 +18,7 @@ export default {
     const g = m.done({ ao: 0.35 }); posePlate(g, state === 'pressed' ? 1 : 0); return g;
   },
   animate(g, t, { state } = {}) { posePlate(g, state === 'pressed' ? 1 : state === 'up' ? 0 : press(t)); },
-  variants: [{ label: 'Waiting', opts: { state: 'up' } }, { label: 'Pressed, ring lit', opts: { state: 'pressed' } }, { label: 'Channel B, needs weight 2', opts: { state: 'up', color: 0x3d9bff, weight: 2 } }, { label: 'Channel C, needs weight 4', opts: { state: 'up', color: 0x5fd24a, weight: 4 } }],
+  variants: [{ label: 'Waiting', opts: { state: 'up' } }, { label: 'Pressed, ring lit', opts: { state: 'pressed' } }, { label: 'Signal B, needs weight 2', opts: { state: 'up', color: 0x3d9bff, weight: 2 } }, { label: 'Signal C, needs weight 4', opts: { state: 'up', color: 0x5fd24a, weight: 4 } }],
   hitbox: [{ type: 'cylinder', size: [0.98, 0.13], pos: [0, 0, 0], note: 'low step you walk onto; the button sinks to about this height. Pushed blocks must ignore it.' }],
-  notes: 'One big button to stand on, or to push a block onto. Its colour is its channel, and the white dots count how much weight it needs. It sinks 9 cm with a small bounce and the collar round it lights up yellow.',
+  notes: 'One big button to stand on, or to push a block onto. Its colour is its signal, and the white dots count how much weight it needs. It sinks 9 cm with a small bounce and the collar round it lights up yellow.',
 };

@@ -89,7 +89,7 @@ class Goal extends Mech {
 const GOAL_PROPS = {
   tag: (d) => ({ type: 'text', label: 'Score tag', default: d }),
   side: (d) => ({ type: 'select', label: 'Scores for', options: ['player', 'rival'], default: d }),
-  channel: (d) => ({ type: 'text', label: 'Signal channel on score (A-H, blank = none)', default: d }),
+  channel: (d) => ({ type: 'text', label: 'Signal on score (A-H, blank = none)', default: d }),
   resetBall: (d) => ({ type: 'bool', label: 'Return ball after goal', default: d }),
   points: (d) => ({ type: 'number', label: 'Points', default: d, min: 1, max: 10, step: 1 }),
   fire: (d) => ({ type: 'bool', label: 'Ring on fire', default: d }),
@@ -493,8 +493,8 @@ class Confetti extends Mech {
   step(dt) { hypeTick(this.ctx, dt); if (this.cd > 0) this.cd -= dt; const b = this.refs.barrel; if (b) { this.kick = Math.max(0, (this.kick || 0) - dt * 4); b.position.y = 0.5 - this.kick * 0.15; } }
   dispose() { try { this.off?.(); this.off2?.(); } catch (e) {} }
 }
-export const confettiCannon = { id: 'champ_confetti_cannon', category: 'sports', label: 'Goal Confetti Cannon', description: 'Party popper that blasts confetti whenever anyone scores (or on its signal channel).', franchise: 'champ', tier: 0, tags: ['party', 'celebrate', 'score', 'sports'],
-  size: [1, 1.8, 1], scaleMode: 'uniform', props: { channel: { type: 'text', label: 'Also pops when channel turns on (A-H, blank = none)', default: '' } },
+export const confettiCannon = { id: 'champ_confetti_cannon', category: 'sports', label: 'Goal Confetti Cannon', description: 'Party popper that blasts confetti whenever anyone scores (or on its signal).', franchise: 'champ', tier: 0, tags: ['party', 'celebrate', 'score', 'sports'],
+  size: [1, 1.8, 1], scaleMode: 'uniform', props: { channel: { type: 'text', label: 'Also pops when signal turns on (A-H, blank = none)', default: '' } },
   buildMesh: (part, kit) => { const g = kit.group(); const f = F(kit); g.add(f.panel(0.9, 0.5, 0.9, 'dark', 0.12)); const b = kit.group(); const t = kit.cyl(0.25, 0.32, 1.1, C.gold, 14, { emissive: 0x442200 }); t.rotation.x = -0.35; b.add(t); for (let i = 0; i < 3; i++) { const s = kit.cyl(0.33 - i * 0.02, 0.33 - i * 0.02, 0.06, [C.track, C.foam, C.chalk][i], 14); s.rotation.x = -0.35; s.position.set(0, 0.25 + i * 0.3, 0.09 + i * 0.1); b.add(s); } b.position.y = 0.5; g.add(b); g.userData.refs = { barrel: b }; return g; },
   colliders: () => [box(0.9, 0.5, 0.9)], create: (part, ctx) => new Confetti(part, ctx) };
 

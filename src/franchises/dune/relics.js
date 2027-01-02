@@ -50,7 +50,7 @@ export const sunSeed = relic('dune_sun_seed', 'Sun Seed', 'For 15 s you carry a 
 
 // ------------------------------------------------------------------ Cartouche pieces (a four-part quest collectible)
 const cartState = (ctx) => (ctx._duneCart ||= { got: new Set() });
-export const cartouche = relic('dune_cartouche', 'Cartouche Piece', 'One of four pieces (A-D) of a name tablet. Collect all four: the cartouche sets its channel and rules flag "cartouche" and drops a Scarab Key on you', [0.8, 1, 0.3],
+export const cartouche = relic('dune_cartouche', 'Cartouche Piece', 'One of four pieces (A-D) of a name tablet. Collect all four: the cartouche sets its signal and rules flag "cartouche" and drops a Scarab Key on you', [0.8, 1, 0.3],
   (part, kit) => { const F = D(kit); const g = kit.group(); const q = String(part?.props?.piece || 'A'); const tab = kit.roundedBox(0.36, 0.6, 0.08, 0.12, F.m('gold')); g.add(tab); const gl = glyph(kit, ['scarab', 'eye', 'sun', 'loop'][Math.max(0, 'ABCD'.indexOf(q))] || 'sun', 0.3, 'lapis'); gl.position.z = 0.05; g.add(gl); return kit.group(spinG(kit, 0.5, g)); },
   (ctx, it) => {
     const S = cartState(ctx); const q = String(it.part.props?.piece || 'A'); S.got.add(q); const at = toWorld(it, 0, 0.6, 0);
@@ -61,7 +61,7 @@ export const cartouche = relic('dune_cartouche', 'Cartouche Piece', 'One of four
       try { ctx.rules?.setFlag?.('cartouche', true); ctx.rules?.fire?.('flag', { name: 'cartouche' }); } catch (e) {}
       addKey(ctx, 1); sound(ctx, 'unlock', { pos: at });
     } else toast(ctx, `Cartouche piece ${q} (${S.got.size}/4)`);
-  }, { tags: ['quest', 'collect', 'tablet', 'name', 'puzzle'], props: { piece: { type: 'select', label: 'Piece', options: ['A', 'B', 'C', 'D'], default: 'A' }, channel: { type: 'channel', label: 'Channel when whole', default: '' } } });
+  }, { tags: ['quest', 'collect', 'tablet', 'name', 'puzzle'], props: { piece: { type: 'select', label: 'Piece', options: ['A', 'B', 'C', 'D'], default: 'A' }, channel: { type: 'channel', label: 'Signal when whole', default: '' } } });
 
 // ================================================================== SUITS
 const onSand = (p) => { const c = p.groundCollider; if (!c) return false; const t = c.owner?.part?.type || ''; return hasTag(c, 'soft') || /sand|dune|desert|quicksand|barchan|oasis|ripple/.test(t) || /dune|sand/.test(c.owner?.part?.props?.style || c.owner?.part?.props?.soil || ''); };

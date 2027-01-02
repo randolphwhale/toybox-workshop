@@ -10,8 +10,8 @@ import { veilTagOf, veilInit, veilOn, toggleVeil, setVeil, veilGrade, onVeil, li
 import { rewindTable } from '../../play/rewindOrder.js';
 
 const _a = new THREE.Vector3();
-const chanProp = (d = 'A') => ({ type: 'select', label: 'Channel', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
-const optChan = (label = 'Channel') => ({ type: 'select', label, options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' });
+const chanProp = (d = 'A') => ({ type: 'select', label: 'Signal', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
+const optChan = (label = 'Signal') => ({ type: 'select', label, options: ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: '' });
 const VEIL_PROP = (d = 'both') => ({ type: 'select', label: 'Veil world', default: d, options: ['both', 'waking', 'veil'] });
 const sig = (ctx, ch) => { try { return !!ctx.signals?.get?.(ch); } catch (e) { return false; } };
 const setSig = (ctx, ch, on) => { if (!ch) return; try { ctx.signals?.set?.(ch, on); } catch (e) {} };
@@ -46,7 +46,7 @@ class VeilBellEnt extends VeilMech {
 }
 const veilBell = M({
   id: 'gloom_veil_bell', label: 'Veil Bell', description: 'Ring it (walk up or hit it) to flip between the Waking world and the Veil; also stuns ghosts. radius 0 = whole level', size: [2, 3.4, 2], tier: 0, tags: ['veil', 'bell', 'switch', 'signal'],
-  props: { radius: { type: 'number', label: 'Radius (0 = level)', default: 0, min: 0, max: 80 }, channel: optChan('Channel = Veil state') },
+  props: { radius: { type: 'number', label: 'Radius (0 = level)', default: 0, min: 0, max: 80 }, channel: optChan('Signal = Veil state') },
   buildMesh: (part, kit) => {
     const F = gk(kit); const g = kit.group();
     const base = F.panel(1.6, 0.3, 1.6, GL.stone, 0.06); g.add(base);
@@ -188,8 +188,8 @@ class ElevatorEnt extends Mech {
   }
 }
 const elevator = M({
-  id: 'gloom_haunted_elevator', label: 'Haunted Elevator', description: 'Rickety cage lift that creaks upward when you step in (or while its channel is ON)', size: [2.6, 3, 2.6], tier: 1, tags: ['lift', 'platform'],
-  props: { height: { type: 'number', label: 'Height', default: 8, min: 1, max: 40, step: 0.5 }, channel: optChan('Channel (empty = ride)') },
+  id: 'gloom_haunted_elevator', label: 'Haunted Elevator', description: 'Rickety cage lift that creaks upward when you step in (or while its signal is ON)', size: [2.6, 3, 2.6], tier: 1, tags: ['lift', 'platform'],
+  props: { height: { type: 'number', label: 'Height', default: 8, min: 1, max: 40, step: 0.5 }, channel: optChan('Signal (empty = ride)') },
   buildMesh: (part, kit) => {
     const F = gk(kit); const g = kit.group();
     g.add(F.panel(2.6, 0.3, 2.6, GL.woodDark, 0.05));
@@ -244,7 +244,7 @@ class BookcaseEnt extends Mech {
   }
 }
 const bookcase = M({
-  id: 'gloom_sliding_bookcase', label: 'Sliding Bookcase', description: 'Bookshelf that slides aside while its channel is ON (or when you touch it, if touchOpen)', size: [3, 3.4, 0.8], linkGroup: 'receiver', tier: 1, tags: ['door', 'secret', 'signal'],
+  id: 'gloom_sliding_bookcase', label: 'Sliding Bookcase', description: 'Bookshelf that slides aside while its signal is ON (or when you touch it, if touchOpen)', size: [3, 3.4, 0.8], linkGroup: 'receiver', tier: 1, tags: ['door', 'secret', 'signal'],
   props: { channel: chanProp(), touchOpen: { type: 'bool', label: 'Opens when touched', default: false } },
   buildMesh: (part, kit) => {
     const F = gk(kit); const g = kit.group(); const shelf = kit.group(); g.add(shelf);
@@ -363,7 +363,7 @@ class LanternLockEnt extends Mech {
   }
 }
 const lanternLock = M({
-  id: 'gloom_lantern_lock', label: 'Lantern Lock', description: 'Sleepy stone flower that opens when you hold a lit lantern (or planted candle) near it for a second: turns its channel ON', size: [1.2, 1.8, 1.2], linkGroup: 'switch', tier: 1, tags: ['switch', 'light', 'puzzle', 'signal'],
+  id: 'gloom_lantern_lock', label: 'Lantern Lock', description: 'Sleepy stone flower that opens when you hold a lit lantern (or planted candle) near it for a second: turns its signal ON', size: [1.2, 1.8, 1.2], linkGroup: 'switch', tier: 1, tags: ['switch', 'light', 'puzzle', 'signal'],
   props: { channel: chanProp(), latch: { type: 'bool', label: 'Stays on', default: true } },
   buildMesh: (part, kit) => {
     const F = gk(kit); const g = kit.group();

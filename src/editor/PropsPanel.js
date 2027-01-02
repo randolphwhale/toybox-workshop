@@ -42,6 +42,7 @@ import {patternEditor} from './Pattern.js';
 //           patch(key, field, value, label)                         // merge one field into an object $ key on every part
 //           row(label, controlEl, tip), control(spec, values, io), openPanel(id), toast(msg) }
 //   EditorUI re-renders the panel after every committed change (ui.schedulePanel(true)).
+import { signalField } from './signalField.js';
 import { CHANNELS, AI_MODES, AI_AGGRO, AI_FACING } from '../core/constants.js';
 import { icon } from './icons.js';
 import { h, propSpec } from './dom.js';
@@ -179,16 +180,16 @@ const isSec = (s, k) => unitOf(k, s) === 's';
 // "<Label> in <unit>: <rest>." with a fallback phrase when the label is all there is
 const say = (s, k, dflt, rest) => { const u = unitOf(k, s); const L = sl(s) || dflt; const t = `${L}${u ? ' in ' + UNIT_WORD[u] : ''}${rest ? ': ' + rest : ''}.`; return t.length >= 24 ? t : t.slice(0, -1) + '. Slide for the usual range or type any value.'; };
 export const GENERIC_TIPS = {
-  channel: (s) => /signal mode|disables/i.test(s.label || '') ? 'The channel that controls it. Any switch, plate or rule on the same channel flips it; in signal mode ON turns it off.'
-    : 'The channel name that links it to switches, plates, doors and rules: everything on the same channel acts together.',
-  out: 'The channel this part turns on (or pulses) when it fires. Give doors, lifts or rules the same channel to react.',
-  output: 'The channel this part turns on when it fires. Doors, lifts and rules on that channel react.',
-  outA: 'First output channel.', outB: 'Second output channel.', outC: 'Third output channel.', outD: 'Fourth output channel.',
-  in: 'The channel this part listens to. It acts while that channel is ON (or each time it pulses).',
-  input: 'The channel this part listens to.', inA: 'First input channel.', inB: 'Second input channel.', inC: 'Third input channel (only with 3 inputs).',
-  inputs: 'How many input channels the gate reads.', outputs: 'How many output channels it drives.',
-  belt: 'Channel that winds this part: it runs while the channel is ON. Leave empty to run on its own.',
-  winChannel: 'This channel turns ON when the player wins, so doors or rules can celebrate.',
+  channel: (s) => /signal mode|disables/i.test(s.label || '') ? 'The signal that controls it. Any switch, plate or rule on the same signal flips it; in signal mode ON turns it off.'
+    : 'The signal name that links it to switches, plates, doors and rules: everything on the same signal acts together.',
+  out: 'The signal this part turns on (or pulses) when it fires. Give doors, lifts or rules the same signal to react.',
+  output: 'The signal this part turns on when it fires. Doors, lifts and rules on that signal react.',
+  outA: 'First output signal.', outB: 'Second output signal.', outC: 'Third output signal.', outD: 'Fourth output signal.',
+  in: 'The signal this part listens to. It acts while that signal is ON (or each time it pulses).',
+  input: 'The signal this part listens to.', inA: 'First input signal.', inB: 'Second input signal.', inC: 'Third input signal (only with 3 inputs).',
+  inputs: 'How many input signals the gate reads.', outputs: 'How many output signals it drives.',
+  belt: 'Signal that winds this part: it runs while the signal is ON. Leave empty to run on its own.',
+  winChannel: 'This signal turns ON when the player wins, so doors or rules can celebrate.',
   speed: (s, d, k) => isSec(s, k) ? 'Seconds for one full cycle: lower is faster.' : `${sl(s) || 'Speed'}: higher is faster. The slider covers the usual range; type a bigger number for extreme speeds.`,
   loot: 'What it drops when defeated or broken.', drops: 'What it leaves behind when it breaks.', drop: (s) => (s.type === 'number' ? 'How far it drops, in metres.' : 'What it drops.'),
   dropType: 'Drop this exact part instead of the usual loot. Leave on nothing to keep the normal drop.',
@@ -206,10 +207,10 @@ export const GENERIC_TIPS = {
   mode: 'How it behaves. Each option changes when and how it acts.',
   height: (s) => `${sl(s) || 'Height'} in metres.`,
   name: 'A name for this part. Rules, doors and groups can refer to it by name. Blank picks one automatically.',
-  lines: 'What they say. Separate lines with |, and add a choice like {Sure>A>Thanks!} to set channel A.',
+  lines: 'What they say. Separate lines with |, and add a choice like {Sure>A>Thanks!} to set signal A.',
   bark: 'A short greeting bubble shown when the hero walks near.',
   wander: 'How far, in metres, they stroll from where you placed them. 0 = stay put.',
-  quest: 'The channel turned on when they hand out their quest.', done: 'The channel that tells them the quest is finished.',
+  quest: 'The signal turned on when they hand out their quest.', done: 'The signal that tells them the quest is finished.',
   busy: 'What they say while the quest is running.', thanks: 'What they say after the quest is done.',
   wants: 'Tag of the item they ask for. Bring it to them to finish the quest.', escort: 'Follows the hero around once spoken to.',
   shop: 'Id of the vendor stall they run (match the stall\'s id).', flee: 'Runs away for a moment when hit instead of fighting back.',
@@ -244,7 +245,7 @@ export const GENERIC_TIPS = {
   reach: (s) => `${sl(s) || 'Reach'} in metres.`, pitch: 'Tilt up or down, in degrees.', angle: (s) => `${sl(s) || 'Angle'} in degrees.`,
   seconds: (s) => `${sl(s) || 'Seconds'}: how long it lasts.`, strength: (s) => `${sl(s) || 'Strength'}: higher pushes or pulls harder.`,
   onTime: 'Seconds it stays on (solid) each cycle.', offTime: 'Seconds it stays off (gone) each cycle.',
-  reset: (s) => (s.type === 'channel' ? 'A channel that resets it to the start.' : 'Seconds before it resets by itself.'),
+  reset: (s) => (s.type === 'channel' ? 'A signal that resets it to the start.' : 'Seconds before it resets by itself.'),
   intensity: 'How strong the effect is: 0 = barely there, 1 = full.', size: (s, d, k) => say(s, k, 'Size', 'how big it is'),
   altitude: 'How high above the ground it hovers, in metres.', arena: 'Size of the play area around it, in metres.',
   pattern: 'The pattern it follows.', sight: 'How far it can see the hero, in metres.', pause: 'Seconds it waits at each end before moving on.',
@@ -261,24 +262,24 @@ export const GENERIC_TIPS = {
   life: 'Seconds before it disappears by itself.', wait: 'Seconds it rests before acting again.',
   accepts: 'Only reacts to this ball or prop (id or tag). Blank = anything.', index: 'Its number in the sequence (1 = first).',
   label: 'Caption text. Blank uses the level name.', warmth: 'How far its warmth reaches, in metres.',
-  listen: 'The channel that sets it off.', prize: 'What the winner gets.', sweep: 'How wide it sweeps, in degrees.',
+  listen: 'The signal that sets it off.', prize: 'What the winner gets.', sweep: 'How wide it sweeps, in degrees.',
   lit: 'Already burning when the level starts.', look: 'Which model it uses (visual).', pack: (s) => (s.type === 'bool' ? 'Packs flat into a platform you can stand on.' : 'How many travel together.'),
   flock: 'How many travel together.', need: (s) => `${sl(s) || 'Needed'}: how many it takes to open.`, ball: 'Which ball it uses.',
-  pulse: (s) => (s.type === 'bool' ? 'Turns its channel off again after a moment.' : 'Seconds each pulse lasts.'), locked: 'Locked until the hero brings a key.',
+  pulse: (s) => (s.type === 'bool' ? 'Turns its signal off again after a moment.' : 'Seconds each pulse lasts.'), locked: 'Locked until the hero brings a key.',
   reverse: 'Runs the other way round.', tint: 'Colour tint (visual).', level: 'The level number it needs or starts at.',
   shape: 'The shape it makes.', chase: (s) => (s.type === 'bool' ? 'Chases the hero when it notices them.' : 'Seconds it keeps chasing.'),
   aim: (s) => (s.type === 'bool' ? 'Turns to aim at the hero.' : 'Where it aims.'), hop: 'How high it hops.', coins: 'How many coins.',
   turnRate: 'How quickly it turns, in degrees per second.', cars: 'How many cars it pulls.', push: 'How hard it pushes.',
   damage: 'It hurts the hero on touch as well.', sink: 'How fast it sinks under weight.', launch: 'Flings riders off the end.',
-  gated: 'Only counts while its input channel is ON.', loop: 'Starts again from the beginning when it reaches the end.',
+  gated: 'Only counts while its input signal is ON.', loop: 'Starts again from the beginning when it reaches the end.',
   source: 'What number it shows.', amount: (s, d, k) => say(s, k, 'Amount', 'how many it gives or counts'), who: 'What can press or trip it.',
   repeat: (s) => (s.type === 'bool' ? 'Re-arms itself after firing.' : 'Repeats every this many seconds while ON. 0 = once.'),
   group: 'Name of the group it plays with.', subtitle: 'A smaller line of text under the title.', once: 'Only works the first time.',
   preset: 'A ready-made set-up to start from.', waves: 'Which waves come, and in what order.', reward: 'What the hero earns.',
   laps: 'How many laps to finish.', autoStart: 'Starts by itself as soon as the hero is ready.', difficulty: 'How hard the opponents are.',
   weather: 'The weather it brings.', drift: 'How far it drifts, in metres.', global: 'Affects the whole level while it is on.',
-  heals: 'Resting here restores health.', always: 'Always active, no channel needed.', note: 'The musical note it plays.',
-  springy: 'The top is bouncy.', enable: 'Only runs while this channel is ON. Blank = always.', rate: 'How often, per second.',
+  heals: 'Resting here restores health.', always: 'Always active, no signal needed.', note: 'The musical note it plays.',
+  springy: 'The top is bouncy.', enable: 'Only runs while this signal is ON. Blank = always.', rate: 'How often, per second.',
   floor: 'Adds its own floor slab.', hole: 'The hole number on the course.', course: 'Name of the course it belongs to.',
   open: 'Which sides are open, or whether it starts open.', window: 'Seconds the chance stays open.', announce: 'Shows a message when it happens.',
   rank: 'Rank needed.', carry: 'Lets the hero bring gear, spells and pals along.', callsign: 'Radio name. Blank picks one.',
@@ -287,7 +288,7 @@ export const GENERIC_TIPS = {
   low: 'Height at its lowest, in metres.', high: 'Height at its highest, in metres.', burn: 'Seconds it keeps burning.',
   turn: 'Which way it turns.', activeAt: 'When it is active.', lanternReveal: 'A lantern\'s light makes it show.', small: 'A smaller version.',
   travel: 'How far it travels, in metres.', creature: 'Which creature it holds.', rearm: 'Seconds before it can fire again.',
-  beat: 'Seconds per beat (0 = follows its channel).', mini: 'A small version.', meltRate: 'How fast it melts.',
+  beat: 'Seconds per beat (0 = follows its signal).', mini: 'A small version.', meltRate: 'How fast it melts.',
   refreeze: 'Freezes again by itself in the cold.', bounce: 'How high things bounce off it.', cooldown: 'Seconds before it can act again.',
   rest: 'Seconds it stays stunned or resting.', tilt: 'Tilt in degrees.', needPower: 'How much power it needs to run.',
   depth: 'Depth in metres.', dizzy: 'Seconds it stays dizzy.', span: 'How far it slides each way, in metres.',
@@ -296,7 +297,7 @@ export const GENERIC_TIPS = {
 // key families (prefix / suffix) for the long tail of one-off props
 const TIP_PATTERNS = [
   [/^m_/, (s) => `Mutator: ${low(s) || 'this twist'} while active.`],
-  [/Channel$|^channel/i, (s) => `Channel for "${low(s) || 'this'}": parts and rules on the same channel react together. Empty = none.`],
+  [/(Channel|Signal)$|^(channel|signal)/i, (s) => `Signal for "${low(s) || 'this'}": parts and rules on the same signal react together. Empty = none.`],
   [/^(start|starts)[A-Z]/, (s) => `How it starts: ${low(s)}.`],
   [/(Time|Delay|Duration|Interval)$/, (s) => `${sl(s)} in seconds.`],
   [/(Radius|Range|Distance|Height|Width|Gap)$/, (s) => `${sl(s)} in metres.`],
@@ -314,7 +315,7 @@ export function genericTip(key, spec, def) {
   if (type === 'number') return `${L || 'Value'}${unit ? ' in ' + UNIT_WORD[unit] : ''}. Drag the slider for the usual range or type an exact value.`;
   if (type === 'bool') return l ? `Turn on for: ${l}.` : 'Click to switch on or off.';
   if (type === 'select') return `${L || 'Option'}: pick one; the editor shows the change at once.`;
-  if (type === 'channel') return `${L || 'Channel'}: parts and rules on the same channel act together.`;
+  if (type === 'channel') return `${L || 'Signal'}: parts and rules on the same signal act together.`;
   if (type === 'parttype') return `${L || 'Part'}: pick which part it uses.`;
   if (type === 'color') return `${L || 'Colour'}: pick a colour or click a swatch.`;
   if (type === 'vec3') return `${L || 'Offset'} in metres (X, Y, Z) from the part.`;
@@ -422,9 +423,11 @@ function setNote(key, text, kind = 'warn') { pendingNote = { key, text, kind, t:
 let ownGoals = {}; // the quests and shared goals of the open level and what a bag can hold (spec.from: 'quests' | 'goals' | 'bag')
 let ownStats = null; // the stats of the open level, for an option that asks for one (spec.stats)
 let labelFor = null; // (value) -> nicer label for select options that are part ids (set by renderProps)
+// an option that offers the letters of the signals is a signal
+const letters = (o) => Array.isArray(o) && o.length > 5 && o.every((x) => /^[A-H]?$/.test(x?.value ?? x));
 export function control(spec, vals, io, opts = {}) {
   injectCss();
-  const mixed = !same(vals); const v = vals[0] ?? spec.default; const type = spec.type || 'number';
+  const mixed = !same(vals); const v = vals[0] ?? spec.default; const type = spec.type === 'select' && letters(spec.options) ? 'channel' : spec.type || 'number';
   if (spec.petShelf) return h('button',{class:'tb-act primary',style:{maxWidth:'100%',whiteSpace:'normal',height:'auto',padding:'7px 10px',overflowWrap:'anywhere'},title:'Browse all 180 pets',onclick:async()=>{const {petShelf}=await import('./PetShelf.js');petShelf(v,id=>io.commit(id))}},mixed?'Choose pet…':String(v)+' ▾');
   if (type === 'number') return numberControl(spec, vals, io, opts);
   if (type === 'bool') {
@@ -473,8 +476,9 @@ export function control(spec, vals, io, opts = {}) {
     }, spec.step ?? 0.5, 'm');
   }
   if (type === 'channel') {
-    const list = [...CHANNELS]; if (!mixed && typeof v === 'string' && v && !list.includes(v)) list.push(v);
-    return h('div', { class: 'tb-channels' }, list.map((ch) => h('button', { class: !mixed && v === ch ? 'on' : '', style: { background: CHANNEL_COLORS[ch] || '#5b6488' }, 'data-tip': 'Channel ' + ch, 'data-sub': 'Switches, doors and rules on the same channel are linked. Click again to clear.', onclick: () => io.commit(!mixed && v === ch && spec.default !== ch ? (spec.default ?? '') : ch) }, ch.length > 2 ? ch.slice(0, 2) : ch)));
+    const clear = spec.default ?? '';
+    return h('div', { class: 'tb-signals' }, h('div', { class: 'tb-channels' }, CHANNELS.map((ch) => h('button', { class: !mixed && v === ch ? 'on' : '', style: { background: CHANNEL_COLORS[ch] || '#5b6488' }, 'data-tip': 'Signal ' + ch, 'data-sub': 'Switches, doors and rules on the same signal are linked. Click again to clear.', onclick: () => io.commit(!mixed && v === ch && spec.default !== ch ? clear : ch) }, ch))),
+      signalField(mixed || CHANNELS.includes(v) ? '' : v, (x) => io.commit(x || clear), { level: globalThis.app?.store?.getLevel?.(), none: mixed ? '\u2014 mixed \u2014' : 'or a name of your own' }));
   }
   if (type === 'parttype') return null; // built by caller (needs registry)
   // text
@@ -625,7 +629,7 @@ export function listPropSections() { return [...sections.values()]; }
 export function onPropSectionsChange(fn) { secListeners.add(fn); return () => secListeners.delete(fn); }
 
 const MOTION_LABEL = { path: 'Follows a path', line: 'Back and forth', orbit: 'Orbits', spin: 'Spins', bob: 'Bobs', swing: 'Swings', wave: 'Waves along', pivot: 'Hinges' };
-const MODE_LABEL = { loop: 'Loops', pingpong: 'There and back', once: 'Once', onSignal: 'While a channel is on' };
+const MODE_LABEL = { loop: 'Loops', pingpong: 'There and back', once: 'Once', onSignal: 'While a signal is on' };
 const AI_LABEL = { native: 'Its own way', path: 'Follow a path', pace: 'Pace back and forth', loop: 'Walk a loop', circle: 'Walk in a circle', sentry: 'Sentry: turn and watch', timed: 'Act on a beat', hop: 'Hop back and forth', guard: 'Guard its spot' };
 const AGGRO_LABEL = { native: 'Its own way', never: 'Never (obstacle-course)', inZone: 'Only inside its zone' };
 const FACING_LABEL = { travel: 'Where it walks', fixed: 'Keep facing', player: 'Toward the hero' };
@@ -638,8 +642,8 @@ export function describeMotion(m) {
   if (!m || typeof m !== 'object') return 'Still';
   const s = normalizeMotion(m); const t = s.timing === 'speed' ? `${fmtS(s.speed)} m/s` : `${fmtS(s.period)} s a cycle`;
   const parts = [MOTION_LABEL[s.kind] || 'Moves', s.track ? `on “${s.track}”` : '', s.kind === 'bob' || s.kind === 'wave' ? `${fmtS(s.amp)} m` : '', s.kind === 'orbit' ? `${fmtS(s.radius ?? 3)} m round` : '',
-    LEG.has(s.kind) || s.kind === 'path' ? (MODE_LABEL[s.mode] || '').toLowerCase() : s.mode === 'onSignal' ? 'while its channel is on' : '', t,
-    s.startOn === 'touch' ? 'starts when touched' : s.startOn === 'rule' ? 'starts by a rule' : '', s.channel ? `channel ${s.channel}` : ''];
+    LEG.has(s.kind) || s.kind === 'path' ? (MODE_LABEL[s.mode] || '').toLowerCase() : s.mode === 'onSignal' ? 'while its signal is on' : '', t,
+    s.startOn === 'touch' ? 'starts when touched' : s.startOn === 'rule' ? 'starts by a rule' : '', s.channel ? `signal ${s.channel}` : ''];
   return parts.filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
 }
 const LEG = new Set(['line', 'wave', 'pivot']);
@@ -693,8 +697,8 @@ const BUILTIN = {
       el.append(S('Kind', 'kind', Object.keys(MOTION_LABEL).map((k) => ({ value: k, label: MOTION_LABEL[k] })), 'What kind of movement. Every kind runs in Preview and in play.'));
       if (sameKind) {
         const k = m.kind;
-        if (k === 'path' || LEG.has(k)) el.append(S('Repeat', 'mode', Object.keys(MODE_LABEL).map((x) => ({ value: x, label: MODE_LABEL[x] })), 'Loop round, go there and back, run once, or move only while a channel is on.'));
-        else el.append(S('Runs', 'mode', [{ value: 'loop', label: 'Always' }, { value: 'onSignal', label: 'While a channel is on' }, { value: 'once', label: 'One cycle' }], 'Always moving, only while its channel is on, or one cycle then stop.'));
+        if (k === 'path' || LEG.has(k)) el.append(S('Repeat', 'mode', Object.keys(MODE_LABEL).map((x) => ({ value: x, label: MODE_LABEL[x] })), 'Loop round, go there and back, run once, or move only while a signal is on.'));
+        else el.append(S('Runs', 'mode', [{ value: 'loop', label: 'Always' }, { value: 'onSignal', label: 'While a signal is on' }, { value: 'once', label: 'One cycle' }], 'Always moving, only while its signal is on, or one cycle then stop.'));
         el.append(S('Timing', 'timing', [{ value: 'speed', label: k === 'pivot' ? 'Degrees per second' : 'Speed' }, { value: 'period', label: 'Seconds per cycle' }], 'Set how fast by speed, or by how long one full cycle takes (handy for keeping parts in step).'));
         if (m.timing === 'speed') el.append(R('Speed', { min: 0.1, max: k === 'pivot' ? 360 : 12, soft: [0.1, k === 'pivot' ? 360 : 12], hard: [0, 200], step: 0.1, unit: k === 'pivot' ? 'deg/s' : 'm/s' }, 'speed', 'How fast it travels. Type past the slider for very fast movers.'));
         else el.append(R('Cycle', { min: 0.2, max: 30, soft: [0.2, 30], hard: [0.05, 36000], step: 0.1, unit: 's' }, 'period', 'Seconds for one full cycle. Equal cycles stay in step.'));
@@ -708,7 +712,7 @@ const BUILTIN = {
       }
       el.append(R('Offset', { min: 0, max: 1, soft: [0, 1], hard: [0, 1], step: 0.05, unit: 'x' }, 'phase', 'Shifts it along its cycle: give neighbours different offsets so they take turns.'));
       const so = any.map((x) => x.startOn || ''); el.append(c.row('Starts', c.control({ type: 'select', options: [{ value: '', label: 'Right away' }, { value: 'touch', label: 'When the hero touches it' }, { value: 'rule', label: 'When a rule starts it' }] }, so, { live() {}, commit: (v) => c.patch('$motion', 'startOn', v || undefined, 'Motion start') }), !same(so), 'Wait for the hero to step on it, or for a rule card ("start motion") to set it going.'));
-      const ch = any.map((x) => x.channel || ''); el.append(c.row('Channel', c.control({ type: 'text', placeholder: 'none' }, ch, { live() {}, commit: (v) => c.patch('$motion', 'channel', String(v).trim() || undefined, 'Motion channel') }), !same(ch), 'Moves only while this channel is ON. Leave empty to move all the time.'));
+      const ch = any.map((x) => x.channel || ''); el.append(c.row('Signal', c.control({ type: 'text', placeholder: 'none' }, ch, { live() {}, commit: (v) => c.patch('$motion', 'channel', String(v).trim() || undefined, 'Motion signal') }), !same(ch), 'Moves only while this signal is ON. Leave empty to move all the time.'));
       const cr = any.map((x) => x.carry !== false); el.append(c.row('Carries', c.control({ type: 'bool' }, cr, { live() {}, commit: (v) => c.patch('$motion', 'carry', v ? undefined : false, 'Carry riders') }), !same(cr), 'The hero and things standing on it ride along.'));
       el.append(h('div', { class: 'tb-quick' },
         tool ? h('button', { class: 'primary', html: icon('motion', 14) + 'Edit path', 'data-tip': 'Open the Motion tool', 'data-key': tool.keyLabel || 'M', onclick: () => c.ed.setTool('motion') }) : null,
@@ -829,7 +833,7 @@ const BUILTIN = {
     summary: (c) => { const hid = c.values('$hidden').filter(Boolean).length; const lk = c.values('$lock').filter(Boolean).length; const out = []; if (hid) out.push(hid === c.parts.length ? 'Starts hidden' : `${hid} start hidden`); if (lk) out.push(lk === c.parts.length ? 'Locked' : `${lk} locked`); const tg = [...new Set(c.parts.flatMap((p) => (Array.isArray(p.props?.$tags) ? p.props.$tags : [])))]; if (tg.length) out.push('#' + tg.slice(0, 2).join(' #')); return out.join(' • ') || 'There from the start'; },
     render(el, c) {
       const hid = c.values('$hidden').map((v) => !!v);
-      el.append(c.row('Starts hidden', c.control({ type: 'bool' }, hid, { live() {}, commit: (v) => c.set('$hidden', v ? true : undefined, v ? 'Start hidden' : 'There from the start') }), !same(hid), 'Hidden means it does not exist yet when play starts: it cannot be seen, touched or triggered. A rule ("make it appear") or a channel brings it in with a poof. To keep it solid but unseen, use Invisible in play under Appearance.', { cls: 'tb-row-toggle' }));
+      el.append(c.row('Starts hidden', c.control({ type: 'bool' }, hid, { live() {}, commit: (v) => c.set('$hidden', v ? true : undefined, v ? 'Start hidden' : 'There from the start') }), !same(hid), 'Hidden means it does not exist yet when play starts: it cannot be seen, touched or triggered. A rule ("make it appear") or a signal brings it in with a poof. To keep it solid but unseen, use Invisible in play under Appearance.', { cls: 'tb-row-toggle' }));
       const visit=c.values('$revisit').map(x=>x||'inherit');
       el.append(c.row('On return',c.control({type:'select',options:[{value:'inherit',label:'Area defaults'},{value:'remember',label:'Remember state'},{value:'fresh',label:'Start fresh'}]},visit,{live(){},commit:v=>c.set('$revisit',v==='inherit'?undefined:v,'On return')}),!same(visit),'When travel memory is enabled, remember whether it exists, was collected or was defeated, and the position of loose physics props. Campaign collectibles keep their own IDs.'));
       const lk = c.values('$lock').map((v) => !!v);

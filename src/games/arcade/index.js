@@ -87,7 +87,7 @@ function lobby() {
   b.sign('Play the cabinets in the centre. The side doors lead to 24 challenges. Six stars open Encore.',[2,1,18]);
   b.sign('Try the two new machines at the far end. Guide the kite through gates or swap bins to sort parcels.',[-2,1,18]);
   b.note('Move a door and its back panel together. Labels, clear times and stars come from the linked level.',[16,2,16],{title:'Door row'});
-  b.note('Each cabinet has a target and a dedicated channel. The channel can trigger a maker rule or any connected toy.',[5,3,14],{title:'Winning a round'});
+  b.note('Each cabinet has a target and a dedicated signal. The signal can trigger a maker rule or any connected toy.',[5,3,14],{title:'Winning a round'});
   return b.level();
 }
 // The editor opens these notes on an independent copy after a clear.
@@ -100,7 +100,7 @@ const workshops = {
   rush:['md_bumper_scorer','Slide a bumper across the shooting lane. Try to keep one direct shot and one bank shot open.'],
   bash:['md_capture_point','Move the scoring area closer to a bumper. Play one round and compare how often you lose a combo.'],
   market:['md_seller','Bring the selling station closer to the berries. Time one round trip before adjusting upgrade costs.'],
-  pong:['volley_controller','Select the umpire chair and change the rival style to Trickster. Keep the winning channel so all three lights still unlock the star.'],
+  pong:['volley_controller','Select the umpire chair and change the rival style to Trickster. Keep the winning signal so all three lights still unlock the star.'],
   volley:['volley_controller','Find the volleyball umpire chair and set a new points target. Switch on auto-swing to try a beginner match.'],
   soccer:['match_player','Move a forward nearer the wing. Keep them inside the field and check whether the opening pass still reaches them.'],
   stadium:['ath_hurdle_lane','Move the hurdle lane beside the sprint lane. Allow space for the run-out beyond the last hurdle.'],

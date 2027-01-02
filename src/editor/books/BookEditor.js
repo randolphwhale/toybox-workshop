@@ -392,7 +392,7 @@ export function openBookEditor({ ed, ui = ed?.ui, partId, single = false, bookId
     const f = sigBox.contains(document.activeElement) ? [...sigBox.querySelectorAll('button')].indexOf(document.activeElement) : -1;
     sigBox.replaceChildren(control({ type: 'channel', default: '' }, [v], { live() {}, commit: (x) => { edit({ signal: x }, 'What a book turns on'); drawSignal(); } }));
     const bs = [...sigBox.querySelectorAll('button')]; for (const x of bs) x.setAttribute('aria-pressed', String(x.classList.contains('on'))); if (f >= 0) bs[f]?.focus();
-    sigNote.textContent = v ? `Doors, lifts and rules on channel ${v} react.` : 'Nothing yet. Pick a letter to open a door, for example.';
+    sigNote.textContent = v ? `Doors, lifts and rules on signal ${v} react.` : 'Nothing yet. Pick a letter to open a door, for example.';
   }
   const lab = (t, extra, ...kids) => h('div', { class: 'bke-f' }, h('div', { class: 'bke-l' }, t, extra ? h('em', {}, extra) : null), kids);
   const form = h('section', { class: 'bke-col bke-form' },

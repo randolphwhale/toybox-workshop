@@ -14,7 +14,7 @@ import { cityState, gainRampage } from './rampage.js';
 const N = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const SEL = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
 const BO = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
-const CH = (label = 'Channel', d = 'A') => ({ type: 'text', label, default: d, tip: 'A-H or any name' });
+const CH = (label = 'Signal', d = 'A') => ({ type: 'text', label, default: d, tip: 'A-H or any name' });
 const setSig = (ctx, ch, on) => { if (!ch) return; try { ctx.signals?.set?.(ch, on); } catch (e) {} };
 const sig = (ctx, ch) => !!(ch && ctx.signals?.get?.(ch));
 const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
@@ -39,8 +39,8 @@ class SignalBox extends Mech {
   onRuleAction(verb) { if (verb === 'toggle') { this.flip(this.ctx); return true; } return false; }
 }
 export const signalBox = mech({ id: 'stomp_signal_box', label: 'Signal Box', size: [1.2, 1.8, 1], Cls: SignalBox, tier: 1,
-  description: 'A trackside signal cabinet with a big lever. Interact (or hit it) to flip its district channel: Rush-Hour Convoys on that channel halt, Crossing Wardens hold their stop signs, trams wait. Red lamp = go, green lamp = stop',
-  props: { channel: CH('District channel', 'A'), district: { type: 'text', label: 'District name', default: 'Downtown' }, startOn: BO('Starts on (traffic stopped)', false) },
+  description: 'A trackside signal cabinet with a big lever. Interact (or hit it) to flip its district signal: Rush-Hour Convoys on that signal halt, Crossing Wardens hold their stop signs, trams wait. Red lamp = go, green lamp = stop',
+  props: { channel: CH('District signal', 'A'), district: { type: 'text', label: 'District name', default: 'Downtown' }, startOn: BO('Starts on (traffic stopped)', false) },
   tags: ['switch', 'lever', 'traffic', 'signal', 'channel'], accepts: ['toggle'], emits: ['activated'],
   buildMesh: (part, kit) => { const g = kit.group(); const cab = kit.roundedBox(1, 1.5, 0.7, 0.08, C.olive); g.add(cab); const roof = kit.roundedBox(1.15, 0.12, 0.85, 0.04, C.ink); roof.position.y = 1.5; g.add(roof);
     const st = hazardStripes(kit, 1.02, 0.18, 0.72); st.position.y = 0.05; g.add(st); const plate = kit.box(0.7, 0.4, 0.04, C.cream); plate.position.set(0, 1.05, 0.36); g.add(plate);
@@ -156,8 +156,8 @@ class Charge extends Mech {
   onRuleAction(v) { if (v === 'activate' || v === 'turnOn') { this.light(); return true; } return false; }
 }
 export const demolitionCharge = mech({ id: 'stomp_demolition_charge', label: 'Demolition Charge', size: [0.9, 0.9, 0.9], Cls: Charge, tier: 1,
-  description: 'A striped TNT-style crate with a ticking timer. Interact (or fire, or its channel) lights the fuse: after a few seconds it levels every toy building and small foe in its radius. Stand clear!',
-  props: { fuse: N('Fuse (s)', 3, 0.5, 15, 0.5), radius: N('Blast radius (m)', 6, 2, 20, 0.5), channel: CH('Light on channel', ''), respawn: N('Re-arms after (s, 0 = once)', 0, 0, 60, 1) },
+  description: 'A striped TNT-style crate with a ticking timer. Interact (or fire, or its signal) lights the fuse: after a few seconds it levels every toy building and small foe in its radius. Stand clear!',
+  props: { fuse: N('Fuse (s)', 3, 0.5, 15, 0.5), radius: N('Blast radius (m)', 6, 2, 20, 0.5), channel: CH('Light on signal', ''), respawn: N('Re-arms after (s, 0 = once)', 0, 0, 60, 1) },
   tags: ['bomb', 'explosive', 'demolition', 'timer', 'destruction'], accepts: ['activate'],
   buildMesh: (part, kit) => { const g = kit.group(); const b = kit.group(); b.name = 'body'; g.add(b); const crate = kit.roundedBox(0.9, 0.7, 0.9, 0.06, C.red); b.add(crate); const st = hazardStripes(kit, 0.92, 0.14, 0.92); st.position.y = 0.45; b.add(st);
     const clock = kit.roundedBox(0.45, 0.25, 0.08, 0.03, C.ink); clock.position.set(0, 0.42, 0.46); b.add(clock); const lamp = kit.box(0.3, 0.1, 0.02, glowM(kit, C.red, 0.2)); lamp.name = 'lamp'; lamp.position.set(0, 0.42, 0.51); b.add(lamp);
@@ -170,12 +170,12 @@ class EvacMeter extends Mech {
   step(dt, ctx) {
     const need = Math.max(1, num(this.part, 'needs', 10)); const have = Math.max(0, +(ctx.rules?.vars?.get?.('rescued')) || 0); const k = Math.min(1, have / need);
     this.shown += (k - this.shown) * Math.min(1, dt * 4); if (this.fill) this.fill.scale.y = Math.max(0.01, this.shown);
-    if (!this.done && k >= 1) { this.done = true; setSig(ctx, str(this.part, 'channel', 'B'), true); this.burst('confetti', this.world(0, 4, 0), { count: 30 }); this.sfx('cheer'); toast(ctx, `Everyone is safe! (${need} rescued) Channel ${str(this.part, 'channel', 'B')} on`); }
+    if (!this.done && k >= 1) { this.done = true; setSig(ctx, str(this.part, 'channel', 'B'), true); this.burst('confetti', this.world(0, 4, 0), { count: 30 }); this.sfx('cheer'); toast(ctx, `Everyone is safe! (${need} rescued) Signal ${str(this.part, 'channel', 'B')} on`); }
   }
 }
 export const evacMeter = mech({ id: 'stomp_evac_meter', label: 'Evacuation Meter', size: [1.6, 5, 1], Cls: EvacMeter, tier: 1,
-  description: 'The city-side twin of the Rampage Gauge: a tall board with a little crowd that fills as you rescue Lost Citizens (rule counter "rescued"). Full = its channel switches on (open the shelter, call the tram, start the parade)',
-  props: { needs: N('Citizens needed', 10, 1, 200), channel: CH('Channel when full', 'B') }, emits: ['activated'],
+  description: 'The city-side twin of the Rampage Gauge: a tall board with a little crowd that fills as you rescue Lost Citizens (rule counter "rescued"). Full = its signal switches on (open the shelter, call the tram, start the parade)',
+  props: { needs: N('Citizens needed', 10, 1, 200), channel: CH('Signal when full', 'B') }, emits: ['activated'],
   tags: ['meter', 'rescue', 'counter', 'gauge', 'hero', 'evacuate'],
   buildMesh: (part, kit) => { const g = kit.group(); const post = kit.roundedBox(1.4, 4.6, 0.5, 0.15, C.corps); g.add(post); const glass = kit.box(0.9, 3.6, 0.1, kit.mat(C.white, { transparent: true, opacity: 0.4 })); glass.position.set(0, 0.6, 0.27); g.add(glass);
     const fill = kit.group(); fill.name = 'fill'; fill.position.set(0, 0.6, 0.24); const f = kit.box(0.85, 3.6, 0.06, C.mint); f.position.y = 1.8; fill.add(f); fill.scale.y = 0.01; g.add(fill);
@@ -214,8 +214,8 @@ class RampageClock extends Mech {
   onRuleAction(v) { if (v === 'activate' || v === 'turnOn' || v === 'start') { this.begin(this.ctx); return true; } return false; }
 }
 export const rampageClock = mech({ id: 'stomp_rampage_clock', label: 'Rampage Clock', size: [4, 6, 1], Cls: RampageClock, tier: 1,
-  description: 'SCORE ATTACK: a stadium scoreboard that runs a rampage round. When it starts (level start, touch or channel) you have its time to wreck its target in Rampage points (buildings, Corps units, crushed traffic). Hit the target = channel on (and the level is won); out of time = try again. The countdown and score show on its face',
-  props: { target: N('Target points', 500, 50, 20000, 50), time: N('Time (s)', 90, 10, 900, 5), start: SEL('Starts', ['level', 'touch', 'channel'], 'level'), channel: CH('Start channel', 'A'), winChannel: CH('Channel when won', 'B'), winLevel: BO('Win the level', true), loseRestarts: BO('Out of time restarts', true) },
+  description: 'SCORE ATTACK: a stadium scoreboard that runs a rampage round. When it starts (level start, touch or signal) you have its time to wreck its target in Rampage points (buildings, Corps units, crushed traffic). Hit the target = signal on (and the level is won); out of time = try again. The countdown and score show on its face',
+  props: { target: N('Target points', 500, 50, 20000, 50), time: N('Time (s)', 90, 10, 900, 5), start: SEL('Starts', ['level', 'touch', 'channel'], 'level'), channel: CH('Start signal', 'A'), winChannel: CH('Signal when won', 'B'), winLevel: BO('Win the level', true), loseRestarts: BO('Out of time restarts', true) },
   tags: ['score', 'timer', 'arena', 'rampage', 'mode', 'controller', 'scoreboard', 'signature'], accepts: ['activate'], emits: ['activated'],
   buildMesh: (part, kit) => { const g = kit.group(); for (const sx of [-1, 1]) { const leg = kit.box(0.3, 3.2, 0.3, C.steelDark); leg.position.set(sx * 1.6, 0, 0); g.add(leg); }
     const frame = kit.roundedBox(4.2, 2.4, 0.5, 0.12, C.ink); frame.position.y = 3.1; g.add(frame); const face = kit.mesh(new THREE.PlaneGeometry(3.8, 1.9), kit.mat(0x1d1b2e, { emissive: 0x2a1f4a, emissiveIntensity: 0.5 })); face.name = 'face'; face.position.set(0, 4.3, 0.26); face.castShadow = false; g.add(face);

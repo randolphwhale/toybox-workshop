@@ -58,7 +58,7 @@ const CAT_TIPS = {
   items: 'Collectibles float where you put them. A Goal Star lets you win.',
   powerups: 'Touch to gain an ability. You can also give the hero a starting powerup: it is on the Lad or Lass piece.',
   enemies: 'Most enemies can be stomped. Give them some flat ground to walk on.',
-  contraptions: 'Switches and doors on the same channel letter are linked. Moving parts show their path when selected.',
+  contraptions: 'Switches and doors on the same signal letter are linked. Moving parts show their path when selected.',
   obstacles: 'Hazards hurt the hero, so leave a safe path (and maybe a heart).',
   karts: 'For racing. Walk up to one and press {action} to get in. Drive into a Garage Bay to change it.',
   gear: 'Weapons & tools: the hero picks them up and can carry three: one in each hand and one on the back. Two if one of them takes both hands. The Lad or Lass piece has starting gear and the Weapons window.',
@@ -66,7 +66,7 @@ const CAT_TIPS = {
   sports: 'Balls and goals: kick or throw balls into goals to score. Add a Score objective in Level settings.',
   rides: 'For platforming and adventure. Each ride moves in its own way, so build the level around what it can do. Walk up to one and press {action} to get on.',
   characters: 'Every level needs Lad: he begins where he stands. Townsfolk chat, hand out quests and run shops. Select one to edit its lines, quest and what it wants.',
-  logic: 'Gates, timers, sensors, cutscene cameras and enemy waves. Wire them up with channel letters: an output channel drives every input on the same letter.',
+  logic: 'Gates, timers, sensors, cutscene cameras and enemy waves. Wire them up with signal letters: an output signal drives every input on the same letter.',
   templates: 'Places a whole group at once. Press R to rotate before placing; one Ctrl+Z removes the whole group.',
   stamps: 'Blueprint stamps place a whole group at once (one Ctrl+Z removes it). Make your own: select parts and press Save as stamp (Ctrl+Shift+S).',
 };

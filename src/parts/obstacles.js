@@ -550,7 +550,7 @@ class LaserGate extends Mech {
 const laserGate = {
   id: 'laser_gate', category: 'obstacles', label: 'Laser Gate', description: 'Beams blink on and off (or switch off by signal)',
   size: [4.5, 2.6, 0.6], scaleMode: 'none', linkGroup: 'receiver',
-  props: { mode: { type: 'select', label: 'Mode', options: ['timed', 'signal'], default: 'timed' }, channel: { type: 'channel', label: 'Channel (signal mode: ON disables)', default: 'A' }, ...timedProps(2, 1.5) },
+  props: { mode: { type: 'select', label: 'Mode', options: ['timed', 'signal'], default: 'timed' }, channel: { type: 'channel', label: 'Signal (signal mode: ON disables)', default: 'A' }, ...timedProps(2, 1.5) },
   buildMesh: laserMesh, colliders: () => [box(0.5, 2.4, 0.5, [-2, 0, 0]), box(0.5, 2.4, 0.5, [2, 0, 0])],
   create: (part, ctx) => new LaserGate(part, ctx),
   editorGizmo: (part) => (str(part, 'mode', 'timed') === 'signal' ? channelLinks(part, ['switch'], 1.2) : new THREE.Group()),

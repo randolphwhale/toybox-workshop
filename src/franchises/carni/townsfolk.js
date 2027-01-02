@@ -81,7 +81,7 @@ export const DIALOGUES = {
     ...giver(by.sw_gear_train, 'sw_roll_up', { yes: 'Big cog first. The rest follow!' }),
     lore('idle', 'Mind the springs! Need a tinker?', [['How do gears mesh?', 'gears'], ['What is a Mainspring Barrel?', 'barrel'], ['Bye, Tilly', '$end']]),
     { id: 'gears', say: 'Two cogs whose teeth touch turn together, the other way round. A small cog turns faster than a big one. Stand on them!', goto: '$end' },
-    { id: 'barrel', say: 'A barrel that stores winds and powers a channel while it has any. Overwind it and it pops a pulse on its burst channel.', goto: '$end' },
+    { id: 'barrel', say: 'A barrel that stores winds and powers a signal while it has any. Overwind it and it pops a pulse on its burst signal.', goto: '$end' },
   ] },
   carni_latchford: { start: 'sw_key_thieves_done', nodes: [
     ...giver(by.sw_key_thieves, 'sw_gear_train', { yes: 'Bring them to heel. Gently. They are expensive.' }),

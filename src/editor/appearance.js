@@ -185,7 +185,7 @@ export const appearance = {
     }
     control('Invisible in play','checkbox',v.invisible,x=>patch('invisible',x));
     control('Cast shadow','select',v.shadow||'default',x=>patch('shadow',x),[['default','As designed'],['on','Always'],['off','Never']]);
-    control('Invert on channel','text',v.channel||'',x=>patch('channel',x.trim())).placeholder='Optional signal name';
+    control('Invert on signal','text',v.channel||'',x=>patch('channel',x.trim())).placeholder='Optional signal name';
     const tip=document.createElement('p');tip.className='tb-xnote';
     tip.textContent='Invisible hides the model only. Its collision stays as configured. A signal reverses invisibility. Starts hidden disables the entire piece until activated.';
     host.append(tip);

@@ -566,7 +566,7 @@ const GATE_DEFS = [
       openRange:N('Open within (m)',9,1,25,.5,'Approach distance for item, ability, move and suit checks.'),
       openTime:N('Opening time (s)',.9,.1,4,.1,'Visual transition after unlocking.'),
       look: S('Look', LOOKS, 'door', 'Door: a slab that sinks. Barrier: a light field. Portcullis: bars that rise. Seal: a stone disc (boss seals)'), ...lookProps('classic'), ...sizeProps(),
-      remember: B('Stays open', true, 'Once opened it stays open for the rest of the game'), name: NAME_T, channel: T('Open signal', '', 'Channel switched on when it opens') },
+      remember: B('Stays open', true, 'Once opened it stays open for the rest of the game'), name: NAME_T, channel: T('Open signal', '', 'Signal switched on when it opens') },
     buildMesh: gateMesh, colliders: (part) => { const [w, h] = GATE_SIZE(part); return [...frameColliders(w, h), box(w, h, 0.5, [0, 0, 0])]; },
     editorGizmo: (part) => gLine([[0, 0.1, -1.6], [0, 0.1, 1.6]], needColor(str(part, 'need', ''))) }),
   gateDef({ id: 'mv_crack_floor', label: 'Cracked Floor', size: [4, 0.6, 4], tags: ['floor', 'breakable', 'ground pound', 'secret'],

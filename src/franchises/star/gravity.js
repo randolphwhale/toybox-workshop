@@ -20,7 +20,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const N = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const B = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
 const SEL = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
-const CH = (label = 'Channel', d = 'A') => ({ type: 'channel', label, default: d });
+const CH = (label = 'Signal', d = 'A') => ({ type: 'channel', label, default: d });
 const M = (id, label, description, size, buildMesh, colliders, Cls, o = {}) => ({
   id: 'star_' + id, category: o.category || 'contraptions', label, description, size, scaleMode: o.scaleMode || 'none', tier: o.tier ?? 1, franchise: 'star',
   tags: ['star', 'space', ...(o.tags || [])], props: o.props || {}, buildMesh, colliders, create: Cls ? (part, ctx) => new Cls(part, ctx) : undefined, ...(o.def || {}),
@@ -171,7 +171,7 @@ class HoloGrid extends Mech {
 }
 
 // ================================================================== Fuse Cell + Fuse Socket
-export const FUSE_CELL = defineProp({ id: 'star_fuse_cell', franchise: 'star', label: 'Fuse Cell', description: 'Glowing power cell: carry it to a Fuse Socket to power that socket\'s channel. Take it out and the power goes with it', category: 'items', shape: 'box', radius: 0.32, mass: 1, bounce: 0.2, roll: false, carry: 'overhead', tags: ['fuse', 'power', 'battery', 'puzzle', 'carry'],
+export const FUSE_CELL = defineProp({ id: 'star_fuse_cell', franchise: 'star', label: 'Fuse Cell', description: 'Glowing power cell: carry it to a Fuse Socket to power that socket\'s signal. Take it out and the power goes with it', category: 'items', shape: 'box', radius: 0.32, mass: 1, bounce: 0.2, roll: false, carry: 'overhead', tags: ['fuse', 'power', 'battery', 'puzzle', 'carry'],
   buildMesh: (kit) => { const F = SF(kit); const s = kit.group(); s.name = 'spin'; s.position.y = 0.36; const c = kit.cyl(0.24, 0.24, 0.5, kit.mat(ORANGE, { emissive: ORANGE, emissiveIntensity: 0.7, transparent: true, opacity: 0.9 }), 12); c.position.y = -0.3; s.add(c); for (const y of [-0.36, 0.16]) s.add(at(F.panel(0.6, 0.12, 0.6, 'navy', 0.04), 0, y, 0)); return kit.group(s); } });
 function bSocket(part, kit) {
   const F = SF(kit); const g = kit.group(); const c = chanColor(chan(part)); g.add(F.panel(1.2, 0.5, 1.2, 'hull', 0.1));
@@ -312,8 +312,8 @@ export const GRAVITY = [
     { props: { radius: N('Orbit radius (m)', 2.5, 1, 8, 0.25), power: N('Launch power', 22, 8, 40, 1), orbits: N('Auto-launch after laps', 2, 0.5, 10, 0.5), lapTime: N('Lap time (s)', 1.2, 0.6, 4, 0.1) }, tags: ['slingshot', 'orbit', 'launch', 'star', 'signature'] }),
   M('hologrid', 'Hologrid Floor', 'Hard-light floor tiles that appear and vanish in a marching pattern on the beat (rows, checker, snake, wave, blink). Tiles about to vanish flicker', [8, 0.4, 8], bHolo, (part) => { const { nx, nz, t } = gridDims(part); const out = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const [x, z] = tilePos(part, i, j); out.push(box(t - 0.12, 0.35, t - 0.12, [x, 0, z])); } return out; }, HoloGrid,
     { props: { cols: N('Columns', 4, 1, 12), rows: N('Rows', 4, 1, 12), tile: N('Tile size (m)', 2, 1, 6, 0.5), pattern: SEL('Pattern', PATTERNS, 'rows', 'Which tiles exist on each step'), beats: N('Beats per step', 2, 0.5, 16, 0.5, 'Steps follow the level tempo'), phase: N('Phase', 0, 0, 1, 0.05), warn: N('Flicker warning (s)', 0.4, 0, 1.5, 0.05) }, tags: ['hologram', 'tiles', 'beat', 'rhythm', 'floor', 'signature'] }),
-  M('fuse_socket', 'Fuse Socket', 'Drop a Fuse Cell into it to power its channel; carry the cell away and the power goes off. One cell, many sockets: route the power', [1.2, 0.6, 1.2], bSocket, () => [box(1.2, 0.5, 1.2)], FuseSocket,
-    { props: { channel: CH(), invert: B('Invert', false, 'On: the channel is on while the socket is EMPTY') }, tags: ['fuse', 'power', 'socket', 'puzzle', 'switch', 'signature'], def: { emits: ['channel'] } }),
+  M('fuse_socket', 'Fuse Socket', 'Drop a Fuse Cell into it to power its signal; carry the cell away and the power goes off. One cell, many sockets: route the power', [1.2, 0.6, 1.2], bSocket, () => [box(1.2, 0.5, 1.2)], FuseSocket,
+    { props: { channel: CH(), invert: B('Invert', false, 'On: the signal is on while the socket is EMPTY') }, tags: ['fuse', 'power', 'socket', 'puzzle', 'switch', 'signature'], def: { emits: ['channel'] } }),
   M('launch_tube', 'Launch Tube', 'Glass pneumatic tube: step into its glowing mouth and you are whisked up and along to its exit', [2.8, 8.3, 13.4], bTube, tubeShell, LaunchTube,
     { props: { rise: N('Rise (m)', 6, 1, 40, 0.5), length: N('Length (m)', 12, 2, 64, 0.5), speed: N('Speed', 18, 6, 40, 1) }, tags: ['tube', 'pneumatic', 'transport', 'launch', 'signature'] }),
   M('blast_doors', 'Blast Door Row', 'Row of blast doors that open in a travelling wave: run through with the wave or get shut out', [4.8, 4.1, 13], bDoors, (part) => { const n = Math.max(1, Math.min(12, Math.round(num(part, 'count', 4)))), gap = num(part, 'gap', 4), out = []; for (let i = 0; i < n; i++) { const z = i * gap; out.push(box(0.6, 3.6, 1, [-2.1, 0, z]), box(0.6, 3.6, 1, [2.1, 0, z]), box(4.8, 0.5, 1, [0, 3.6, z]), box(3.6, 3.6, 0.5, [0, 0, z])); } return out; }, BlastDoors,

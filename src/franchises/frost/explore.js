@@ -16,7 +16,7 @@ import { heatAt } from './snowcraft.js';
 const FR = 'frost';
 const N = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
 const B = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
-const CH0 = { type: 'channel', label: 'Channel (empty = none)', default: '' };
+const CH0 = { type: 'channel', label: 'Signal (empty = none)', default: '' };
 const setSig = (ctx, ch, on) => { if (!ch) return; try { ctx.signals?.set(ch, on); } catch (e) {} };
 const isHeat = (h) => h && (h.kind === 'fire' || h.element === 'fire' || h.element === 'sun');
 
@@ -133,7 +133,7 @@ function sealMesh(part, kit) {
 export const frozenSeal = {
   id: 'frost_frozen_seal', category: 'contraptions', franchise: FR, label: 'Frozen Seal', tier: 1, size: [3, 4.2, 0.9], scaleMode: 'none',
   tags: ['frost', 'exploration', 'door', 'gate', 'heat', 'signature'],
-  description: 'SIGNATURE: a doorway plugged with glacier ice. Heat opens it: light a Hearth Ring close enough, bring a Hand Warmer or hit it with fire. Thawed seals stay open and switch their channel on (backtracking gate)',
+  description: 'SIGNATURE: a doorway plugged with glacier ice. Heat opens it: light a Hearth Ring close enough, bring a Hand Warmer or hit it with fire. Thawed seals stay open and switch their signal on (backtracking gate)',
   props: { width: N('Width (m)', 3, 1, 16, 0.5), height: N('Height (m)', 3.5, 1, 16, 0.5), meltTime: N('Melt time (s)', 2.5, 0.2, 20, 0.1), channel: CH0 },
   emits: ['activated'], accepts: ['open'],
   buildMesh: sealMesh,

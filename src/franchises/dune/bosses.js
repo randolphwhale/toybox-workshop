@@ -92,7 +92,7 @@ class Sphinx extends Foe {
   }
 }
 export const sphinx = enemy('dune_sphinx_of_riddles', 'Sphinx of Riddles', 'MINI-BOSS: a colossal lapis-maned sphinx asks riddles; answer by standing on the matching glyph plate in front of it. Right = it reels (strike!), wrong = sand blast. Leave 8 m ahead for the plates. They follow curved ground on planets.', [4, 4.5, 6],
-  { tier: 2, boss: true, tags: ['boss', 'miniboss', 'sphinx', 'riddle', 'puzzle'], props: { hp: { type: 'number', label: 'Riddles to win', default: 3, min: 1, max: 8, step: 1 }, time: { type: 'number', label: 'Answer time (s)', default: 14, min: 4, max: 60, step: 1 }, stun: { type: 'number', label: 'Stun time (s)', default: 4.5, min: 1, max: 15, step: 0.5 }, channel: { type: 'channel', label: 'Channel on when defeated', default: '' }, loot: LOOT('dune_token') } },
+  { tier: 2, boss: true, tags: ['boss', 'miniboss', 'sphinx', 'riddle', 'puzzle'], props: { hp: { type: 'number', label: 'Riddles to win', default: 3, min: 1, max: 8, step: 1 }, time: { type: 'number', label: 'Answer time (s)', default: 14, min: 4, max: 60, step: 1 }, stun: { type: 'number', label: 'Stun time (s)', default: 4.5, min: 1, max: 15, step: 0.5 }, channel: { type: 'channel', label: 'Signal on when defeated', default: '' }, loot: LOOT('dune_token') } },
   (part, kit) => { const F = D(kit); const r = F.rigBase(3.6); const g = r.inner;
     g.add(F.panel(4.2, 0.4, 6.4, 'stoneDark', 0.08)); const b = glyphBand(kit, 4, 0.25); b.position.set(0, 0.08, 3.21); g.add(b);
     const body = kit.roundedBox(2.6, 1.6, 4.4, 0.6, F.m('sand')); body.position.set(0, 0.4, -0.6); g.add(body);

@@ -32,7 +32,7 @@ class InkRiver extends Mech {
     }
   }
 }
-export const inkRiver = mech('fold_ink_river', 'Ink River', 'SET-PIECE: a flowing channel of deep blue-black ink (swim or sail it). The current carries you; paper foes get soggy. Scale it to make long rivers', [4, 1.5, 8],
+export const inkRiver = mech('fold_ink_river', 'Ink River', 'SET-PIECE: a flowing signal of deep blue-black ink (swim or sail it). The current carries you; paper foes get soggy. Scale it to make long rivers', [4, 1.5, 8],
   { tags: ['water', 'river', 'ink', 'current', 'liquid', 'setpiece'], scaleMode: 'xyz', props: { current: NUM('Current (m/s)', 3, 0, 10, 0.5) } },
   (part, kit) => { const g = kit.group(); const body = kit.box(4, 1.4, 8, kit.mat(C.inkBlue, { transparent: true, opacity: 0.82 })); body.castShadow = false; g.add(body);
     const top = kit.box(4, 0.04, 8, kit.mat(0x283a7a, { emissive: 0x0a1030 })); top.position.y = 1.4; top.castShadow = false; g.add(top);
@@ -61,7 +61,7 @@ class StampPress extends Mech {
     for (const e of ctx.world?.entitiesInRadius?.(at, 1.8, (e) => e.isEnemy && !e.dead && !e.dying) || []) { try { e.onHit?.({ kind: 'crush', damage: 5, from: this, dir: new THREE.Vector3(0, -1, 0), pos: at.clone() }, ctx); } catch (err) {} }
   }
 }
-export const stampPress = mech('fold_stamp_press', 'Stamp Press', 'A giant rubber stamp that rises, wobbles, then SLAMS down (timer or channel). Squashes foes; do not be underneath! Its top is a moving platform', [2.2, 5, 2.2],
+export const stampPress = mech('fold_stamp_press', 'Stamp Press', 'A giant rubber stamp that rises, wobbles, then SLAMS down (timer or signal). Squashes foes; do not be underneath! Its top is a moving platform', [2.2, 5, 2.2],
   { tags: ['crusher', 'slammer', 'trap', 'hazard', 'piston'], props: { height: NUM('Lift height', 4, 1.5, 10, 0.5), period: NUM('Rest (s)', 3, 0.5, 12, 0.5), delay: NUM('First delay', 1, 0, 10, 0.5), channel: CH0 } },
   (part, kit) => { const H = num(part, 'height', 4); const g0 = kit.group(); const g = kit.group(); g.position.y = H; g0.add(g); const head = sheet(kit, 2, 0.5, 2, C.red, 0.08); g.add(head); const pad = sheet(kit, 2.1, 0.15, 2.1, C.ink, 0.04); g.add(pad);
     const h2 = sheet(kit, 1.2, 0.5, 1.2, C.wood); h2.position.y = 0.5; g.add(h2); const knob = kit.sphere(0.45, C.red); knob.position.y = 1.0; g.add(knob); const st = facet(kit, 0.35, C.gold, 1, 0.2, 1); st.position.set(0, 0.25, 1.02); st.rotation.x = Math.PI / 2; g.add(st);
@@ -182,7 +182,7 @@ class SealDoor extends PaperMech {
   unseal(ctx) { this.opened = true; this.setColEnabled(0, false); this.sfx('unlock'); this.burst('sparkle', this.world(0, 1.6, 0.3), { count: 20, color: C.red }); toast(ctx, 'The seal breaks!'); }
   applyCols() { this.setColEnabled(0, !this.opened); }
 }
-export const sealDoor = mech('fold_seal_door', 'Wax-Seal Door', 'Twin paper doors closed with a red wax seal: carry a Seal Stamp (or send its channel) to open them', [3, 3.4, 0.6],
+export const sealDoor = mech('fold_seal_door', 'Wax-Seal Door', 'Twin paper doors closed with a red wax seal: carry a Seal Stamp (or send its signal) to open them', [3, 3.4, 0.6],
   { tags: ['door', 'gate', 'locked', 'key'], props: { channel: CH0, ...PAPER_PROPS, fireproof: { type: 'bool', label: 'Fireproof (waxed paper)', default: true } } },
   (part, kit) => { const g = kit.group(); const fr = sheet(kit, 3.4, 0.35, 0.6, C.ink); fr.position.y = 3.05; g.add(fr); for (const sx of [-1, 1]) { const post = sheet(kit, 0.3, 3.4, 0.6, C.ink); post.position.x = sx * 1.65; g.add(post); }
     for (const [nm, sx] of [['dL', -1], ['dR', 1]]) { const d = named(kit.group(), nm); d.position.x = sx * 1.5; g.add(d); const p = sheet(kit, 1.48, 3.0, 0.15, 'sakura'); p.position.x = -sx * 0.74; d.add(p); for (const y of [0.8, 1.6, 2.4]) { const r = kit.box(1.48, 0.05, 0.18, C.ink); r.position.set(-sx * 0.74, y, 0); d.add(r); } }

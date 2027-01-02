@@ -27,7 +27,7 @@ const RULES = [
   ['Turns', 'After every move each Conveyor carries the stack on it one cell. Gates, beams and plates settle after that.'],
   ['One-way', 'Arrow tiles are crossed only along the arrow, by blocks and by the hero.'],
   ['Colours', 'Stepping on a Colour Switch (or resting a block on it) flips every Colour Gate of its colour. Gates never close on a block.'],
-  ['Channels', 'A Puzzle Gate opens while its channel is on: every Pressure Plate (weight), Scale Plate (exact weight) and lit Receiver on that channel.'],
+  ['Channels', 'A Puzzle Gate opens while its signal is on: every Pressure Plate (weight), Scale Plate (exact weight) and lit Receiver on that signal.'],
   ['Light', 'Lanterns shine along the grid; mirrors reflect, prisms split left and right, filters recolour, receivers light up. Blocks stop beams; mirror blocks reflect.'],
   ['Teleport', 'A block that comes to rest on a pad appears on its twin, if free. The hero steps on to cross.'],
   ['Moves', 'Pushes, pulls, mirror and crank turns and switch steps count. Walking is free. {swap} undoes one move, holding it resets the room.'],

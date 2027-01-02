@@ -10,7 +10,7 @@ import {
 import { line, dashed, arc, arrowHead, ghost, unscaled, track, channelLinks } from './mech_gizmo.js';
 
 const OFF = 0x4a4f5c;
-const chProp = { type: 'channel', label: 'Channel', default: 'A' };
+const chProp = { type: 'channel', label: 'Signal', default: 'A' };
 const UP = new THREE.Vector3(0, 1, 0);
 function sigGet(ctx, ch) { try { return !!ctx?.signals?.get?.(ch); } catch (e) { return false; } }
 // cylinder rod from A to B (kit.cyl geometry has its base at 0, so place it at A and aim +Y at B)
@@ -522,7 +522,7 @@ class ToggleBlock extends Mech {
   }
 }
 const toggleBlock = {
-  id: 'toggle_block', category: 'contraptions', label: 'Toggle Block', description: 'Solid only while its channel is ON (or OFF); flip it with a switch',
+  id: 'toggle_block', category: 'contraptions', label: 'Toggle Block', description: 'Solid only while its signal is ON (or OFF); flip it with a switch',
   size: [2, 2, 2], scaleMode: 'xyz', linkGroup: 'receiver',
   props: { channel: chProp, solidWhen: { type: 'select', label: 'Solid when', options: ['on', 'off'], default: 'on' } },
   buildMesh: toggleMesh, colliders: () => [box(2, 2, 2)],
@@ -555,7 +555,7 @@ class BonkSwitch extends Mech {
   }
 }
 const bonkSwitch = {
-  id: 'bonk_switch', category: 'contraptions', label: 'Bonk Switch', description: 'Hit it from below (or ground-pound it) to flip its channel',
+  id: 'bonk_switch', category: 'contraptions', label: 'Bonk Switch', description: 'Hit it from below (or ground-pound it) to flip its signal',
   size: [1.5, 1.5, 1.5], scaleMode: 'none', linkGroup: 'switch',
   props: { channel: chProp, mode: { type: 'select', label: 'Mode', options: ['toggle', 'timed'], default: 'toggle' }, time: { type: 'number', label: 'Timed duration (s)', default: 6, min: 1, max: 30, step: 0.5 } },
   buildMesh: bonkMesh, colliders: () => [box(1.5, 1.5, 1.5)],

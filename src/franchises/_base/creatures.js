@@ -262,8 +262,8 @@ class AlarmBell extends Mech {
   }
 }
 export const alarmBell = { id: 'sneak_alarm_bell', category: 'contraptions', label: 'Alarm Bell', tier: 1, tags: ['stealth', 'sneak', 'alarm', 'bell', 'signal'], size: [1.4, 3.2, 1.4], scaleMode: 'none',
-  description: 'Rings while any guard within range is alert ("!"): channel ON, every guard nearby joins the hunt. Hit it yourself to make a noise that lures guards over.',
-  props: { channel: { type: 'channel', label: 'Channel', default: 'A' }, radius: { type: 'number', label: 'Listen radius', default: 30, min: 5, max: 80, step: 1 }, hold: { type: 'number', label: 'Ring time (s)', default: 8, min: 1, max: 60, step: 1 } },
+  description: 'Rings while any guard within range is alert ("!"): signal ON, every guard nearby joins the hunt. Hit it yourself to make a noise that lures guards over.',
+  props: { channel: { type: 'channel', label: 'Signal', default: 'A' }, radius: { type: 'number', label: 'Listen radius', default: 30, min: 5, max: 80, step: 1 }, hold: { type: 'number', label: 'Ring time (s)', default: 8, min: 1, max: 60, step: 1 } },
   colliders: () => [cyl(0.25, 3.2)],
   buildMesh: (part, kit) => {
     const g = kit.group(at(kit.cyl(0.5, 0.6, 0.25, 0x8d96a3, 12), 0, 0, 0), at(kit.cyl(0.1, 0.12, 3, 0x6b3d1f, 8), 0, 0.2, 0), at(kit.box(1.2, 0.14, 0.18, 0x6b3d1f), 0, 3.0, 0));
@@ -476,8 +476,8 @@ class Shrine extends ElemMech {
 }
 export const shrines = Object.keys(SHRINE).map((el) => ({
   id: 'elem_shrine_' + el, category: 'contraptions', label: SHRINE[el].label, tier: 1, tags: ['element', el, 'shrine', 'infuse', 'magic'], size: [1.6, 2.2, 1.6], scaleMode: 'none',
-  description: `Touch it: your attacks carry ${el} for 20 s (see the elements table). Hit it with ${el} to light it and switch its channel.`,
-  props: { channel: { type: 'channel', label: 'Channel when lit', default: '' }, hold: { type: 'number', label: 'Stay lit (s, 0 = forever)', default: 0, min: 0, max: 60, step: 1 } },
+  description: `Touch it: your attacks carry ${el} for 20 s (see the elements table). Hit it with ${el} to light it and switch its signal.`,
+  props: { channel: { type: 'channel', label: 'Signal when lit', default: '' }, hold: { type: 'number', label: 'Stay lit (s, 0 = forever)', default: 0, min: 0, max: 60, step: 1 } },
   colliders: () => [cyl(0.55, 1.1), sensorCyl(1.0, 2.2)],
   buildMesh: (part, kit) => {
     const c = SHRINE[el].c;
@@ -570,8 +570,8 @@ class MetalPlate extends Conductor {
   }
 }
 export const metalPlate = { id: 'elem_metal_plate', category: 'land', label: 'Metal Plate', tier: 0, tags: ['element', 'shock', 'metal', 'conductive', 'plate', 'switch'], size: [2, 0.2, 2], scaleMode: 'xz',
-  description: 'Conductive floor panel. Shock it (or anything on it) and it electrifies for 1.6 s: zaps whoever stands on it, arcs to touching plates and wet floors, and pulses its channel (a shock switch). Fire heats it.',
-  props: { channel: { type: 'channel', label: 'Channel while charged', default: '' } },
+  description: 'Conductive floor panel. Shock it (or anything on it) and it electrifies for 1.6 s: zaps whoever stands on it, arcs to touching plates and wet floors, and pulses its signal (a shock switch). Fire heats it.',
+  props: { channel: { type: 'channel', label: 'Signal while charged', default: '' } },
   colliders: () => [box(2, 0.2, 2)],
   buildMesh: (part, kit) => {
     const g = kit.group(kit.box(2, 0.2, 2, 0x9aa6b5));
@@ -607,7 +607,7 @@ class WetFloor extends Conductor {
 }
 export const wetFloor = { id: 'elem_wet_floor', category: 'land', label: 'Wet Floor', tier: 0, tags: ['element', 'water', 'wet', 'conductive', 'ice', 'puddle'], size: [2, 0.06, 2], scaleMode: 'xz',
   description: 'Shallow water: soaks critters walking through (wet things conduct shock and freeze solid). Shock it to electrify it, ice turns it into a slippery rink for 12 s, fire steams it dry.',
-  props: { channel: { type: 'channel', label: 'Channel while charged', default: '' } },
+  props: { channel: { type: 'channel', label: 'Signal while charged', default: '' } },
   colliders: () => [box(2, 0.06, 2), box(2, 0.1, 2, [0, 0, 0], { ice: true })],
   buildMesh: (part, kit) => {
     const g = kit.group();
@@ -639,8 +639,8 @@ class Brazier extends ElemMech {
   }
 }
 export const brazier = { id: 'elem_brazier', category: 'contraptions', label: 'Brazier', tier: 0, tags: ['element', 'fire', 'torch', 'brazier', 'puzzle', 'switch'], size: [1.2, 1.6, 1.2], scaleMode: 'none',
-  description: 'Fire bowl. Light it with any fire (fire shots, burning critters, fire infusion); water or ice puts it out. Its channel follows lit / unlit: a torch puzzle in one part. Things touching the flames catch fire.',
-  props: { lit: { type: 'bool', label: 'Starts lit', default: false }, channel: { type: 'channel', label: 'Channel while lit', default: '' } },
+  description: 'Fire bowl. Light it with any fire (fire shots, burning critters, fire infusion); water or ice puts it out. Its signal follows lit / unlit: a torch puzzle in one part. Things touching the flames catch fire.',
+  props: { lit: { type: 'bool', label: 'Starts lit', default: false }, channel: { type: 'channel', label: 'Signal while lit', default: '' } },
   colliders: () => [cyl(0.45, 1.25)],
   buildMesh: (part, kit) => {
     const g = kit.group(at(kit.cyl(0.4, 0.5, 0.15, 0x5d6673, 10), 0, 0, 0), at(kit.cyl(0.1, 0.14, 0.9, 0x5d6673, 8), 0, 0.15, 0), at(kit.cyl(0.55, 0.3, 0.3, 0x444455, 12), 0, 0.95, 0));

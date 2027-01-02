@@ -130,7 +130,7 @@ function power(){
   b.star('w7-c3-relay','Relay mast',[12,17,68]);
   buttons(b,3,[[7,4,20],[-7,8,61],[6,10,73]]);
   b.goal([0,10,73]);
-  notes(b,3,1,4,'Stand in front of each terminal to energize its lane. The same three channels retire the blackout prize.','The maintenance steps rise one metre apiece so the entire course can be cleared without power.');
+  notes(b,3,1,4,'Stand in front of each terminal to energize its lane. The same three signals retire the blackout prize.','The maintenance steps rise one metre apiece so the entire course can be cleared without power.');
   return b.level();
 }
 function rhythm(){

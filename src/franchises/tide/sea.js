@@ -28,7 +28,7 @@ const N = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, defau
 const S = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
 const Tx = (label, d, tip) => ({ type: 'text', label, default: d, tip });
 const B = (label, d, tip) => ({ type: 'bool', label, default: d, tip });
-const CH0 = { type: 'channel', label: 'Channel (empty = none)', default: '' };
+const CH0 = { type: 'channel', label: 'Signal (empty = none)', default: '' };
 const glow = (kit, c, k = 0.8) => kit.mat(c, { emissive: c, emissiveIntensity: k });
 const glass = (kit, c = 0xbff8ff, o = 0.28) => kit.mat(c, { transparent: true, opacity: o, depthWrite: false });
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -186,7 +186,7 @@ class RiptideLane extends Mech {
 const riptide = {
   id: 'tide_riptide_lane', category: 'contraptions', franchise: 'tide', label: 'Riptide Lane', tier: 1, size: [3, 3, 16], scaleMode: 'none',
   tags: ['tide', 'signature', 'current', 'flow', 'stream', 'swim', 'underwater', 'tide clock'],
-  description: 'SIGNATURE: a visible lane of racing water (shimmering streaks show the flow) that sweeps swimmers along it, forward from the part. Reverse: Never, on a Cycle, or with the Tide (a Tide Riser in the level: high tide flows forward, low tide back). Put it inside a sea or a tube; chain lanes into a jet-stream route. Its channel is on while it flows forward',
+  description: 'SIGNATURE: a visible lane of racing water (shimmering streaks show the flow) that sweeps swimmers along it, forward from the part. Reverse: Never, on a Cycle, or with the Tide (a Tide Riser in the level: high tide flows forward, low tide back). Put it inside a sea or a tube; chain lanes into a jet-stream route. Its signal is on while it flows forward',
   props: { width: N('Width (m)', 3, 1, 40, 0.5), height: N('Height (m)', 3, 0.5, 40, 0.5), length: N('Length (m)', 16, 2, 200, 1), speed: N('Flow (m/s)', 6, 0.5, 30, 0.5), reverse: S('Reverses', ['never', 'cycle', 'tide'], 'never'), period: N('Cycle (s)', 8, 1, 120, 1, 'Seconds each way when Reverses = cycle'), channel: CH0 },
   emits: ['activated'],
   buildMesh: (part, kit) => {
@@ -219,7 +219,7 @@ class DepthHatch extends Mech {
 const depthHatch = {
   id: 'tide_depth_hatch', category: 'contraptions', franchise: 'tide', label: 'Depth Hatch', tier: 1, size: [3.4, 3.4, 0.8], scaleMode: 'none',
   tags: ['tide', 'signature', 'door', 'gate', 'pressure', 'depth', 'flood', 'drain', 'underwater', 'diver'],
-  description: 'SIGNATURE: a round brass pressure hatch with a gauge lamp. Flooded mode: it opens only while the water over its top is at least Depth deep. Drained mode: only while the water is below it. Flood or drain the chamber (Tide Riser, Moon Dial, waterLevel rules) to get through. A hero in the Diver Suit cranks it open by hand. Channel on while open',
+  description: 'SIGNATURE: a round brass pressure hatch with a gauge lamp. Flooded mode: it opens only while the water over its top is at least Depth deep. Drained mode: only while the water is below it. Flood or drain the chamber (Tide Riser, Moon Dial, waterLevel rules) to get through. A hero in the Diver Suit cranks it open by hand. Signal on while open',
   props: { mode: S('Opens when', ['flooded', 'drained'], 'flooded'), depth: N('Depth needed (m)', 2, 0, 60, 0.5, 'Flooded mode: water this deep over its top'), radius: N('Radius (m)', 1.4, 0.6, 6, 0.1), channel: CH0 },
   emits: ['activated', 'deactivated'],
   buildMesh: (part, kit) => {

@@ -25,7 +25,7 @@ const sig = (ctx, ch) => { try { return !!ctx.signals?.get(ch); } catch (e) { re
 const setSig = (ctx, ch, on) => { try { ctx.signals?.set(ch, on); } catch (e) {} };
 const pulse = (ctx, ch, secs = 0.4) => { if (!ch) return; setSig(ctx, ch, true); setTimeout(() => setSig(ctx, ch, false), secs * 1000); };
 const N = (label, d, min, max, step, tip, extra) => ({ type: 'number', label, default: d, min, max, step, tip, ...(extra || {}) });
-const CH = (d = '') => ({ type: 'channel', label: 'Channel', default: d, tip: 'Channel it pulses (rules can listen for it)' });
+const CH = (d = '') => ({ type: 'channel', label: 'Signal', default: d, tip: 'Signal it pulses (rules can listen for it)' });
 const mech = (o) => ({ category: 'contraptions', scaleMode: 'none', tier: 1, franchise: 'crumb', w4: true, ...o, tags: ['kitchen', ...(o.tags || [])], props: o.props || {} });
 const hero = (ctx) => { const p = ctx.player; return p && p.pos && !p.dead ? p : null; };
 // struck by the hero (attack press next to it, or a friendly projectile)
@@ -148,7 +148,7 @@ class PopTimer extends Mech {
 }
 const popTimer = mech({
   id: 'crumb_pop_timer', label: 'Pop-Up Timer', size: [1.2, 1, 1.2], tags: ['timer', 'signal', 'channel', 'clock', 'switch'],
-  description: 'A big kitchen timer. Hop on it or hit it to twist it to its time; it ticks (faster near the end), rings and pulses its channel. Great for "beat the timer" doors.',
+  description: 'A big kitchen timer. Hop on it or hit it to twist it to its time; it ticks (faster near the end), rings and pulses its signal. Great for "beat the timer" doors.',
   props: { time: N('Time (s)', 10, 2, 60, 1, 'Countdown length'), channel: CH('A') },
   buildMesh: (part, kit) => { const F = K(kit); const g = kit.group(); g.add(kit.cyl(0.55, 0.6, 0.55, C.porcelain, 24)); const dial = kit.group(); dial.name = 'dial'; dial.position.y = 0.55; g.add(dial); const top = kit.cyl(0.5, 0.52, 0.3, C.jam, 24); dial.add(top); const k = F.panel(0.6, 0.18, 0.16, C.porcelain, 0.05); k.position.y = 0.3; dial.add(k); const tick = kit.box(0.06, 0.05, 0.2, chanColor(chan(part, 'channel', 'A'))); tick.position.set(0, 0.55, 0.52); g.add(tick); return g; },
   colliders: () => [cyl(0.6, 0.85)],
@@ -169,8 +169,8 @@ class Scales extends Mech {
 }
 const scales = mech({
   id: 'crumb_scales', label: 'Kitchen Scales', size: [7, 2.4, 2.4], tags: ['scales', 'balance', 'lift', 'see-saw', 'signal'],
-  description: 'Old-fashioned balance scales as a lift: stand on one pan and it sinks while the other pan rises. Its channel is on while the far pan is fully up.',
-  props: { span: N('Pan distance (m)', 5, 2, 16, 0.5, 'Distance between the pans'), lift: N('Travel (m)', 3, 0.5, 10, 0.25, 'How far the pans move'), channel: { ...CH(''), label: 'Channel (far pan up)' } },
+  description: 'Old-fashioned balance scales as a lift: stand on one pan and it sinks while the other pan rises. Its signal is on while the far pan is fully up.',
+  props: { span: N('Pan distance (m)', 5, 2, 16, 0.5, 'Distance between the pans'), lift: N('Travel (m)', 3, 0.5, 10, 0.25, 'How far the pans move'), channel: { ...CH(''), label: 'Signal (far pan up)' } },
   buildMesh: (part, kit) => {
     const s = clamp(num(part, 'span', 5), 2, 16) / 2; const g = kit.group(); g.add(kit.cyl(0.25, 0.5, 1.4, C.butterDark, 14));
     const beam = kit.box(s * 2, 0.12, 0.16, C.butter); beam.name = 'beam'; beam.position.y = 1.45; g.add(beam);
@@ -251,8 +251,8 @@ class Candle extends Mech {
 }
 const candle = mech({
   id: 'crumb_candle', label: 'Candle', size: [0.7, 1.6, 0.7], tags: ['heat', 'fire', 'light', 'candle', 'switch'],
-  description: 'A birthday-size candle (to you, a pillar). Hit it to light or snuff it, or give it a channel. Lit, it is a small heat source: it melts chocolate, rises dough, bakes batter, softens jelly guards.',
-  props: { lit: { type: 'bool', label: 'Starts lit', default: false }, power: N('Heat', 1, 0.2, 3, 0.1, 'Heat power when lit'), radius: N('Heat radius (m)', 3, 1, 8, 0.5, 'How far its heat reaches'), channel: { ...CH(''), label: 'Lit by channel (optional)' } },
+  description: 'A birthday-size candle (to you, a pillar). Hit it to light or snuff it, or give it a signal. Lit, it is a small heat source: it melts chocolate, rises dough, bakes batter, softens jelly guards.',
+  props: { lit: { type: 'bool', label: 'Starts lit', default: false }, power: N('Heat', 1, 0.2, 3, 0.1, 'Heat power when lit'), radius: N('Heat radius (m)', 3, 1, 8, 0.5, 'How far its heat reaches'), channel: { ...CH(''), label: 'Lit by signal (optional)' } },
   buildMesh: (part, kit) => { const g = kit.group(); g.add(kit.cyl(0.3, 0.32, 1.3, C.pink, 16)); for (let i = 0; i < 3; i++) { const s = kit.torus(0.31, 0.03, C.icing); s.rotation.x = Math.PI / 2; s.position.y = 0.3 + i * 0.4; s.rotation.z = 0.3; g.add(s); } const wick = kit.cyl(0.02, 0.02, 0.12, C.black, 4); wick.position.y = 1.3; g.add(wick); const fl = kit.blob(0.12, emis(kit, 0xffb347, 1.2), undefined, 1, 1.8, 1); fl.name = 'flame'; fl.position.y = 1.5; fl.castShadow = false; g.add(fl); return g; },
   colliders: () => [cyl(0.32, 1.3)],
   create: (part, ctx) => new Candle(part, ctx),

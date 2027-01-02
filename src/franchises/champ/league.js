@@ -168,7 +168,7 @@ class Station extends Mech {
 const STATION_PROPS = (extra = {}) => ({
   tier: { type: 'select', label: 'Rival level', options: ['auto', 'easy', 'medium', 'hard', 'pro'], default: 'auto', tip: 'auto: chosen on the intro card (or by the League Board when this station hosts a cup round). easy Rookie, medium Club, hard Pro, pro Champion' },
   rival: { type: 'text', label: 'Rival name', default: 'Rival' }, hint: { type: 'select', label: 'Aim hints', options: ['auto', 'on', 'off'], default: 'auto', tip: 'auto: only against a Rookie' },
-  channel: { type: 'text', label: 'Win channel', default: '', tip: 'Pulsed for a second when you win a match here (not in a cup)' }, seed: { type: 'number', label: 'Seed', default: 1, min: 1, max: 999, step: 1 }, ...extra,
+  channel: { type: 'text', label: 'Win signal', default: '', tip: 'Pulsed for a second when you win a match here (not in a cup)' }, seed: { type: 'number', label: 'Seed', default: 1, min: 1, max: 999, step: 1 }, ...extra,
 });
 function lampOn(kit, g, x, y, z) { const l = kit.sphere(0.22, C.yellow, { emissive: C.yellow, emissiveIntensity: 1.2 }); l.name = 'lamp'; l.position.set(x, y, z); l.visible = false; g.add(l); }
 function pennant(kit, g, text, x, y, z, c) { const p = kit.box(0.08, 2.4, 0.08, C.silver); p.position.set(x, y, z); g.add(p); const f = kit.box(0.04, 0.6, 1.1, c); f.position.set(x, y + 1.7, z + 0.55); g.add(f); void text; }

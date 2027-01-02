@@ -54,7 +54,7 @@ export function setPressure(ctx, v, name = 'pressure') {
 // ------------------------------------------------------------------ cloud states
 export const CLOUD_STATES = ['vapour', 'puff', 'heavy', 'ice', 'charged'];
 const STATE_LOOK = { vapour: [0xffffff, 0.28], puff: [0xffffff, 1], heavy: [0x8e9cb2, 1], ice: [0xbfe9ff, 0.95], charged: [0x6a6f9a, 1] };
-const STATE_TIP = { vapour: 'Vapour: you fall straight through', puff: 'Puff: soft and springy', heavy: 'Heavy: solid, and it rains below', ice: 'Ice: solid but slippery', charged: 'Charged: zaps whoever stands on it and powers its channel' };
+const STATE_TIP = { vapour: 'Vapour: you fall straight through', puff: 'Puff: soft and springy', heavy: 'Heavy: solid, and it rains below', ice: 'Ice: solid but slippery', charged: 'Charged: zaps whoever stands on it and powers its signal' };
 export function seedCloudsNear(ctx, pos, r = 6, to = 'next') {
   let n = 0; for (const c of skyState(ctx).clouds || []) { if (c.alive === false) continue; if (c.pos.distanceTo(pos) <= r + 1.5) { c.seed(to); n++; } }
   return n;
@@ -98,9 +98,9 @@ class WeatherCloud extends Mech {
   }
   dispose() { try { skyState(this.ctx).clouds?.delete(this); } catch (e) {} for (const m of this.mats.values()) m.dispose?.(); }
 }
-const weatherCloud = mech('cloud_weather_cloud', 'Weather Cloud', 'A cloud platform with a WEATHER STATE you can change: vapour (fall through), puff (springy), heavy (solid; rains below and switches its channel on), ice (slippery) or charged (zaps whoever stands on it and powers its channel). Cloud Seeders, Silver Iodide Flares, fire, frost, lightning and channels move it between states.', [3.4, 1, 3.4],
+const weatherCloud = mech('cloud_weather_cloud', 'Weather Cloud', 'A cloud platform with a WEATHER STATE you can change: vapour (fall through), puff (springy), heavy (solid; rains below and switches its signal on), ice (slippery) or charged (zaps whoever stands on it and powers its signal). Cloud Seeders, Silver Iodide Flares, fire, frost, lightning and signals move it between states.', [3.4, 1, 3.4],
   { tags: ['cloud', 'weather', 'state', 'platform', 'rain', 'ice', 'lightning', 'puzzle', 'signature'], tier: 1,
-    props: { state: S('Starting state', CLOUD_STATES, 'puff', 'vapour / puff / heavy / ice / charged'), channel: C('Channel', '', 'On while it is heavy (raining) or charged'), setChannel: C('Set channel', '', 'While this channel is on it holds the Set state; off returns it to its start'), setTo: S('Set state', CLOUD_STATES, 'heavy', 'State held while the Set channel is on'), bounce: N('Puff bounce', 16, 6, 40, 1, 'Bounce power in the puff state'), wrap: B('Seeding wraps round', false, 'Seeding a charged cloud turns it back to vapour') } },
+    props: { state: S('Starting state', CLOUD_STATES, 'puff', 'vapour / puff / heavy / ice / charged'), channel: C('Signal', '', 'On while it is heavy (raining) or charged'), setChannel: C('Set signal', '', 'While this signal is on it holds the Set state; off returns it to its start'), setTo: S('Set state', CLOUD_STATES, 'heavy', 'State held while the Set signal is on'), bounce: N('Puff bounce', 16, 6, 40, 1, 'Bounce power in the puff state'), wrap: B('Seeding wraps round', false, 'Seeding a charged cloud turns it back to vapour') } },
   (part, kit) => {
     const F = CK(kit); const g = kit.group(); const body = puff(kit, 3.4, 0.9, 3.4, F.m('cloud')); body.name = 'body'; g.add(body);
     const bolts = kit.group(); bolts.name = 'bolts'; for (let i = 0; i < 3; i++) { const b = boltMesh(kit, 0.9); const a = (i / 3) * TAU; b.position.set(Math.cos(a) * 1.1, 0.4, Math.sin(a) * 1.1); bolts.add(b); } g.add(bolts);
@@ -129,9 +129,9 @@ class Seeder extends Mech {
   }
   dispose() { unlinkInteract(this); }
 }
-const cloudSeeder = mech('cloud_cloud_seeder', 'Cloud Seeder', 'A copper seeding cannon. Interact, strike it, pulse its channel or give it a period: it fires a silver puff that moves every Weather Cloud in range one state on (vapour, puff, heavy, ice, charged), or straight to a chosen state.', [1.6, 2, 2],
+const cloudSeeder = mech('cloud_cloud_seeder', 'Cloud Seeder', 'A copper seeding cannon. Interact, strike it, pulse its signal or give it a period: it fires a silver puff that moves every Weather Cloud in range one state on (vapour, puff, heavy, ice, charged), or straight to a chosen state.', [1.6, 2, 2],
   { tags: ['weather', 'cloud', 'seed', 'cannon', 'state', 'signature'], tier: 1,
-    props: { to: S('Seeds to', ['next', 'prev', ...CLOUD_STATES], 'next', 'Next / previous state, or a fixed state'), range: N('Radius (m)', 8, 1, 40, 0.5, 'Clouds within this radius of the aim point change'), reach: N('Aim distance (m)', 6, 0, 40, 0.5, 'How far ahead (+Z) the puff bursts'), period: N('Fires every (s)', 0, 0, 60, 0.5, '0 = only on Interact, a hit or its channel'), channel: C('Fire channel', '', 'Fires when this channel switches on') } },
+    props: { to: S('Seeds to', ['next', 'prev', ...CLOUD_STATES], 'next', 'Next / previous state, or a fixed state'), range: N('Radius (m)', 8, 1, 40, 0.5, 'Clouds within this radius of the aim point change'), reach: N('Aim distance (m)', 6, 0, 40, 0.5, 'How far ahead (+Z) the puff bursts'), period: N('Fires every (s)', 0, 0, 60, 0.5, '0 = only on Interact, a hit or its signal'), channel: C('Fire signal', '', 'Fires when this signal switches on') } },
   (part, kit) => {
     const F = CK(kit); const g = kit.group(); g.add(kit.cyl(0.7, 0.8, 0.4, F.m('stormDark'), 14));
     const yoke = kit.box(0.2, 0.9, 0.2, F.m('copper')); yoke.position.set(0, 0.4, 0); g.add(yoke);
@@ -164,7 +164,7 @@ class Valve extends Mech {
 }
 const pressureValve = mech('cloud_pressure_valve', 'Pressure Valve', 'A brass wheel valve with a gauge: Interact or strike it to raise (or lower, or cycle) the level PRESSURE by a step. Every Barometer Bobber and pressure-mode Weather Balloon in the level follows the gauge: one knob that moves a whole level up and down. Rules can read and set the same variable.', [1.2, 1.8, 0.8],
   { tags: ['pressure', 'valve', 'variable', 'switch', 'barometer', 'signature'], tier: 1,
-    props: { mode: S('Turning does', ['raise', 'lower', 'cycle'], 'raise', 'Raise / lower by a step, or cycle 0 to 1 and back to 0'), step: N('Step', 0.25, 0.05, 1, 0.05, 'Pressure change per turn (pressure runs 0 to 1)'), start: N('Start pressure', -1, -1, 1, 0.05, 'Sets the pressure when the level starts (-1 = leave it)'), var: T('Variable', 'pressure', 'Level variable it drives'), channel: C('Full channel', '', 'On while the pressure is at 100%') } },
+    props: { mode: S('Turning does', ['raise', 'lower', 'cycle'], 'raise', 'Raise / lower by a step, or cycle 0 to 1 and back to 0'), step: N('Step', 0.25, 0.05, 1, 0.05, 'Pressure change per turn (pressure runs 0 to 1)'), start: N('Start pressure', -1, -1, 1, 0.05, 'Sets the pressure when the level starts (-1 = leave it)'), var: T('Variable', 'pressure', 'Level variable it drives'), channel: C('Full signal', '', 'On while the pressure is at 100%') } },
   (part, kit) => {
     const F = CK(kit); const g = kit.group(); g.add(kit.box(0.3, 1.2, 0.3, F.m('copperDark')));
     const pipe = cylC(kit, 0.12, 0.12, 1.2, F.m('copper'), 10); pipe.rotation.z = Math.PI / 2; pipe.position.y = 0.25; g.add(pipe);
@@ -233,9 +233,9 @@ class Junction extends Mech {
   }
   dispose() { unlinkInteract(this); }
 }
-const skywayJunction = mech('cloud_skyway_junction', 'Skyway Junction', 'A copper switchyard ring where wind lanes meet. Anything that enters the ring (you, gliders, light props, wind-borne foes) is flung out along the CHOSEN outlet at lane speed. Interact to switch outlets, or give it a Vane channel so Wind Vanes and Weathercocks route it: build skyway networks like railways.', [4.4, 1.6, 4.4],
+const skywayJunction = mech('cloud_skyway_junction', 'Skyway Junction', 'A copper switchyard ring where wind lanes meet. Anything that enters the ring (you, gliders, light props, wind-borne foes) is flung out along the CHOSEN outlet at lane speed. Interact to switch outlets, or give it a Vane signal so Wind Vanes and Weathercocks route it: build skyway networks like railways.', [4.4, 1.6, 4.4],
   { tags: ['wind', 'lane', 'junction', 'switch', 'route', 'skyway', 'launcher', 'signature'], tier: 1,
-    props: { outlets: T('Outlet headings (deg)', '-60,0,60', 'Up to 4 headings relative to its facing'), start: N('Start outlet', 0, 0, 3, 1, 'Index of the outlet chosen at start (0 = first)'), speed: S('Speed class', Object.keys(CLASS_SPEED), 'gale', 'breeze 8 / gale 13 / jetstream 20 m/s'), lift: N('Lift (m/s)', 4, 0, 20, 0.5, 'Upward kick as you leave'), radius: N('Ring radius (m)', 2, 1, 8, 0.25, 'How big the catching ring is'), vaneChannel: T('Vane channel', '', 'Vanes on this channel pick the outlet: left = first, right = last (empty = Interact)') } },
+    props: { outlets: T('Outlet headings (deg)', '-60,0,60', 'Up to 4 headings relative to its facing'), start: N('Start outlet', 0, 0, 3, 1, 'Index of the outlet chosen at start (0 = first)'), speed: S('Speed class', Object.keys(CLASS_SPEED), 'gale', 'breeze 8 / gale 13 / jetstream 20 m/s'), lift: N('Lift (m/s)', 4, 0, 20, 0.5, 'Upward kick as you leave'), radius: N('Ring radius (m)', 2, 1, 8, 0.25, 'How big the catching ring is'), vaneChannel: T('Vane signal', '', 'Vanes on this signal pick the outlet: left = first, right = last (empty = Interact)') } },
   (part, kit) => {
     const F = CK(kit); const g = kit.group(); const R = num(part, 'radius', 2);
     const ring = torusC(kit, R, 0.12, F.m('copper'), undefined, 32); ring.rotation.x = Math.PI / 2; ring.position.y = 0.4; g.add(ring);
@@ -268,9 +268,9 @@ class Sloop extends Mech {
   }
 }
 const SLOT_COLORS = [0xd8342c, 0xf2c14e, 0x3fc0b0, 0x8a5ad8];
-const convoySloop = mech('cloud_convoy_sloop', 'Convoy Sloop', 'A small airship with a walkable deck that sails a route: a named Path Track, or a circle starting here. Give several sloops the same route and different Slots (0, 0.25, 0.5...) and they fly as a CONVOY in formation, carrying you as you hop deck to deck. A Dock channel holds the whole ship still.', [3.4, 5.2, 8],
+const convoySloop = mech('cloud_convoy_sloop', 'Convoy Sloop', 'A small airship with a walkable deck that sails a route: a named Path Track, or a circle starting here. Give several sloops the same route and different Slots (0, 0.25, 0.5...) and they fly as a CONVOY in formation, carrying you as you hop deck to deck. A Dock signal holds the whole ship still.', [3.4, 5.2, 8],
   { tags: ['airship', 'ship', 'convoy', 'platform', 'moving', 'route', 'formation', 'signature'], tier: 1, scaleMode: 'none',
-    props: { track: T('Track name', '', 'Path Track to sail (empty = a circle starting here)'), radius: N('Circle radius (m)', 20, 4, 200, 1, 'Circle size when there is no track'), speed: N('Speed (m/s)', 4, 0.5, 20, 0.25, 'Sailing speed'), slot: N('Formation slot', 0, 0, 1, 0.05, 'Where on the route it sails (0 to 1 of the route length): spread a convoy out'), flag: S('Pennant', ['red', 'gold', 'teal', 'violet'], 'red', 'Pennant colour (tells convoy ships apart)'), dockChannel: C('Dock channel', '', 'While this channel is on the ship holds still') } },
+    props: { track: T('Track name', '', 'Path Track to sail (empty = a circle starting here)'), radius: N('Circle radius (m)', 20, 4, 200, 1, 'Circle size when there is no track'), speed: N('Speed (m/s)', 4, 0.5, 20, 0.25, 'Sailing speed'), slot: N('Formation slot', 0, 0, 1, 0.05, 'Where on the route it sails (0 to 1 of the route length): spread a convoy out'), flag: S('Pennant', ['red', 'gold', 'teal', 'violet'], 'red', 'Pennant colour (tells convoy ships apart)'), dockChannel: C('Dock signal', '', 'While this signal is on the ship holds still') } },
   (part, kit) => {
     const F = CK(kit); const g = kit.group(); const hull = hullMesh(kit, 7, 2.8, 1.4); g.add(hull);
     const rl = railing(kit, 5.6, 0.7); rl.rotation.y = Math.PI / 2; rl.position.set(1.3, 1.4, 0); g.add(rl); const rr = railing(kit, 5.6, 0.7); rr.rotation.y = Math.PI / 2; rr.position.set(-1.3, 1.4, 0); g.add(rr);

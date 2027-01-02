@@ -18,7 +18,7 @@ const FR = 'realm';
 const at = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 const named = (o, n) => { o.name = n; return o; };
 const N = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
-const CH = (d = 'A', label = 'Channel') => ({ type: 'select', label, options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
+const CH = (d = 'A', label = 'Signal') => ({ type: 'select', label, options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], default: d });
 const SEL = (label, options, d, tip) => ({ type: 'select', label, options, default: d, tip });
 const sigGet = (ctx, ch) => { try { return !!ctx.signals?.get?.(ch); } catch (e) { return false; } };
 const sigSet = (ctx, ch, on) => { try { ctx.signals?.set?.(ch, !!on); } catch (e) {} };
@@ -78,7 +78,7 @@ class KeyDoorEnt extends Mech {
   }
 }
 const keyDoor = M({ id: 'realm_key_door', label: 'Dungeon Key Door', size: [3.6, 4, 1], tags: ['door', 'key', 'lock', 'small key'],
-  description: 'Two oak leaves in a keep-stone arch with an iron padlock: walk up holding a small key and it spends one and swings open for good. Its channel (optional) turns on when it opens',
+  description: 'Two oak leaves in a keep-stone arch with an iron padlock: walk up holding a small key and it spends one and swings open for good. Its signal (optional) turns on when it opens',
   props: { channel: { type: 'channel', label: 'Turns on (optional)', default: '' } },
   buildMesh: (part, kit) => { const F = R(kit); const g = kit.group();
     for (const sx of [-1, 1]) g.add(at(F.panel(0.6, 3.6, 1, 'stone', 0.06), sx * 1.5, 0, 0)); g.add(at(F.panel(3.6, 0.5, 1, 'stone', 0.06), 0, 3.5, 0)); g.add(at(F.panel(0.8, 0.6, 1.05, C.stoneDark, 0.05), 0, 3.45, 0));
@@ -108,7 +108,7 @@ class RoomSealEnt extends Mech {
   }
 }
 const roomSeal = M({ id: 'realm_room_seal', label: 'Room Seal', size: [8, 4, 8], scaleMode: 'xyz', tags: ['room', 'clear', 'arena', 'shutter', 'logic'], linkGroup: 'switch',
-  description: 'Scale it over a dungeon room. Foes inside at the start are the room\'s garrison. When the hero walks in, its channel turns OFF (portcullises and doors on it slam shut); when the garrison is beaten it turns ON again and the reward appears at its centre',
+  description: 'Scale it over a dungeon room. Foes inside at the start are the room\'s garrison. When the hero walks in, its signal turns OFF (portcullises and doors on it slam shut); when the garrison is beaten it turns ON again and the reward appears at its centre',
   props: { channel: CH('A'), reward: SEL('Reward', ['chest', 'key', 'heart', 'coin', 'none'], 'chest', 'Appears at the centre when the room is cleared'), name: { type: 'text', label: 'Room name', default: 'Guard Room' } },
   buildMesh: (part, kit) => { const F = R(kit); const g = kit.group(); const c = chanColor(chan(part));
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const p = at(kit.cyl(0.18, 0.22, 0.5, F.m(C.stoneDark), 8), x * 3.7, 0, z * 3.7); g.add(p); g.add(at(kit.sphere(0.13, glowMat(F, c, 0.9)), x * 3.7, 0.6, z * 3.7)); }
@@ -153,7 +153,7 @@ class ElementSealEnt extends Mech {
   step(dt) { if (!this.opened || this.k >= 1) { if (this.refs.rune) this.refs.rune.rotation.z = this.t * 0.6; return; } this.k = Math.min(1, this.k + dt / 0.8); const s = 1 - this.k; if (this.refs.slab) { this.refs.slab.scale.set(1, Math.max(0.001, s), 1); this.refs.slab.visible = s > 0.01; } this.setColEnabled(0, this.k < 0.5); }
 }
 const elementSeal = M({ id: 'realm_element_seal', label: 'Element Seal', size: [3.2, 3.8, 0.8], tags: ['seal', 'element', 'imbue', 'gate', 'rune'],
-  description: 'A slab carved with one element\'s rune (Fire, Frost, Storm or Bloom): it dissolves only when struck by that element (a weapon imbued at an Element Font, a spell or an element arrow) and fires its channel. Other hits clang off',
+  description: 'A slab carved with one element\'s rune (Fire, Frost, Storm or Bloom): it dissolves only when struck by that element (a weapon imbued at an Element Font, a spell or an element arrow) and fires its signal. Other hits clang off',
   props: { element: SEL('Element', ['fire', 'frost', 'storm', 'bloom'], 'fire'), channel: { type: 'channel', label: 'Turns on (optional)', default: '' } },
   buildMesh: (part, kit) => { const F = R(kit); const el = EL[str(part, 'element', 'fire', Object.keys(EL))] || EL.fire; const g = kit.group();
     for (const sx of [-1, 1]) g.add(at(F.panel(0.45, 3.8, 0.8, 'stone', 0.05), sx * 1.38, 0, 0));
@@ -171,7 +171,7 @@ class CrystalSwitchEnt extends Mech {
   step(dt) { if (this.cd > 0) this.cd -= dt; const on = sigGet(this.ctx, this.ch); if (this.refs.gem) { this.refs.gem.rotation.y += dt * 1.5; if (this._on !== on) { this._on = on; this.refs.gem.material = this.ctx.kit.mat(on ? 0x4d8dff : 0xff9a2e, { emissive: on ? 0x4d8dff : 0xff9a2e, emissiveIntensity: 0.8 }); } } }
 }
 const crystalSwitch = M({ id: 'realm_crystal_switch', label: 'Crystal Switch', size: [1.2, 1.8, 1.2], tags: ['switch', 'crystal', 'toggle', 'two state'], linkGroup: 'switch',
-  description: 'A crystal orb on a stand: strike it (sword, arrow, spell) to flip its channel. Crystal Pillars on that channel swap: orange stand while it is off, blue while it is on',
+  description: 'A crystal orb on a stand: strike it (sword, arrow, spell) to flip its signal. Crystal Pillars on that signal swap: orange stand while it is off, blue while it is on',
   props: { spinHit:{type:'bool',label:'Spin activates',default:true}, channel: CH('C') },
   buildMesh: (part, kit) => { const F = R(kit); const g = kit.group(); g.add(at(kit.cyl(0.4, 0.55, 0.9, F.m(C.stoneDark), 8), 0, 0, 0)); g.add(at(kit.cyl(0.5, 0.5, 0.12, F.m(C.gold), 8), 0, 0.9, 0));
     const gem = kit.sphere(0.42, kit.mat(0xff9a2e, { emissive: 0xff9a2e, emissiveIntensity: 0.8 })); gem.position.y = 1.35; g.add(gem); return refs(g, { gem }); },
@@ -185,7 +185,7 @@ class CrystalPillarEnt extends Mech {
 }
 const pillarColour = (part) => (str(part, 'colour', 'orange') === 'blue' ? 0x4d8dff : 0xff9a2e);
 const crystalPillar = M({ id: 'realm_crystal_pillar', label: 'Crystal Pillar', size: [2, 2, 2], tags: ['block', 'crystal', 'two state', 'toggle'], linkGroup: 'receiver',
-  description: 'A 2 m crystal block: Orange stands while its channel is OFF and sinks flat when it turns on; Blue does the opposite. Hit a Crystal Switch to swap them all',
+  description: 'A 2 m crystal block: Orange stands while its signal is OFF and sinks flat when it turns on; Blue does the opposite. Hit a Crystal Switch to swap them all',
   props: { channel: CH('C'), colour: SEL('Colour', ['orange', 'blue'], 'orange') },
   buildMesh: (part, kit) => { const F = R(kit); const c = pillarColour(part); const g = kit.group(); g.add(at(F.panel(2, 0.12, 2, C.stoneDark, 0.03), 0, 0, 0));
     const body = kit.group(); g.add(body); body.add(at(kit.roundedBox(1.9, 2, 1.9, 0.12, kit.mat(c, { transparent: true, opacity: 0.88, emissive: c, emissiveIntensity: 0.25 })), 0, 1, 0)); body.add(at(kit.box(1.2, 2.02, 0.05, kit.mat(0xffffff, { transparent: true, opacity: 0.35 })), 0, 1, 0.96));
@@ -215,7 +215,7 @@ class SconceEnt extends Mech {
   }
 }
 const sconce = M({ id: 'realm_torch_sconce', label: 'Torch Sconce', size: [0.8, 2.4, 0.8], tags: ['torch', 'sequence', 'fire', 'order', 'puzzle'], linkGroup: 'switch',
-  description: 'A wall torch with a number. Light every sconce of its Group in number order (any fire: a fire weapon, arrow or spell, or a blast) within the Window; a wrong one douses them all. When the last is lit the group\'s channel turns on',
+  description: 'A wall torch with a number. Light every sconce of its Group in number order (any fire: a fire weapon, arrow or spell, or a blast) within the Window; a wrong one douses them all. When the last is lit the group\'s signal turns on',
   props: { group: { type: 'text', label: 'Group', default: 'Tower' }, order: N('Number', 1, 1, 12, 1, 'Its place in the order'), window: N('Window (s)', 12, 2, 120, 1, 'Time from the first torch to the last'), channel: CH('D') },
   buildMesh: (part, kit) => { const F = R(kit); const g = kit.group(); g.add(at(kit.cyl(0.07, 0.07, 1.6, F.m(0x3d3d48), 6), 0, 0.8, 0)); g.add(at(kit.cyl(0.24, 0.12, 0.3, F.m(0x3d3d48), 8), 0, 1.7, 0));
     const flame = kit.group(); flame.position.set(0, 1.85, 0); flame.add(at(kit.cone(0.18, 0.5, glowMat(F, C.ember, 1.2), 7), 0, 0.2, 0)); flame.add(at(kit.cone(0.1, 0.3, glowMat(F, C.flame, 1.4), 6), 0, 0.15, 0)); flame.visible = false; g.add(flame);
@@ -234,7 +234,7 @@ export const PUZZLE_SKINS = [
     description: 'A riveted iron strongbox: too heavy to push alone (a Heavy Block in a Puzzle Room: pull it, or push it with the Knight Suit)',
     buildMesh: (part, kit) => { const F = R(kit); const g = kit.group(); g.add(at(kit.roundedBox(1.85, 1.5, 1.85, 0.1, F.m(0x5a5f6a)), 0, 0.75, 0)); for (const y of [0.25, 1.25]) g.add(at(kit.box(1.9, 0.12, 1.9, F.m(0x3d3d48)), 0, y, 0)); g.add(at(kit.box(0.4, 0.4, 0.06, F.m(C.gold)), 0, 0.8, 0.94)); return g; } }),
   PZ({ id: 'realm_pz_rune_plate', label: 'Rune Plate (pressure)', puzzleBase: 'pz_plate', size: [1.9, 0.2, 1.9], tags: ['plate', 'pressure', 'rune'],
-    description: 'A rune-carved floor plate: weigh it down with a statue (or yourself) and it powers its channel, like a Pressure Plate in a Puzzle Room',
+    description: 'A rune-carved floor plate: weigh it down with a statue (or yourself) and it powers its signal, like a Pressure Plate in a Puzzle Room',
     props: { channel: CH('A') },
     buildMesh: (part, kit) => { const F = R(kit); const g = kit.group(); g.add(at(F.panel(1.85, 0.14, 1.85, C.stoneDark, 0.03), 0, 0, 0)); g.add(at(kit.torus(0.55, 0.05, glowMat(F, C.purpleLight, 0.8)), 0, 0.16, 0, Math.PI / 2)); g.add(at(kit.box(0.08, 0.02, 0.9, glowMat(F, C.purpleLight, 0.8)), 0, 0.16, 0)); return g; } }),
   PZ({ id: 'realm_pz_mirror_shield', label: 'Mirror Shield Pedestal', puzzleBase: 'pz_mirror', size: [1.9, 2.2, 1.9], tags: ['mirror', 'beam', 'light', 'shield'],

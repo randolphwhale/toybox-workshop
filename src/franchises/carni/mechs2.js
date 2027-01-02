@@ -17,7 +17,7 @@ import { Winder, toast, sig, setSig, tellOnce } from './windup.js';
 const _v = new THREE.Vector3();
 const TAU = Math.PI * 2;
 const NUM = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, default: d, min, max, step, ...(tip ? { tip } : {}) });
-const CH = (d = 'A', label = 'Channel') => ({ type: 'channel', label, default: d });
+const CH = (d = 'A', label = 'Signal') => ({ type: 'channel', label, default: d });
 const named = (o, n) => { o.name = n; return o; };
 const mod = (a, n) => ((a % n) + n) % n;
 // beats since time 0 (level Beat Clock when there is one, else level bpm)
@@ -93,7 +93,7 @@ class GearCog extends Mech {
   }
 }
 export const gearCog = mech('carni_gear_cog', 'Gear Train Cog', 'SIGNATURE: a giant flat brass cog you can stand on. Wind one (key, hit or belt) and every cog meshing with it turns, alternating direction at the size ratio. Set Motor for a cog that always turns', [5, 0.8, 5],
-  { tags: ['gear', 'cog', 'rotating', 'platform', 'windup', 'chain', 'signature'], props: { radius: NUM('Radius (m)', 2.5, 1, 8, 0.25), speed: NUM('Turn speed (rad/s)', 0.6, 0.1, 3, 0.1), motor: { type: 'boolean', label: 'Motor (always turns)', default: false }, dir: NUM('Motor direction (1 / -1)', 1, -1, 1, 2), per: NUM('Seconds per wind', 10, 2, 30, 1), start: NUM('Starts wound (0-3)', 0, 0, 3, 1), belt: { type: 'channel', label: 'Belt channel', default: '' } } },
+  { tags: ['gear', 'cog', 'rotating', 'platform', 'windup', 'chain', 'signature'], props: { radius: NUM('Radius (m)', 2.5, 1, 8, 0.25), speed: NUM('Turn speed (rad/s)', 0.6, 0.1, 3, 0.1), motor: { type: 'boolean', label: 'Motor (always turns)', default: false }, dir: NUM('Motor direction (1 / -1)', 1, -1, 1, 2), per: NUM('Seconds per wind', 10, 2, 30, 1), start: NUM('Starts wound (0-3)', 0, 0, 3, 1), belt: { type: 'channel', label: 'Belt signal', default: '' } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const R = Math.max(1, num(part, 'radius', 2.5)); const n = Math.max(8, Math.round(R * 5));
     const disc = kit.cyl(R * 0.86, R * 0.86, 0.6, F.m('brass'), Math.max(16, n * 2)); g.add(disc);
     for (let i = 0; i < n; i++) { const a = (i / n) * TAU; const t = kit.box(R * 0.26, 0.56, Math.max(0.3, (TAU * R) / n * 0.45), F.m('brass')); t.position.set(Math.sin(a) * R * 0.94, 0.02, Math.cos(a) * R * 0.94); t.rotation.y = a + Math.PI / 2; g.add(t); }
@@ -118,13 +118,13 @@ class MainspringBarrel extends Mech {
   pulse() { const b = str(this.part, 'burst', ''); if (b) { setSig(this.ctx, b, true); this.pT = 0.6; } }
   step(dt) {
     this.w.step(dt); const on = this.w.running;
-    if (on !== this.was) { this.was = on; setSig(this.ctx, this.ch, on); if (on) tellOnce(this.ctx, 'barrel', 'The Mainspring Barrel powers its channel while it holds a wind.'); }
+    if (on !== this.was) { this.was = on; setSig(this.ctx, this.ch, on); if (on) tellOnce(this.ctx, 'barrel', 'The Mainspring Barrel powers its signal while it holds a wind.'); }
     if (this.pT > 0 && (this.pT -= dt) <= 0) setSig(this.ctx, str(this.part, 'burst', ''), false);
     if (this.drum) this.drum.rotation.y += dt * this.w.rate * 1.5;
   }
 }
-export const mainspringBarrel = mech('carni_mainspring_barrel', 'Mainspring Barrel', 'SIGNATURE: a wind battery. Wind it (up to 3) and it powers its channel while any wind is left; overwound, it also pulses the burst channel when it SPROINGs', [2, 2.2, 2],
-  { tags: ['windup', 'battery', 'channel', 'switch', 'timer', 'signature'], props: { channel: CH('A'), burst: { type: 'channel', label: 'Burst channel (on SPROING)', default: '' }, per: NUM('Seconds per wind', 15, 3, 60, 1), start: NUM('Starts wound (0-3)', 0, 0, 3, 1), belt: { type: 'channel', label: 'Belt channel', default: '' } } },
+export const mainspringBarrel = mech('carni_mainspring_barrel', 'Mainspring Barrel', 'SIGNATURE: a wind battery. Wind it (up to 3) and it powers its signal while any wind is left; overwound, it also pulses the burst signal when it SPROINGs', [2, 2.2, 2],
+  { tags: ['windup', 'battery', 'channel', 'switch', 'timer', 'signature'], props: { channel: CH('A'), burst: { type: 'channel', label: 'Burst signal (on SPROING)', default: '' }, per: NUM('Seconds per wind', 15, 3, 60, 1), start: NUM('Starts wound (0-3)', 0, 0, 3, 1), belt: { type: 'channel', label: 'Belt signal', default: '' } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const base = F.panel(2, 0.25, 2, 'woodDark', 0.05); g.add(base);
     const drum = named(kit.group(), 'drum'); drum.position.y = 0.25; g.add(drum); const st = stripeCyl(kit, 0.8, 0.8, 1.5, 10, 'crimson', 'cream', 2); drum.add(st);
     for (const y of [0, 0.75, 1.45]) { const r = kit.cyl(0.84, 0.84, 0.08, F.m('brass'), 20); r.position.y = y; drum.add(r); }
@@ -160,7 +160,7 @@ class Calliope extends Mech {
   win() { this.done = true; this.mode = 'done'; setSig(this.ctx, this.ch, true); this.sfx('cheer'); this.burst('confetti', this.world(0, 3, 0), { count: 30 }); toast(this.ctx, 'Bravo! The Calliope sings its tune.'); }
 }
 const tuneOf = (part, n) => { const s = String(part?.props?.tune ?? '1324').replace(/[^1-6]/g, '').split('').map((c) => +c - 1).filter((i) => i < n); return s.length ? s.slice(0, 12) : [0, 2, 1, 3].filter((i) => i < n); };
-export const calliope = mech('carni_calliope_organ', 'Calliope Organ', 'SIGNATURE: a steam organ with stomp pads. Walk up and it plays a tune on the beat by lighting its pipes: step on the pads in that order to open the channel. A wrong pad replays it', [6, 4.5, 3],
+export const calliope = mech('carni_calliope_organ', 'Calliope Organ', 'SIGNATURE: a steam organ with stomp pads. Walk up and it plays a tune on the beat by lighting its pipes: step on the pads in that order to open the signal. A wrong pad replays it', [6, 4.5, 3],
   { tags: ['rhythm', 'music', 'puzzle', 'simon', 'switch', 'signature'], props: { pads: NUM('Pads (3-6)', 4, 3, 6, 1), tune: { type: 'string', label: 'Tune (pad numbers)', default: '1324' }, channel: CH('A') } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const n = Math.max(3, Math.min(6, Math.round(num(part, 'pads', 4)))); const W = n * 1.3 + 0.6;
     const body = F.panel(W, 1.6, 1.2, 'crimson', 0.08); body.position.z = -0.8; g.add(body); const trim = kit.box(W + 0.1, 0.12, 1.3, F.m('brass')); trim.position.set(0, 1.6, -0.8); g.add(trim);
@@ -187,7 +187,7 @@ class TempoLever extends Mech {
   dispose() { try { this._hub?.remove?.(this.proxy); } catch (e) {} this.proxy.alive = false; }
 }
 const npcHubOf = (ctx) => { try { return npcHub(ctx); } catch (e) { return null; } };
-export const tempoLever = mech('carni_tempo_lever', 'Tempo Lever', 'SIGNATURE: a brass lever on a metronome stand. Press Action to cycle the level tempo (slow / steady / fast): beat blocks, clockwork foes and everything on the beat follow. Optional channel is on while Fast', [1.2, 2.2, 1.2],
+export const tempoLever = mech('carni_tempo_lever', 'Tempo Lever', 'SIGNATURE: a brass lever on a metronome stand. Press Action to cycle the level tempo (slow / steady / fast): beat blocks, clockwork foes and everything on the beat follow. Optional signal is on while Fast', [1.2, 2.2, 1.2],
   { tags: ['rhythm', 'tempo', 'bpm', 'lever', 'switch', 'signature'], props: { slow: NUM('Slow bpm', 90, 60, 200, 1), mid: NUM('Steady bpm', 120, 60, 200, 1), fast: NUM('Fast bpm', 160, 60, 200, 1), channel: { type: 'channel', label: 'On while Fast', default: '' } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const base = kit.cyl(0.55, 0.65, 0.3, F.m('woodDark'), 12); g.add(base);
     const box_ = kit.cone(0.45, 1.6, F.m('crimson'), 4); box_.position.y = 0.3; box_.rotation.y = Math.PI / 4; g.add(box_);
@@ -248,8 +248,8 @@ class WhackACog extends Mech {
   }
 }
 const ctx_attack = (ctx) => !!strikeBtn(ctx.input)?.pressed;
-export const whackACog = mech('carni_whack_a_cog', 'Whack-a-Cog Booth', 'Midway game: walk up and five brass cogs pop out of the counter on the beat. Whack them (attack next to them, or hit them) while they are up; reach the target for channel + tickets', [6, 3.6, 2.4],
-  { tags: ['game', 'booth', 'stall', 'rhythm', 'prize', 'switch', 'midway'], props: { target: NUM('Cogs to win', 8, 1, 30, 1), beats: NUM('Beats per round', 32, 8, 96, 1), prize: NUM('Tickets prize', 3, 0, 10, 1), channel: CH('A'), pulse: { type: 'boolean', label: 'Channel off after round', default: false } } },
+export const whackACog = mech('carni_whack_a_cog', 'Whack-a-Cog Booth', 'Midway game: walk up and five brass cogs pop out of the counter on the beat. Whack them (attack next to them, or hit them) while they are up; reach the target for signal + tickets', [6, 3.6, 2.4],
+  { tags: ['game', 'booth', 'stall', 'rhythm', 'prize', 'switch', 'midway'], props: { target: NUM('Cogs to win', 8, 1, 30, 1), beats: NUM('Beats per round', 32, 8, 96, 1), prize: NUM('Tickets prize', 3, 0, 10, 1), channel: CH('A'), pulse: { type: 'boolean', label: 'Signal off after round', default: false } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const counter = F.panel(5.6, 0.9, 1.4, 'crimson', 0.06); counter.position.z = -0.3; g.add(counter); const top = kit.box(5.8, 0.1, 1.5, F.m('brass')); top.position.set(0, 0.9, -0.3); g.add(top);
     for (let i = 0; i < 5; i++) { const x = (i - 2) * 1.05; const hole = kit.cyl(0.42, 0.42, 0.02, F.m('ink'), 14); hole.position.set(x, 1.0, -0.3); g.add(hole); const c = named(kit.group(), 'cog' + i); c.position.set(x, 0.2, -0.3); g.add(c); const gr = brassGear(kit, 0.36, 0.14, 9); gr.position.y = 0.36; c.add(gr); const eye = kit.box(0.2, 0.05, 0.02, F.m('ink')); eye.position.set(0, 0.42, 0.08); c.add(eye); }
     const back = F.panel(5.6, 2.6, 0.12, 'cream', 0.04); back.position.set(0, 0.9, -1.0); g.add(back); const aw = awning(kit, 5.8, 1.2); aw.position.set(0, 3.5, -0.4); g.add(aw);

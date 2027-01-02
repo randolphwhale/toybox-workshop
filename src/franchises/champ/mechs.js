@@ -31,7 +31,7 @@ class Pitcher extends Mech {
   }
 }
 export const pitcher = M({ id: 'champ_pitching_machine', label: 'Pitching Machine', description: 'Fires real balls toward +Z every few seconds: swing a bat at them!',
-  size: [1.2, 1.6, 1.6], props: { ball: { type: 'parttype', category: 'sports', label: 'Ball', default: 'champ_baseball' }, interval: { type: 'number', label: 'Pitch every (s)', default: 3, min: 0.6, max: 10, step: 0.2 }, speed: { type: 'number', label: 'Pitch speed', default: 16, min: 4, max: 40, step: 1 }, max: { type: 'number', label: 'Max balls out', default: 4, min: 1, max: 12, step: 1 }, channel: { type: 'text', label: 'Only pitch while channel is on (blank = always)', default: '' } }, tags: ['baseball', 'batting', 'launcher'],
+  size: [1.2, 1.6, 1.6], props: { ball: { type: 'parttype', category: 'sports', label: 'Ball', default: 'champ_baseball' }, interval: { type: 'number', label: 'Pitch every (s)', default: 3, min: 0.6, max: 10, step: 0.2 }, speed: { type: 'number', label: 'Pitch speed', default: 16, min: 4, max: 40, step: 1 }, max: { type: 'number', label: 'Max balls out', default: 4, min: 1, max: 12, step: 1 }, channel: { type: 'text', label: 'Only pitch while signal is on (blank = always)', default: '' } }, tags: ['baseball', 'batting', 'launcher'],
   buildMesh: (part, kit) => {
     const f = F(kit); const g = kit.group();
     for (const [x, z] of [[-0.45, -0.5], [0.45, -0.5], [0, 0.5]]) { const l = kit.cyl(0.04, 0.05, 0.9, C.silver, 6); l.position.set(x, 0, z); g.add(l); }
@@ -128,7 +128,7 @@ class StartGate extends Mech {
     if (bars) bars.rotation.x = -this.open * 1.4;
   }
 }
-export const startGate = M({ id: 'champ_starting_gate', label: 'Starting Gate', description: 'Step up behind it (-Z side): 3-2-1 lights, the gate swings open and the race clock starts. Finish at a Finish Arch.', size: [4.4, 2.8, 0.8], props: { channel: { type: 'text', label: 'Also starts when channel turns on (A-H, blank = none)', default: '' } }, tags: ['race', 'start', 'sprint', 'timer'],
+export const startGate = M({ id: 'champ_starting_gate', label: 'Starting Gate', description: 'Step up behind it (-Z side): 3-2-1 lights, the gate swings open and the race clock starts. Finish at a Finish Arch.', size: [4.4, 2.8, 0.8], props: { channel: { type: 'text', label: 'Also starts when signal turns on (A-H, blank = none)', default: '' } }, tags: ['race', 'start', 'sprint', 'timer'],
   buildMesh: (part, kit) => {
     const f = F(kit); const g = kit.group();
     for (const sx of [-1, 1]) { const p = f.panel(0.3, 2.6, 0.5, 'chalk', 0.06); p.position.x = sx * 2.05; g.add(p); }
@@ -311,7 +311,7 @@ class Pistol extends Mech {
     sfx(ctx, 'cannon', this.pos, { pitch: 2, volume: 0.5 }); burst(ctx, 'smoke', this.world(0, 1.3, 0.3), { count: 6 }); toast(ctx, 'BANG! And they\'re off!');
   }
 }
-export const pistol = M({ id: 'champ_starting_pistol', label: 'Starting Pistol', description: 'Pedestal popgun: touch it to pulse its signal channel (start machines, open gates, launch pitchers).', size: [0.8, 1.4, 0.8], props: { channel: { type: 'channel', label: 'Signal channel', default: 'A' }, pulse: { type: 'number', label: 'Pulse length (s)', default: 1, min: 0.2, max: 10, step: 0.2 } }, tags: ['signal', 'switch', 'race', 'start'],
+export const pistol = M({ id: 'champ_starting_pistol', label: 'Starting Pistol', description: 'Pedestal popgun: touch it to pulse its signal (start machines, open gates, launch pitchers).', size: [0.8, 1.4, 0.8], props: { channel: { type: 'channel', label: 'Signal', default: 'A' }, pulse: { type: 'number', label: 'Pulse length (s)', default: 1, min: 0.2, max: 10, step: 0.2 } }, tags: ['signal', 'switch', 'race', 'start'],
   buildMesh: (part, kit) => { const g = kit.group(); g.add(F(kit).panel(0.6, 0.9, 0.6, 'chalk', 0.08)); const band = kit.box(0.62, 0.12, 0.62, chanColor(chan(part))); band.position.y = 0.6; g.add(band); const gun = kit.group(); const b = kit.roundedBox(0.14, 0.14, 0.5, 0.05, C.track); b.position.z = 0.1; gun.add(b); const gr = kit.box(0.1, 0.25, 0.12, C.black); gr.position.set(0, -0.2, -0.05); gun.add(gr); gun.position.y = 1.1; gun.rotation.x = -0.6; g.add(gun); const flag = kit.box(0.02, 0.18, 0.28, C.gold); flag.position.set(0, 1.3, 0.38); g.add(flag); g.userData.fitSolids = 'replace'; return g; },
   colliders: () => [box(0.6, 0.9, 0.6)], create: (part, ctx) => new Pistol(part, ctx) });
 

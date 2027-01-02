@@ -238,7 +238,7 @@ const stripper = {
   props: {
     width: { type: 'number', label: 'Width (m)', default: 3, min: 1.5, max: 8, step: 0.5, tip: 'Opening width; posts stand at each side' },
     reserve: { type: 'bool', label: 'Clear reserve too', default: true, tip: 'Also empties the reserve suit slot (if the level uses one)' },
-    channel: { type: 'channel', label: 'Channel', default: '', tip: 'Turns this channel ON when it removes a suit (optional)' },
+    channel: { type: 'channel', label: 'Signal', default: '', tip: 'Turns this signal ON when it removes a suit (optional)' },
   },
   buildMesh: (part, kit) => {
     const w = num(part, 'width', 3), g = kit.group(), post = 0xb9c2cf, trim = 0x8fe0ff;
@@ -312,7 +312,7 @@ class WireEnt extends Mech {
   }
   onSpark(p, on) { if (on) signal(this.ctx, str(this.part, 'out', ''), true); }
 }
-const wire = simple('suit_wire', 'Power Wire', 'A humming cable between two poles: Sparkplug rides it as a spark at 14 m/s. A channel can switch the power off', [12, 3.6, 0.5], 'none',
+const wire = simple('suit_wire', 'Power Wire', 'A humming cable between two poles: Sparkplug rides it as a spark at 14 m/s. A signal can switch the power off', [12, 3.6, 0.5], 'none',
   (part, kit) => {
     const L = num(part, 'length', 12), h = num(part, 'height', 3.2), sag = num(part, 'sag', 0.4), g = kit.group();
     for (const sx of [-1, 1]) {
@@ -333,8 +333,8 @@ const wire = simple('suit_wire', 'Power Wire', 'A humming cable between two pole
       length: { type: 'number', label: 'Length (m)', default: 12, min: 3, max: 60, step: 1, tip: 'Distance between the two poles' },
       height: { type: 'number', label: 'Height (m)', default: 3.2, min: 1, max: 20, step: 0.2, tip: 'Height of the cable at the poles' },
       sag: { type: 'number', label: 'Sag (m)', default: 0.4, min: 0, max: 4, step: 0.1, tip: 'How far the middle hangs below the poles' },
-      channel: { type: 'channel', label: 'Power channel', default: '', tip: 'When set, the wire only carries sparks while this channel is ON' },
-      out: { type: 'channel', label: 'Ride channel', default: '', tip: 'Turned ON when a spark rides onto the wire' },
+      channel: { type: 'channel', label: 'Power signal', default: '', tip: 'When set, the wire only carries sparks while this signal is ON' },
+      out: { type: 'channel', label: 'Ride signal', default: '', tip: 'Turned ON when a spark rides onto the wire' },
     } });
 
 class HookEnt extends Mech { constructor(part, ctx) { super(part, ctx); this.suitTags = ['hook']; this.ring = this.object3D.getObjectByName('hookRing'); } hookPoint(out) { return toWorld(this, 0, 2.6, 0, out); } step(dt) { if (this.ring) this.ring.rotation.z = Math.sin(this.t * 2) * 0.15; } }
@@ -382,7 +382,7 @@ const shadeCanopy = simple('suit_shade_canopy', 'Shade Canopy', 'A striped awnin
   // p1_collide: + the canopy cone (a parasol you can see the top of is a roof you can land on; the shade under it stays clear)
   (part) => { const R = num(part, 'radius', 3); return [cyl(0.1, 2.7), { shape: 'cyl', offset: [0, 2.4, 0], radius: R, h: 0.8, top: (u, v) => 1 - Math.min(1, Math.hypot(u, v)), bottom: (u, v) => Math.max(0, 1 - Math.min(1, Math.hypot(u, v)) - 0.15), flags: { solid: true } }]; },
   { tags: ['shade', 'shadow', 'umbrella'], create: (part, ctx) => new ShadeEnt(part, ctx, 'shade'), props: { radius: { type: 'number', label: 'Shade radius (m)', default: 3, min: 1, max: 8, step: 0.5, tip: 'Size of the shadow pool under the canopy' } } });
-const lampPost = simple('suit_lamp', 'Sentry Lamp', 'A bright lamp: its light pool throws Umbra out of the shade and lights up the night. A channel can switch it', [1, 4, 1], 'none',
+const lampPost = simple('suit_lamp', 'Sentry Lamp', 'A bright lamp: its light pool throws Umbra out of the shade and lights up the night. A signal can switch it', [1, 4, 1], 'none',
   (part, kit) => {
     const g = kit.group(), R = num(part, 'radius', 3);
     const pole = kit.cyl(0.08, 0.12, 3.6, 0x2a2a3a, 10); g.add(pole);
@@ -392,7 +392,7 @@ const lampPost = simple('suit_lamp', 'Sentry Lamp', 'A bright lamp: its light po
     return g;
   },
   () => [cyl(0.12, 3.6)],
-  { tags: ['light', 'lamp', 'night'], create: (part, ctx) => new ShadeEnt(part, ctx, 'light'), props: { radius: { type: 'number', label: 'Light radius (m)', default: 3, min: 1, max: 10, step: 0.5, tip: 'Size of the lit circle' }, channel: { type: 'channel', label: 'Channel', default: '', tip: 'When set, the lamp is only lit while this channel is ON' } } });
+  { tags: ['light', 'lamp', 'night'], create: (part, ctx) => new ShadeEnt(part, ctx, 'light'), props: { radius: { type: 'number', label: 'Light radius (m)', default: 3, min: 1, max: 10, step: 0.5, tip: 'Size of the lit circle' }, channel: { type: 'channel', label: 'Signal', default: '', tip: 'When set, the lamp is only lit while this signal is ON' } } });
 
 // letterbox slot: a wall with a thin slot; only a Foldling passes (its collider turns off for a Foldling nearby)
 class Slot extends Mech {
@@ -474,7 +474,7 @@ const glassPane = simple('suit_glass_pane', 'Glass Pane', 'A tall glass panel: E
     return g;
   },
   () => [box(2, 2.6, 0.22, [0, 0, 0], { tags: ['glass'] })],
-  { tags: ['glass', 'window', 'breakable'], create: (part, ctx) => new Glass(part, ctx), props: { regrow: { type: 'number', label: 'Repairs after (s)', default: 0, min: 0, max: 60, step: 1, tip: 'Seconds until the glass is whole again. 0 = stays broken' }, out: { type: 'channel', label: 'Break channel', default: '', tip: 'Turned ON when the glass shatters' } } });
+  { tags: ['glass', 'window', 'breakable'], create: (part, ctx) => new Glass(part, ctx), props: { regrow: { type: 'number', label: 'Repairs after (s)', default: 0, min: 0, max: 60, step: 1, tip: 'Seconds until the glass is whole again. 0 = stays broken' }, out: { type: 'channel', label: 'Break signal', default: '', tip: 'Turned ON when the glass shatters' } } });
 
 // phase block: a ghost outline that turns solid for 4 s when an Echo Bell rings nearby (or while its channel is ON)
 class Phase extends Mech {
@@ -488,7 +488,7 @@ class Phase extends Mech {
     if (this.mesh) { const blink = this.solidT > 0 && this.solidT < 1 ? (Math.floor(this.solidT * 10) % 2 ? 0.5 : 1) : 1; this.mesh.material.opacity = on ? 0.92 * blink : 0.16 + Math.sin(this.t * 2.5) * 0.06; }
   }
 }
-const phaseBlock = simple('suit_phase_block', 'Phase Block', 'A ghostly outline block: solid for 4 s after an Echo Bell rings within 8 m, or while its channel is ON', [2, 2, 2], 'xyz',
+const phaseBlock = simple('suit_phase_block', 'Phase Block', 'A ghostly outline block: solid for 4 s after an Echo Bell rings within 8 m, or while its signal is ON', [2, 2, 2], 'xyz',
   (part, kit) => {
     const g = kit.group();
     const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2).translate(0, 1, 0), new THREE.MeshLambertMaterial({ color: 0xd8b8ff, transparent: true, opacity: 0.2, depthWrite: false })); m.name = 'phase'; g.add(m);
@@ -497,7 +497,7 @@ const phaseBlock = simple('suit_phase_block', 'Phase Block', 'A ghostly outline 
     return g;
   },
   () => [box(2, 2, 2, [0, 0, 0])],
-  { tags: ['phase', 'ghost', 'hidden', 'echo'], create: (part, ctx) => new Phase(part, ctx), props: { time: { type: 'number', label: 'Solid for (s)', default: 4, min: 1, max: 30, step: 0.5, tip: 'Seconds it stays solid after a ring' }, channel: { type: 'channel', label: 'Channel', default: '', tip: 'Also solid while this channel is ON (optional)' } } });
+  { tags: ['phase', 'ghost', 'hidden', 'echo'], create: (part, ctx) => new Phase(part, ctx), props: { time: { type: 'number', label: 'Solid for (s)', default: 4, min: 1, max: 30, step: 0.5, tip: 'Seconds it stays solid after a ring' }, channel: { type: 'channel', label: 'Signal', default: '', tip: 'Also solid while this signal is ON (optional)' } } });
 
 // ice block: Ember melts it on touch (also a flare dash)
 class IceBlock extends Mech {
@@ -521,7 +521,7 @@ const iceBlock = simple('suit_ice_block', 'Melt-Ice Block', 'A clear block of ic
     return g;
   },
   () => [box(2, 2, 2, [0, 0, 0], { ice: true, tags: ['ice'] })],
-  { tags: ['ice', 'melt', 'ember', 'frozen'], create: (part, ctx) => new IceBlock(part, ctx), props: { regrow: { type: 'number', label: 'Refreezes after (s)', default: 0, min: 0, max: 60, step: 1, tip: 'Seconds until the block is back. 0 = melted for good' }, out: { type: 'channel', label: 'Melt channel', default: '', tip: 'Turned ON when the block melts' } } });
+  { tags: ['ice', 'melt', 'ember', 'frozen'], create: (part, ctx) => new IceBlock(part, ctx), props: { regrow: { type: 'number', label: 'Refreezes after (s)', default: 0, min: 0, max: 60, step: 1, tip: 'Seconds until the block is back. 0 = melted for good' }, out: { type: 'channel', label: 'Melt signal', default: '', tip: 'Turned ON when the block melts' } } });
 
 // torch: an unlit brazier Ember lights by passing; ON channel while lit
 class SuitTorch extends Mech {
@@ -535,7 +535,7 @@ class SuitTorch extends Mech {
   }
   step(dt) { if (this.flame && this.lit) { const k = 1 + Math.sin(this.t * 17) * 0.1 + Math.sin(this.t * 7.3) * 0.08; this.flame.scale.set(1, k, 1); if ((this._f = (this._f || 0) - dt) <= 0) { this._f = 0.25; this.burst('fire', toWorld(this, 0, 1.55, 0), { count: 1, size: 0.25 }); } } }
 }
-const torch = simple('suit_torch', 'Brazier Torch', 'An iron brazier: Ember lights it by running past (it turns its channel ON) and each lit torch refills the flare dash', [0.8, 1.6, 0.8], 'none',
+const torch = simple('suit_torch', 'Brazier Torch', 'An iron brazier: Ember lights it by running past (it turns its signal ON) and each lit torch refills the flare dash', [0.8, 1.6, 0.8], 'none',
   (part, kit) => {
     const g = kit.group();
     const leg = kit.cyl(0.07, 0.12, 1.1, 0x3a3a44, 8); g.add(leg);
@@ -548,7 +548,7 @@ const torch = simple('suit_torch', 'Brazier Torch', 'An iron brazier: Ember ligh
     return g;
   },
   () => [cyl(0.36, 1.4)],
-  { tags: ['torch', 'brazier', 'fire', 'ember', 'light'], create: (part, ctx) => new SuitTorch(part, ctx), props: { lit: { type: 'bool', label: 'Starts lit', default: false, tip: 'Burning from the start' }, channel: { type: 'channel', label: 'Channel', default: 'A', tip: 'ON while the torch burns: open doors when every torch is lit' } } });
+  { tags: ['torch', 'brazier', 'fire', 'ember', 'light'], create: (part, ctx) => new SuitTorch(part, ctx), props: { lit: { type: 'bool', label: 'Starts lit', default: false, tip: 'Burning from the start' }, channel: { type: 'channel', label: 'Signal', default: 'A', tip: 'ON while the torch burns: open doors when every torch is lit' } } });
 
 // mirror line (Twinling): the twin appears mirrored across this line
 class Mirror extends Mech {

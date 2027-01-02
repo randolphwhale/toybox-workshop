@@ -101,7 +101,7 @@ export const COSTUMES = [cadetUniform, corsairCaptain, stormChaser];
 export const wingmaster = defineNPC({
   id: 'cloud_npc_wingmaster', franchise: FR, label: 'Wingmaster Halloway', idle: 'sway', voice: { pitch: 0.8, rate: 0.95 }, tier: 0, tags: ['teacher', 'guide', 'academy', 'cloud'],
   look: { shape: 'tall', body: 0x2a3a6a, legs: 0xf6f2e6, accent: 0xd8342c, sleeves: 0x2a3a6a, hat: 'cap', hatC: 0xd8342c, hair: 0xe8e8e8, prop: 'flag', skin: 0xf2c49a, extras: ['mustache', 'goggles', 'belt'], beltC: 0xc87a3a },
-  lines: 'Attention, cadet! Welcome to the Cloudcastle Academy.|See those shimmering ribbons? WIND LANES. Step in and the trade winds carry you. Glide into one for extra speed!|Turn a Wind Vane and every lane on its channel bends. Raise a Storm Sail to block a current. {How do I reverse a lane?>} {Dismissed!}|Strike a Spark Coil, cadet. Sparkwire flips any lane wired to its channel. Now - the Gale Corsairs await. Fly well!',
+  lines: 'Attention, cadet! Welcome to the Cloudcastle Academy.|See those shimmering ribbons? WIND LANES. Step in and the trade winds carry you. Glide into one for extra speed!|Turn a Wind Vane and every lane on its signal bends. Raise a Storm Sail to block a current. {How do I reverse a lane?>} {Dismissed!}|Strike a Spark Coil, cadet. Sparkwire flips any lane wired to its signal. Now - the Gale Corsairs await. Fly well!',
   bark: 'Eyes on the wind, cadet!', description: 'The academy\'s gruff, kindly flight instructor: explains Wind Lanes, vanes, sails and Spark Coils. Give him quests or lines.',
 });
 export const quartermistress = defineNPC({

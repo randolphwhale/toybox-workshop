@@ -16,7 +16,7 @@ import { T, C, ball } from './models.js';
 
 const FR = 'tide';
 const N = (label, d, min, max, step = 1, tip) => ({ type: 'number', label, default: d, min, max, step, tip });
-const CH0 = { type: 'channel', label: 'Channel (empty = none)', default: '' };
+const CH0 = { type: 'channel', label: 'Signal (empty = none)', default: '' };
 const glow = (kit, c, k = 0.8) => kit.mat(c, { emissive: c, emissiveIntensity: k });
 const _v = new THREE.Vector3();
 
@@ -42,7 +42,7 @@ export const QUEST_PARTS = [
   mvGate(Tg({ id: 'mv_tide_gull_gap', label: 'Gull Gap Gate', kind: 'barrier', need: 'ability:gullwing', size: [4, 4], tags: ['gull', 'glide', 'suit'],
     description: 'A rope barrier strung with gull feathers across a high, wide gap: only a hero with the Gullwing Cape is let through' })),
   mvGate(Tg({ id: 'mv_tide_undertow', label: 'Riptide Undertow', kind: 'undertow', tags: ['water', 'swim', 'current'],
-    description: 'A deep, churning channel that drags ordinary swimmers back: Tidefins (or the Pearl Diver Suit, in Also needs) swim it' })),
+    description: 'A deep, churning signal that drags ordinary swimmers back: Tidefins (or the Pearl Diver Suit, in Also needs) swim it' })),
   mvGate(Tg({ id: 'mv_tide_reef_crack', label: 'Cracked Reef', kind: 'crack_floor', tags: ['reef', 'pound'],
     description: 'Brittle reef rock with a spider-web crack: an Anvil Drop (or the Gullwing dive-bomb) breaks through to the cave below' })),
   mvBreakable(Tg({ id: 'mv_tide_kelp_curtain', label: 'Kelp Curtain', by: 'any', size: [3, 3, 1], look: 'moss', face: 'kelp', tags: ['secret', 'kelp'],
@@ -72,7 +72,7 @@ class LowTideGate extends Mech {
 const lowTideGate = {
   id: 'tide_low_tide_gate', category: 'contraptions', franchise: FR, label: 'Low-Tide Gate', tier: 1, size: [4, 4.6, 0.8], scaleMode: 'none',
   tags: ['tide', 'exploration', 'gate', 'door', 'tide clock', 'signature', 'backtracking'],
-  description: 'An iron sea-gate in a stone arch whose bars lift only while the water at its sill is shallower than Mark (Opens at Low) or deeper (Opens at High). Change the tide with a Moon Dial or Tide Riser, then come back: the tide is the key. Channel on while open',
+  description: 'An iron sea-gate in a stone arch whose bars lift only while the water at its sill is shallower than Mark (Opens at Low) or deeper (Opens at High). Change the tide with a Moon Dial or Tide Riser, then come back: the tide is the key. Signal on while open',
   props: { opensAt: { type: 'select', label: 'Opens at', options: ['low', 'high'], default: 'low' }, mark: N('Tide mark (m)', 1, 0, 30, 0.25, 'Water depth over the sill that flips it'), width: N('Width (m)', 4, 1, 16, 0.5), height: N('Height (m)', 4, 1, 16, 0.5), channel: CH0 },
   buildMesh: (part, kit) => {
     const [W, H] = postWH(part); const g = kit.group(); const F = T(kit); const st = kit.soilInfo('stone')?.side || C.rock;

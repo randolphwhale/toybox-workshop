@@ -44,8 +44,8 @@ const noteProps = (def = 0) => ({
   note: { type: 'select', label: 'Note', options: NOTE_OPTIONS, default: def },
   voice: { type: 'select', label: 'Voice', options: VOICE_OPTIONS, default: 'bell' },
   springy: { type: 'bool', label: 'Bouncy top', default: false },
-  listen: { type: 'text', label: 'Play when channel turns on', default: '' },
-  channel: { type: 'text', label: 'Pulse channel when played', default: '' },
+  listen: { type: 'text', label: 'Play when signal turns on', default: '' },
+  channel: { type: 'text', label: 'Pulse signal when played', default: '' },
 });
 class NoteBlock extends Mech {
   constructor(part, ctx, flat) {
@@ -162,15 +162,15 @@ class Sequencer extends Mech {
 }
 const sequencer = {
   id: 'fun_sequencer', category: 'contraptions', label: 'Step Sequencer', tier: 1, tags: ['music', 'sequencer', 'beat', 'logic', 'timer', 'jam'],
-  description: '8-step looping tune. Step on a pad to change its note. Pulses a channel on every note (great for rhythm platforms) and can hold a bar channel',
+  description: '8-step looping tune. Step on a pad to change its note. Pulses a signal on every note (great for rhythm platforms) and can hold a bar signal',
   size: [4.4, 0.3, 1.6], scaleMode: 'none',
   props: {
     pattern: { type: 'text', label: 'Pattern (8 notes, - = rest)', default: 'C E G E C2 - G -' },
     bpm: { type: 'number', label: 'Tempo (bpm)', default: 120, min: 40, max: 240, step: 5 },
     voice: { type: 'select', label: 'Voice', options: VOICE_OPTIONS, default: 'chip' },
-    channel: { type: 'text', label: 'Pulse channel per note', default: '' },
-    barChannel: { type: 'text', label: 'Channel on for steps 1-4', default: '' },
-    enable: { type: 'text', label: 'Runs only while channel on', default: '' },
+    channel: { type: 'text', label: 'Pulse signal per note', default: '' },
+    barChannel: { type: 'text', label: 'Signal on for steps 1-4', default: '' },
+    enable: { type: 'text', label: 'Runs only while signal on', default: '' },
   },
   buildMesh: (part, kit) => {
     const g = kit.group(); g.add(kit.roundedBox(4.4, 0.14, 1.6, 0.06, 0x241638)); g.add(kit.at(kit.box(4.3, 0.04, 0.12, kit.mat(0xffd23f, { emissive: 0xffd23f, emissiveIntensity: 0.4 })), 0, 0.14, 0.68));
@@ -232,11 +232,11 @@ class MelodyLock extends Mech {
 }
 const melodyLock = {
   id: 'fun_melody_lock', category: 'contraptions', label: 'Melody Lock', tier: 1, tags: ['music', 'door', 'gate', 'puzzle', 'lock', 'jam'],
-  description: 'Gate with four note gems. Play its tune nearby (note blocks, floor piano, instruments...) to open it and fire the channel. It hums the tune when you come close',
+  description: 'Gate with four note gems. Play its tune nearby (note blocks, floor piano, instruments...) to open it and fire the signal. It hums the tune when you come close',
   size: [3.6, 3.8, 0.8], scaleMode: 'none',
   props: {
     melody: { type: 'text', label: 'Melody (C D E G A, C2..A2)', default: 'C E G A' },
-    channel: { type: 'channel', label: 'Channel on open', default: 'A' },
+    channel: { type: 'channel', label: 'Signal on open', default: 'A' },
     playHint: { type: 'bool', label: 'Hums the tune', default: true },
     stayOpen: { type: 'bool', label: 'Stays open', default: true },
     radius: { type: 'number', label: 'Listen radius', default: 14, min: 4, max: 40, step: 1 },
@@ -367,8 +367,8 @@ class ConfettiCannon extends Mech {
 }
 const confettiCannon = {
   id: 'fun_confetti_cannon', category: 'sports', label: 'Confetti Cannon', tier: 0, tags: ['party', 'confetti', 'celebrate', 'signal'],
-  description: 'Party cannon: fires a huge confetti blast when its channel turns on, when hit or bumped, or on a timer', size: [1.4, 2.2, 1.6], scaleMode: 'none',
-  props: { channel: { type: 'text', label: 'Fire when channel turns on', default: 'A' }, interval: { type: 'number', label: 'Auto fire every (s, 0 = off)', default: 0, min: 0, max: 30, step: 0.5 } },
+  description: 'Party cannon: fires a huge confetti blast when its signal turns on, when hit or bumped, or on a timer', size: [1.4, 2.2, 1.6], scaleMode: 'none',
+  props: { channel: { type: 'text', label: 'Fire when signal turns on', default: 'A' }, interval: { type: 'number', label: 'Auto fire every (s, 0 = off)', default: 0, min: 0, max: 30, step: 0.5 } },
   buildMesh: (part, kit) => {
     const g = kit.group(); g.add(kit.roundedBox(1.3, 0.5, 1.3, 0.1, 0x9b6bff));
     for (const sx of [-1, 1]) { const w = kit.cyl(0.32, 0.32, 0.12, 0xffd23f, 16); w.rotation.z = Math.PI / 2; w.position.set(sx * 0.68, 0.1, 0); g.add(w); }
@@ -419,7 +419,7 @@ class BubbleMachine extends Mech {
 const bubbleMachine = {
   id: 'fun_bubble_machine', category: 'sports', label: 'Bubble Machine', tier: 0, tags: ['party', 'bubbles', 'bounce', 'platform'],
   description: 'Blows floating bubbles. Land on one for a springy bounce: chain them to climb!', size: [1.2, 1.6, 1.2], scaleMode: 'none',
-  props: { rate: { type: 'number', label: 'Bubbles per second', default: 1.5, min: 0.2, max: 5, step: 0.1 }, size: { type: 'number', label: 'Bubble size', default: 0.45, min: 0.2, max: 1.4, step: 0.05 }, bouncy: { type: 'bool', label: 'Bounce on bubbles', default: true }, enable: { type: 'text', label: 'Runs only while channel on', default: '' } },
+  props: { rate: { type: 'number', label: 'Bubbles per second', default: 1.5, min: 0.2, max: 5, step: 0.1 }, size: { type: 'number', label: 'Bubble size', default: 0.45, min: 0.2, max: 1.4, step: 0.05 }, bouncy: { type: 'bool', label: 'Bounce on bubbles', default: true }, enable: { type: 'text', label: 'Runs only while signal on', default: '' } },
   buildMesh: (part, kit) => {
     const g = kit.group(); g.add(kit.roundedBox(1.1, 0.9, 1.1, 0.12, 0x39c6ff)); g.add(kit.at(kit.roundedBox(1.15, 0.12, 1.15, 0.05, 0xffffff), 0, 0.88, 0));
     for (let i = 0; i < 3; i++) { const d = kit.sphere(0.08, [0xff7ab8, 0xffd23f, 0x52d06a][i]); d.position.set(-0.3 + i * 0.3, 0.45, 0.55); g.add(d); }
@@ -473,9 +473,9 @@ class Fireworks extends Mech {
 }
 const fireworks = {
   id: 'fun_fireworks', category: 'sports', label: 'Fireworks Launcher', tier: 1, tags: ['party', 'fireworks', 'celebrate', 'signal', 'win'],
-  description: 'Launches a volley of fireworks when its channel turns on (wire it to a goal, an arcade score or a melody lock!), when hit, or on a timer', size: [1.4, 1.3, 1.2], scaleMode: 'none',
+  description: 'Launches a volley of fireworks when its signal turns on (wire it to a goal, an arcade score or a melody lock!), when hit, or on a timer', size: [1.4, 1.3, 1.2], scaleMode: 'none',
   props: {
-    channel: { type: 'text', label: 'Launch when channel turns on', default: 'A' },
+    channel: { type: 'text', label: 'Launch when signal turns on', default: 'A' },
     volley: { type: 'number', label: 'Rockets per volley', default: 3, min: 1, max: 12, step: 1 },
     style: { type: 'select', label: 'Burst style', options: ['mixed', 'ring', 'willow', 'star', 'crackle'], default: 'mixed' },
     interval: { type: 'number', label: 'Auto launch every (s, 0 = off)', default: 0, min: 0, max: 30, step: 0.5 },
@@ -522,8 +522,8 @@ class Jukebox extends Mech {
 }
 const jukebox = {
   id: 'fun_jukebox', category: 'sports', label: 'Jukebox', tier: 0, tags: ['music', 'party', 'radio', 'song', 'track'],
-  description: 'Step on its plate (or hit it, or send its channel) to switch the background music: Meadow, Pixel Parade, Velvet Lounge, Creaky Manor, Glitter Groove', size: [1.6, 2.4, 1.6], scaleMode: 'none',
-  props: { style: { type: 'select', label: 'Track', options: STYLE_IDS, default: 'disco' }, autoplay: { type: 'bool', label: 'Play this track at level start', default: false }, channel: { type: 'text', label: 'Next track when channel turns on', default: '' } },
+  description: 'Step on its plate (or hit it, or send its signal) to switch the background music: Meadow, Pixel Parade, Velvet Lounge, Creaky Manor, Glitter Groove', size: [1.6, 2.4, 1.6], scaleMode: 'none',
+  props: { style: { type: 'select', label: 'Track', options: STYLE_IDS, default: 'disco' }, autoplay: { type: 'bool', label: 'Play this track at level start', default: false }, channel: { type: 'text', label: 'Next track when signal turns on', default: '' } },
   buildMesh: (part, kit) => {
     const g = kit.group(), wood = kit.mat(0x8a3a2e), gold = kit.mat(0xffc61a);
     g.add(kit.roundedBox(1.5, 1.7, 0.9, 0.12, wood));
@@ -583,7 +583,7 @@ class BonbonBox extends Mech {
 const bonbonBox = {
   id: 'fun_bonbon_box', category: 'sports', label: 'Bonbon Bash-Box', tier: 0, tags: ['party', 'candy', 'prize', 'coins', 'hit', 'smash'],
   description: 'A grinning candy box swinging from a post. Whack it (attack, bonk, dive, explosions) until it bursts with coins, a prize and confetti', size: [2.2, 3.2, 1.2], scaleMode: 'none',
-  props: { hits: { type: 'number', label: 'Hits to burst', default: 5, min: 1, max: 20, step: 1 }, coins: { type: 'number', label: 'Coins inside', default: 8, min: 0, max: 30, step: 1 }, prize: { type: 'select', label: 'Prize', options: ['none', 'heart', 'gem', 'big_coin', 'key', 'pu_wings', 'pu_starshine'], default: 'heart' }, channel: { type: 'text', label: 'Pulse channel on burst', default: '' } },
+  props: { hits: { type: 'number', label: 'Hits to burst', default: 5, min: 1, max: 20, step: 1 }, coins: { type: 'number', label: 'Coins inside', default: 8, min: 0, max: 30, step: 1 }, prize: { type: 'select', label: 'Prize', options: ['none', 'heart', 'gem', 'big_coin', 'key', 'pu_wings', 'pu_starshine'], default: 'heart' }, channel: { type: 'text', label: 'Pulse signal on burst', default: '' } },
   buildMesh: (part, kit) => {
     const g = kit.group(), wood = kit.mat(0x8a5a2e);
     g.add(kit.at(kit.box(0.2, 3.2, 0.2, wood), -1.0, 0, 0)); g.add(kit.at(kit.box(1.3, 0.16, 0.16, wood), -0.4, 3.04, 0)); g.add(kit.at(kit.cyl(0.4, 0.45, 0.12, wood, 12), -1.0, 0, 0));
@@ -641,13 +641,13 @@ class DominoRun extends Mech {
 const DOM_COLS = [0xff4d6d, 0xff9a2e, 0xffd23f, 0x52d06a, 0x39c6ff, 0x9b6bff, 0xff7ab8];
 const dominoRun = {
   id: 'fun_domino_run', category: 'sports', label: 'Domino Run', tier: 0, tags: ['domino', 'chain', 'party', 'toy', 'signal'],
-  description: 'A row of dominoes. Bump one (or hit it, or send its channel) and watch them all topple. Fires a channel when the last one falls, then stands back up', size: [1, 1.1, 8], scaleMode: 'none',
+  description: 'A row of dominoes. Bump one (or hit it, or send its signal) and watch them all topple. Fires a signal when the last one falls, then stands back up', size: [1, 1.1, 8], scaleMode: 'none',
   props: {
     count: { type: 'number', label: 'Dominoes', default: 14, min: 3, max: 40, step: 1 },
     spacing: { type: 'number', label: 'Spacing', default: 0.55, min: 0.35, max: 0.75, step: 0.05 },
     curve: { type: 'number', label: 'Curve (deg per domino)', default: 0, min: -25, max: 25, step: 1 },
-    channel: { type: 'text', label: 'Topple when channel turns on', default: '' },
-    channelOut: { type: 'text', label: 'Channel when all fall', default: '' },
+    channel: { type: 'text', label: 'Topple when signal turns on', default: '' },
+    channelOut: { type: 'text', label: 'Signal when all fall', default: '' },
     resetAfter: { type: 'number', label: 'Stand back up after (s, 0 = never)', default: 6, min: 0, max: 60, step: 1 },
   },
   buildMesh: (part, kit) => {
@@ -712,8 +712,8 @@ class BowlingLane extends Mech {
 }
 const bowlingLane = {
   id: 'fun_bowling_lane', category: 'sports', label: 'Bowling Lane', tier: 1, tags: ['bowling', 'lane', 'pins', 'party', 'sport'],
-  description: 'Lane with 10 pins and a ball. Carry the ball, throw (or kick) it down the lane. A strike fires the channel; pins reset by themselves', size: [2.4, 0.3, 14], scaleMode: 'none',
-  props: { channel: { type: 'text', label: 'Channel on strike', default: '' } },
+  description: 'Lane with 10 pins and a ball. Carry the ball, throw (or kick) it down the lane. A strike fires the signal; pins reset by themselves', size: [2.4, 0.3, 14], scaleMode: 'none',
+  props: { channel: { type: 'text', label: 'Signal on strike', default: '' } },
   buildMesh: (part, kit) => {
     const g = kit.group();
     g.add(kit.mesh(kit.geo.rounded(2.0, 0.2, 14, 0.03), kit.texMat('planks', 0xe8c590)));
@@ -758,7 +758,7 @@ class Dice extends PhysProp {
   }
 }
 const diceRec = { id: 'fun_giant_dice', label: 'Giant Dice', shape: 'box', radius: 0.5, height: 1.0, mass: 1.6, bounce: 0.45, roll: false, carry: 'overhead', throwSpeed: 12, category: 'sports', tags: ['dice', 'die', 'random', 'toy', 'party'],
-  description: 'Throw or kick it: it tumbles and lands on a random face. Rolling the target number (or more) pulses its channel',
+  description: 'Throw or kick it: it tumbles and lands on a random face. Rolling the target number (or more) pulses its signal',
   buildMesh: (kit) => {
     const spin = kit.group(); spin.name = 'spin'; spin.position.y = 0.5;
     const b = kit.roundedBox(1, 1, 1, 0.14, 0xfff8ee); b.position.y = -0.5; spin.add(b);
@@ -769,7 +769,7 @@ const diceRec = { id: 'fun_giant_dice', label: 'Giant Dice', shape: 'box', radiu
     return kit.group(spin);
   } };
 const dice = defineProp(diceRec);
-if (dice) { dice.props = { channel: { type: 'text', label: 'Pulse channel on a high roll', default: '' }, target: { type: 'number', label: 'High roll is at least', default: 6, min: 1, max: 6, step: 1 } }; dice.create = (part, ctx) => new Dice(part, ctx, getProp('fun_giant_dice')); }
+if (dice) { dice.props = { channel: { type: 'text', label: 'Pulse signal on a high roll', default: '' }, target: { type: 'number', label: 'High roll is at least', default: 6, min: 1, max: 6, step: 1 } }; dice.create = (part, ctx) => new Dice(part, ctx, getProp('fun_giant_dice')); }
 
 // ---- rubber duck (floats, squeaks, springy to land on)
 class Duck extends PhysProp {

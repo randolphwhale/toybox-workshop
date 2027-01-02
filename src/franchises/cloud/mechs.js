@@ -98,7 +98,7 @@ class WeakDeck extends Mech {
   }
   dispose() { liveSet(this.ctx, 'cloud_weak_deck').delete(this); }
 }
-export const weakDeck = mech('cloud_weak_deck', 'Weak Deck', 'Rotten cracked planks: ground-pound it, drop a Ballast Sack, or lure a Ballast Brute to SMASH through (optionally creaks and breaks when stood on). Breaking it pulses its channel', [3, 0.3, 3],
+export const weakDeck = mech('cloud_weak_deck', 'Weak Deck', 'Rotten cracked planks: ground-pound it, drop a Ballast Sack, or lure a Ballast Brute to SMASH through (optionally creaks and breaks when stood on). Breaking it pulses its signal', [3, 0.3, 3],
   { tags: ['breakable', 'floor', 'trapdoor', 'deck', 'secret', 'puzzle'], props: { standTime: NUM('Breaks after standing (s, 0 = never)', 0, 0, 10, 0.25), respawn: NUM('Repairs after (s, 0 = never)', 0, 0, 60, 1), channel: CH0 } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); const pl = kit.group(); pl.name = 'planks'; g.add(pl); for (let i = 0; i < 5; i++) { const b = kit.box(0.56, 0.3, 3, F.m(i % 2 ? 'woodDark' : 'wood')); b.position.x = -1.2 + i * 0.6; b.rotation.y = (i % 3 - 1) * 0.03; pl.add(b); }
     for (let i = 0; i < 4; i++) { const c = kit.box(0.04, 0.02, 0.8, F.m('stormDark')); c.position.set(-1 + i * 0.7, 0.31, (i % 2 ? 0.6 : -0.5)); c.rotation.y = 0.5 * (i % 2 ? 1 : -1); pl.add(c); } const x = kit.box(0.5, 0.02, 0.08, F.m('cadet')); x.position.set(0.9, 0.31, 1.0); x.rotation.y = 0.78; pl.add(x); const x2 = x.clone(); x2.rotation.y = -0.78; pl.add(x2); return g; },
@@ -117,7 +117,7 @@ class DeckCannon extends Mech {
   step(dt, ctx) { if (this.cd > 0) this.cd -= dt; if (this.recoil > 0) this.recoil -= dt; if (this.barrel) this.barrel.position.z = 0.3 - Math.max(0, this.recoil) * 0.8; const ch = str(this.part, 'channel', ''); if (ch) { const on = sig(ctx, ch); if (on && !this._p) this.fire(); this._p = on; } linkInteract(this, ctx, dt, this.cd > 0 ? '' : 'Fire'); }
   dispose() { unlinkInteract(this); }
 }
-export const deckCannon = mech('cloud_deck_cannon', 'Airship Deck Cannon', 'Brass deck cannon on a wooden carriage: press Action to fire a cannonball along +Z (or pulse its channel). Knocks down corsairs, engines and weak decks', [1.6, 1.4, 2.2],
+export const deckCannon = mech('cloud_deck_cannon', 'Airship Deck Cannon', 'Brass deck cannon on a wooden carriage: press Action to fire a cannonball along +Z (or pulse its signal). Knocks down corsairs, engines and weak decks', [1.6, 1.4, 2.2],
   { tags: ['cannon', 'weapon', 'ship', 'turret', 'fire'], props: { elevation: NUM('Elevation (deg)', 15, -10, 60, 1), power: NUM('Power (x)', 1.4, 0.5, 3, 0.1), reload: NUM('Reload (s)', 1.5, 0.3, 10, 0.1), channel: CH0 } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); g.add(F.panel(1.2, 0.45, 1.6, 'wood', 0.05)); for (const sx of [-1, 1]) for (const z of [-0.5, 0.5]) { const w = cylC(kit, 0.22, 0.22, 0.12, F.m('woodDark'), 10); w.rotation.z = Math.PI / 2; w.position.set(sx * 0.66, 0.22, z); g.add(w); }
     const b = kit.group(); b.name = 'barrel'; b.position.set(0, 0.75, 0.3); g.add(b); const bar = cylC(kit, 0.22, 0.3, 1.6, F.m('gold'), 12); bar.rotation.x = Math.PI / 2 - 0.2; b.add(bar); const m = torusC(kit, 0.22, 0.05, F.m('copperDark'), undefined, 12); m.rotation.x = -0.2; m.position.set(0, 0.16, 0.78); b.add(m); const kn = ball(kit, 0.1, F.m('gold')); kn.position.set(0, -0.12, -0.82); b.add(kn);
@@ -137,7 +137,7 @@ class BalloonLift extends Mech {
     this.setPose(_v.set(this.home.x + Math.sin(this.t * 0.7) * 0.05 * this.k, this.home.y + num(this.part, 'rise', 8) * ease(this.k), this.home.z), this.yaw0);
   }
 }
-export const balloonLift = mech('cloud_balloon_lift', 'Balloon Lift', 'A hot-air balloon basket: step in and the burner roars as it rises (rise m), waits while you hop off, then sinks back. Or drive it with a channel', [2.4, 5, 2.4],
+export const balloonLift = mech('cloud_balloon_lift', 'Balloon Lift', 'A hot-air balloon basket: step in and the burner roars as it rises (rise m), waits while you hop off, then sinks back. Or drive it with a signal', [2.4, 5, 2.4],
   { tags: ['lift', 'elevator', 'balloon', 'moving platform', 'vertical'], props: { rise: NUM('Rise (m)', 8, 1, 40, 0.5), time: NUM('Travel time (s)', 5, 1, 30, 0.5), wait: NUM('Wait at top (s)', 2, 0, 20, 0.5), channel: CH0 } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); g.userData.fitSolids = 'replace'; const fl = kit.cyl(1.0, 0.9, 0.2, F.m('woodDark'), 12); g.add(fl); const wall = kit.cyl(1.05, 0.95, 0.7, F.m('woodLight'), 12); g.add(wall); for (let i = 0; i < 2; i++) { const b = torusC(kit, 1.05, 0.04, F.m('copper'), undefined, 16); b.rotation.x = Math.PI / 2; b.position.y = 0.3 + i * 0.4; g.add(b); }
     for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.78; const r = kit.cyl(0.02, 0.02, 2.4, F.m('rope'), 4); r.position.set(Math.cos(a) * 0.95, 0.7, Math.sin(a) * 0.95); g.add(r); }
@@ -162,7 +162,7 @@ class StormCloud extends Mech {
   }
 }
 export const stormCloud = mech('cloud_storm_cloud', 'Storm Cloud', 'A brooding thunderhead: every few seconds it marks the ground below with a ring, then a lightning bolt strikes there (hurts you, shocks foes, powers Spark Coils). Can hunt you within a leash', [4, 2, 4],
-  { tags: ['hazard', 'lightning', 'storm', 'cloud', 'timed', 'trap'], tier: 1, props: { period: NUM('Strike period (s)', 4, 1, 20, 0.5), delay: NUM('First strike after (s)', 1.5, 0, 20, 0.5), radius: NUM('Strike radius (m)', 1.8, 0.8, 5, 0.1), hunt: BOOL('Drifts after you', false), leash: NUM('Hunt leash (m)', 6, 0, 30, 1), channel: CH0, invert: BOOL('Invert channel', false) } },
+  { tags: ['hazard', 'lightning', 'storm', 'cloud', 'timed', 'trap'], tier: 1, props: { period: NUM('Strike period (s)', 4, 1, 20, 0.5), delay: NUM('First strike after (s)', 1.5, 0, 20, 0.5), radius: NUM('Strike radius (m)', 1.8, 0.8, 5, 0.1), hunt: BOOL('Drifts after you', false), leash: NUM('Hunt leash (m)', 6, 0, 30, 1), channel: CH0, invert: BOOL('Invert signal', false) } },
   (part, kit) => { const F = CK(kit); const g = kit.group(); g.userData.fitSolids = 'replace'; const c = puff(kit, 4, 1.8, 4, F.m('stormDark'), false); g.add(c); const c2 = puff(kit, 3, 1.2, 3, F.m('storm'), false); c2.position.set(0.5, 0.9, 0.3); g.add(c2);
     const fl = kit.group(); fl.name = 'flash'; fl.visible = false; g.add(fl); for (let i = 0; i < 2; i++) { const b = boltMesh(kit, 1.2); b.position.set(i ? 0.8 : -0.6, -1, 0); fl.add(b); } return g; },
   undefined, StormCloud);

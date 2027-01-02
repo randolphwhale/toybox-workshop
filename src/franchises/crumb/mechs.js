@@ -19,8 +19,8 @@ const wp = (ent, x, y, z, out) => toWorld(ent, _l.set(x, y, z), out);
 const toast = (ctx, s) => { try { ctx.game?.toast?.(s); } catch (e) {} };
 const sig = (ctx, ch) => { try { return !!ctx.signals?.get(ch); } catch (e) { return false; } };
 const setSig = (ctx, ch, on) => { try { ctx.signals?.set(ch, on); } catch (e) {} };
-const CH = (d = 'A') => ({ type: 'channel', label: 'Channel', default: d });
-const CH0 = { type: 'channel', label: 'Channel (empty = automatic)', default: '' };
+const CH = (d = 'A') => ({ type: 'channel', label: 'Signal', default: d });
+const CH0 = { type: 'channel', label: 'Signal (empty = automatic)', default: '' };
 const NUM = (label, d, min, max, step) => ({ type: 'number', label, default: d, min, max, step });
 const mech = (id, label, description, size, extra, buildMesh, colliders, Cls) => ({
   id, category: extra.category || 'contraptions', label, description, size, scaleMode: extra.scaleMode || 'none', tier: extra.tier ?? 0, tags: ['kitchen', ...(extra.tags || [])], props: extra.props || {},
@@ -63,8 +63,8 @@ class Hob extends Mech {
     if (this.glowD) this.glowD.scale.setScalar(0.9 + Math.sin(this.t * 8) * 0.05);
   }
 }
-export const hob = mech('crumb_hob', 'Hob Burner', 'SIGNATURE: a stove burner. Lit by its channel (empty = always on, or blinks with a period). When lit it burns the top and HEATS things around it: melts butter, wobbles jelly, boils kettles, melts the Fridge Yeti', [2.4, 0.4, 2.4],
-  { tags: ['heat', 'fire', 'stove', 'hazard', 'signal'], props: { channel: CH('A'), invert: { type: 'bool', label: 'Lit when channel OFF', default: false }, period: NUM('Blink period (no channel)', 0, 0, 20, 0.5), power: NUM('Heat power', 1.2, 0.2, 3, 0.1), radius: NUM('Heat radius', 4, 1, 10, 0.5) } },
+export const hob = mech('crumb_hob', 'Hob Burner', 'SIGNATURE: a stove burner. Lit by its signal (empty = always on, or blinks with a period). When lit it burns the top and HEATS things around it: melts butter, wobbles jelly, boils kettles, melts the Fridge Yeti', [2.4, 0.4, 2.4],
+  { tags: ['heat', 'fire', 'stove', 'hazard', 'signal'], props: { channel: CH('A'), invert: { type: 'bool', label: 'Lit when signal OFF', default: false }, period: NUM('Blink period (no signal)', 0, 0, 20, 0.5), power: NUM('Heat power', 1.2, 0.2, 3, 0.1), radius: NUM('Heat radius', 4, 1, 10, 0.5) } },
   (part, kit) => { const F = K(kit); const g = kit.group(F.panel(2.4, 0.3, 2.4, C.hob, 0.08)); const cold = hobRing(kit, 0.95, false); cold.name = 'cold'; cold.position.y = 0.3; cold.visible = false; g.add(cold); const hot = hobRing(kit, 0.95, true); hot.name = 'hot'; hot.position.y = 0.3; g.add(hot);
     const glowD = kit.cyl(1.0, 1.0, 0.02, kit.glow(0xff7a3a, { opacity: 0.5 }), 24); glowD.name = 'glowD'; glowD.position.y = 0.33; glowD.castShadow = false; g.add(glowD); const ind = kit.sphere(0.08, emis(kit, chanColor(chan(part, 'channel', 'A')))); ind.position.set(1.0, 0.3, 1.0); g.add(ind); return g; },
   () => [box(2.4, 0.3, 2.4), hazardVolume(1.9, 0.35, 1.9, 'fire', [0, 0.3, 0])], Hob);
@@ -86,7 +86,7 @@ class HobKnob extends Mech {
     const on = sig(ctx, chan(this.part)); this.ang += ((on ? -2.2 : 0) - this.ang) * Math.min(1, dt * 8); if (this.dial) this.dial.rotation.y = this.ang;
   }
 }
-export const hobKnob = mech('crumb_hob_knob', 'Hob Knob', 'A big stove dial: hop on it or hit it to turn its channel on/off (or on for a while)', [1.2, 0.8, 1.2],
+export const hobKnob = mech('crumb_hob_knob', 'Hob Knob', 'A big stove dial: hop on it or hit it to turn its signal on/off (or on for a while)', [1.2, 0.8, 1.2],
   { tags: ['switch', 'dial', 'signal', 'button'], props: { channel: CH('A'), mode: { type: 'select', label: 'Mode', options: ['toggle', 'timer'], default: 'toggle' }, time: NUM('Timer (s)', 8, 1, 60, 1) } },
   (part, kit) => { const F = K(kit); const g = kit.group(kit.cyl(0.6, 0.65, 0.2, C.steelDark, 20)); for (let i = 0; i < 6; i++) { const t = kit.box(0.05, 0.02, 0.15, i < 3 ? C.ember : C.black); const a = -1 - i * 0.4; t.position.set(Math.sin(a) * 0.55, 0.2, Math.cos(a) * 0.55); t.rotation.y = a; g.add(t); }
     const dial = kit.group(); dial.name = 'dial'; dial.position.y = 0.2; g.add(dial); dial.add(kit.cyl(0.45, 0.5, 0.45, C.porcelain, 16)); const grip = F.panel(0.2, 0.25, 0.85, C.black, 0.06); grip.position.y = 0.45; dial.add(grip); const ptr = kit.box(0.08, 0.03, 0.2, emis(kit, chanColor(chan(part)))); ptr.position.set(0, 0.7, 0.32); dial.add(ptr); return g; },
@@ -129,7 +129,7 @@ class JellyMould extends HeatMech {
     if (!this.mode && this.set > 0.05 && Math.random() < dt * 6) this.burst('ice', this.world((Math.random() - 0.5) * 2, 1.1, (Math.random() - 0.5) * 2), { count: 1 });
   }
 }
-export const jellyMould = mech('crumb_jelly_mould', 'Jelly Mould', 'SIGNATURE: a mould of runny jelly you can swim in. CHILL it (freezer vent, ice, frost) and it SETS into a super trampoline; heat melts it again. Optional channel: on = set', [3, 1.2, 3],
+export const jellyMould = mech('crumb_jelly_mould', 'Jelly Mould', 'SIGNATURE: a mould of runny jelly you can swim in. CHILL it (freezer vent, ice, frost) and it SETS into a super trampoline; heat melts it again. Optional signal: on = set', [3, 1.2, 3],
   { tags: ['chill', 'trampoline', 'jelly', 'bouncy', 'water', 'puzzle'], props: { startSet: { type: 'bool', label: 'Start set', default: false }, channel: CH0, bounce: NUM('Bounce', 21, 10, 34, 1) } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const base = F.panel(3, 0.25, 3, C.porcelain, 0.06); g.add(base); for (const [x, z, w, d] of [[0, 1.4, 3, 0.2], [0, -1.4, 3, 0.2], [1.4, 0, 0.2, 3], [-1.4, 0, 0.2, 3]]) { const wall = F.panel(w, 1.2, d, C.porcelain, 0.05); wall.position.set(x, 0, z); g.add(wall); }
     for (const [x, z, w, d] of [[0, 1.42, 3.04, 0.22], [0, -1.42, 3.04, 0.22], [1.42, 0, 0.22, 3.04], [-1.42, 0, 0.22, 3.04]]) { const band = kit.box(w, 0.15, d, C.china); band.position.set(x, 0.95, z); g.add(band); }
@@ -171,8 +171,8 @@ class FreezerVent extends Mech {
   heatPos() { return wp(this, 0, 0.8, 0, this._hp || (this._hp = new THREE.Vector3())); }
   step(dt, ctx) { const ch = str(this.part, 'channel', ''); const on = ch ? sig(ctx, ch) !== bool(this.part, 'invert', false) : true; this.lvl += ((on ? 1 : 0) - this.lvl) * Math.min(1, dt * 2); if (this.fan) this.fan.rotation.y += dt * 8 * this.lvl; if (on && Math.random() < dt * 10) this.burst('ice', this.world((Math.random() - 0.5) * 1.6, 0.6 + Math.random(), (Math.random() - 0.5) * 1.6), { count: 1 }); }
 }
-export const freezerVent = mech('crumb_freezer_vent', 'Freezer Vent', 'SIGNATURE: a frosty vent that CHILLS everything nearby: sets jelly, re-sets butter, grows ice cubes, cools hobs nearby. Channel optional (empty = always on)', [2, 0.8, 2],
-  { tags: ['chill', 'cold', 'ice', 'vent', 'signal'], props: { channel: CH0, invert: { type: 'bool', label: 'On when channel OFF', default: false }, power: NUM('Chill power', 1.3, 0.2, 3, 0.1), radius: NUM('Chill radius', 4.5, 1, 10, 0.5) } },
+export const freezerVent = mech('crumb_freezer_vent', 'Freezer Vent', 'SIGNATURE: a frosty vent that CHILLS everything nearby: sets jelly, re-sets butter, grows ice cubes, cools hobs nearby. Signal optional (empty = always on)', [2, 0.8, 2],
+  { tags: ['chill', 'cold', 'ice', 'vent', 'signal'], props: { channel: CH0, invert: { type: 'bool', label: 'On when signal OFF', default: false }, power: NUM('Chill power', 1.3, 0.2, 3, 0.1), radius: NUM('Chill radius', 4.5, 1, 10, 0.5) } },
   (part, kit) => { const F = K(kit); const g = kit.group(F.panel(2, 0.6, 2, 0xd8eef8, 0.1)); for (let i = 0; i < 5; i++) { const s = kit.box(1.6, 0.05, 0.12, C.steelDark); s.position.set(0, 0.6, -0.7 + i * 0.35); g.add(s); } const fan = kit.group(); fan.name = 'fan'; fan.position.y = 0.3; g.add(fan); for (let i = 0; i < 4; i++) { const b = kit.box(1.2, 0.04, 0.25, C.ice); b.rotation.y = (i * Math.PI) / 4; fan.add(b); }
     for (let i = 0; i < 6; i++) { const ic = kit.cone(0.08, 0.3, C.ice, 5); ic.rotation.x = Math.PI; ic.position.set(-0.9 + i * 0.36, 0.3, 1.02); g.add(ic); } const frost = kit.cyl(1.4, 1.4, 0.02, kit.glow(0xbfefff, { opacity: 0.35 }), 20); frost.position.y = 0.01; frost.castShadow = false; g.add(frost); return g; },
   () => [box(2, 0.65, 2)], FreezerVent);
@@ -187,7 +187,7 @@ class Thermometer extends HeatMech {
     if (this.bar) { const k = Math.max(0.05, Math.min(1, 0.5 + h * 0.35)); this.bar.scale.y += (k - this.bar.scale.y) * Math.min(1, dt * 4); }
   }
 }
-export const thermometer = mech('crumb_thermometer', 'Thermometer', 'Reads the Heat & Chill field at its bulb: turns its channel ON when hot enough (or cold enough in cold mode). Link hobs, vents and doors!', [0.8, 2.8, 0.8],
+export const thermometer = mech('crumb_thermometer', 'Thermometer', 'Reads the Heat & Chill field at its bulb: turns its signal ON when hot enough (or cold enough in cold mode). Link hobs, vents and doors!', [0.8, 2.8, 0.8],
   { tags: ['heat', 'chill', 'sensor', 'signal', 'logic'], props: { channel: CH('B'), mode: { type: 'select', label: 'Trigger when', options: ['hot', 'cold'], default: 'hot' }, threshold: NUM('Threshold', 0.5, 0.1, 2, 0.1) } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const back = F.panel(0.7, 2.6, 0.15, C.porcelain, 0.12); g.add(back); const tube = kit.cyl(0.12, 0.12, 2.0, glass(kit, 0xffffff, 0.4), 10); tube.position.set(0, 0.45, 0.12); g.add(tube); const bulb = kit.sphere(0.22, C.jam); bulb.position.set(0, 0.1, 0.12); g.add(bulb);
     const bar = kit.cyl(0.07, 0.07, 1.9, emis(kit, C.jam, 0.5), 8); bar.name = 'bar'; bar.position.set(0, 0.45, 0.12); bar.scale.y = 0.5; g.add(bar); for (let i = 0; i < 7; i++) { const t = kit.box(0.15, 0.03, 0.02, i < 3 ? C.china : C.ember); t.position.set(0.22, 0.6 + i * 0.25, 0.1); g.add(t); } const ind = kit.sphere(0.08, emis(kit, chanColor(chan(part, 'channel', 'B')))); ind.position.set(0, 2.5, 0.1); g.add(ind); return g; },
@@ -212,7 +212,7 @@ class KettleGeyser extends HeatMech {
     if (this.press >= 1) { this.press = 0; this.blowT = num(this.part, 'blow', 1.6); this.sfx('whistle', { pitch: 1.3 }); this.sfx('whoosh'); }
   }
 }
-export const kettle = mech('crumb_kettle_geyser', 'Kettle Geyser', 'A mint kettle: HEAT it (stand it on a lit hob) and it boils, whistles and blasts a steam column from its lid that launches you sky-high. Channel or blink period also boil it', [1.8, 1.6, 1.8],
+export const kettle = mech('crumb_kettle_geyser', 'Kettle Geyser', 'A mint kettle: HEAT it (stand it on a lit hob) and it boils, whistles and blasts a steam column from its lid that launches you sky-high. Signal or blink period also boil it', [1.8, 1.6, 1.8],
   { tags: ['heat', 'launcher', 'steam', 'geyser', 'spring'], props: { channel: CH0, period: NUM('Boil by itself every (s, 0 = needs heat)', 0, 0, 20, 0.5), power: NUM('Launch power', 20, 10, 34, 1), boil: NUM('Boil time on heat (s)', 2.5, 0.5, 10, 0.5), blow: NUM('Steam time (s)', 1.6, 0.5, 5, 0.1) } },
   (part, kit) => { const g = kettleMesh(kit, 1); const lid = g.children[1]; if (lid) { lid.name = 'lid'; } return g; },
   () => [cyl(0.8, 1.4), sensorCyl(1.0, 6, [0, 1.6, 0])], KettleGeyser);
@@ -234,7 +234,7 @@ class Dishwater extends Mech {
   }
   onRespawn() { this.started = false; }
 }
-export const dishwater = mech('crumb_dishwater', 'Dishwater', 'Soapy sink water you can swim in. Modes: channel (raise when on), tide (rises and falls), rise (starts rising when you come near: ESCAPE THE RISING DISHWATER). Ice cubes float on it', [8, 1, 8],
+export const dishwater = mech('crumb_dishwater', 'Dishwater', 'Soapy sink water you can swim in. Modes: signal (raise when on), tide (rises and falls), rise (starts rising when you come near: ESCAPE THE RISING DISHWATER). Ice cubes float on it', [8, 1, 8],
   { tags: ['water', 'rising', 'sink', 'escape', 'swim'], tier: 1, props: { mode: { type: 'select', label: 'Mode', options: ['channel', 'tide', 'rise'], default: 'channel' }, channel: CH('C'), low: NUM('Low level', 0.6, 0, 10, 0.1), high: NUM('High level', 6, 0.5, 40, 0.5), speed: NUM('Rise speed (m/s)', 0.5, 0.1, 4, 0.1), period: NUM('Tide period', 12, 3, 60, 1), w: NUM('Width', 8, 2, 40, 1), d: NUM('Depth', 8, 2, 40, 1) } },
   (part, kit) => { const w = num(part, 'w', 8), d = num(part, 'd', 8); const g = kit.group(); const vis = kit.group(); vis.name = 'vis'; vis.position.y = num(part, 'low', 0.6) - DW_H; g.add(vis); const body = kit.box(w, DW_H, d, kit.mat(0x8fd8f0, { transparent: true, opacity: 0.55 })); body.castShadow = false; vis.add(body); const top = kit.box(w, 0.05, d, kit.mat(0xd6f4ff, { transparent: true, opacity: 0.6, emissive: 0x3a8ab0, emissiveIntensity: 0.15 })); top.position.y = DW_H - 0.02; top.castShadow = false; vis.add(top);
     for (let i = 0; i < 9; i++) { const b = kit.sphere(0.25 + (i % 3) * 0.15, kit.mat(0xffffff, { transparent: true, opacity: 0.7 })); b.position.set(((i * 37) % 10) / 10 * w - w / 2 + 0.4, DW_H - 0.1, ((i * 53) % 10) / 10 * d - d / 2 + 0.4); b.castShadow = false; vis.add(b); } return g; },
@@ -354,7 +354,7 @@ class DrawerSlide extends Mech {
   constructor(part, ctx) { super(part, ctx); this.k = 0; }
   step(dt, ctx) { const ch = str(this.part, 'channel', ''); const per = num(this.part, 'period', 6); const on = ch ? sig(ctx, ch) : (this.t % per) < per / 2; this.k += ((on ? 1 : 0) - this.k) * Math.min(1, dt * num(this.part, 'speed', 2)); const D = num(this.part, 'distance', 3); this.setPose(_w.copy(this.home).add(_v.set(Math.sin(this.yaw0) * D * this.k, 0, Math.cos(this.yaw0) * D * this.k)), this.yaw0); }
 }
-export const drawer = mech('crumb_drawer_slide', 'Drawer Slide', 'A cutlery drawer that slides out along +Z when its channel is on (empty = opens and shuts on a timer): a moving platform', [3, 1.2, 3],
+export const drawer = mech('crumb_drawer_slide', 'Drawer Slide', 'A cutlery drawer that slides out along +Z when its signal is on (empty = opens and shuts on a timer): a moving platform', [3, 1.2, 3],
   { tags: ['moving', 'platform', 'drawer', 'signal'], props: { channel: CH0, distance: NUM('Slide distance', 3, 0.5, 12, 0.5), speed: NUM('Speed', 2, 0.3, 8, 0.1), period: NUM('Timer period', 6, 1, 30, 0.5) } },
   (part, kit) => { const F = K(kit); const g = kit.group(F.panel(3, 0.2, 3, C.wood, 0.04)); for (const [x, z, w, d] of [[0, 1.4, 3, 0.2], [0, -1.4, 3, 0.2], [1.4, 0, 0.2, 3], [-1.4, 0, 0.2, 3]]) { const s = F.panel(w, 1.0, d, C.wood, 0.03); s.position.set(x, 0, z); g.add(s); } const front = F.panel(3.2, 1.2, 0.2, C.mint, 0.05); front.position.z = 1.55; g.add(front); const knob = kit.sphere(0.15, C.butterDark); knob.position.set(0, 0.6, 1.7); g.add(knob);
     for (let i = 0; i < 3; i++) { const sp = spoonMesh(kit, 2.2); sp.position.set(-0.8 + i * 0.8, 0.22, 0); g.add(sp); } return g; },
@@ -372,7 +372,7 @@ class CoasterPlate extends Mech {
     if (this.top) this.top.position.y = on ? 0.05 : 0.12;
   }
 }
-export const coaster = mech('crumb_coaster_plate', 'Coaster Plate', 'A cork drinks coaster pressure plate: channel on while you (or a prop / enemy) stand on it', [2, 0.25, 2],
+export const coaster = mech('crumb_coaster_plate', 'Coaster Plate', 'A cork drinks coaster pressure plate: signal on while you (or a prop / enemy) stand on it', [2, 0.25, 2],
   { tags: ['switch', 'pressure', 'plate', 'signal', 'button'], props: { channel: CH('A'), latch: { type: 'bool', label: 'Stay on', default: false } } },
   (part, kit) => { const g = kit.group(kit.cyl(1.0, 1.0, 0.1, C.cookieDark, 20)); const top = kit.group(); top.name = 'top'; top.position.y = 0.12; g.add(top); top.add(kit.cyl(0.9, 0.9, 0.1, 0xd9b07a, 20)); const ring = kit.torus(0.6, 0.04, chanColor(chan(part))); ring.geometry.translate(0, -0.64, 0); ring.rotation.x = Math.PI / 2; ring.position.y = 0.11; top.add(ring); return g; },
   () => [box(1.8, 0.2, 1.8)], CoasterPlate);
@@ -384,7 +384,7 @@ class Tap extends Mech {
   flip(ctx) { if (this.cd > 0) return; this.cd = 0.5; const ch = chan(this.part); setSig(ctx, ch, !sig(ctx, ch)); this.sfx('switch'); this.sfx('splash', { pitch: 1.3, volume: 0.4 }); }
   step(dt, ctx) { if (this.cd > 0) this.cd -= dt; if (struckBy(this, ctx, 1.4, 3)) this.flip(ctx); const on = sig(ctx, chan(this.part)); if (this.stream) { this.stream.visible = on; this.stream.scale.x = this.stream.scale.z = 1 + Math.sin(this.t * 30) * 0.08; } if (this.handle) this.handle.rotation.y = on ? 1.2 : 0; if (on && Math.random() < dt * 10) this.burst('splash', this.world(0, 0.2, 1.6), { count: 1, color: C.water }); }
 }
-export const tap = mech('crumb_tap', 'Kitchen Tap', 'A chrome faucet: swing at it (or shoot the handle) to turn its channel on/off and run the water. Pair it with Dishwater to fill the sink', [1.2, 4, 2.4],
+export const tap = mech('crumb_tap', 'Kitchen Tap', 'A chrome faucet: swing at it (or shoot the handle) to turn its signal on/off and run the water. Pair it with Dishwater to fill the sink', [1.2, 4, 2.4],
   { tags: ['switch', 'tap', 'faucet', 'water', 'signal'], props: { channel: CH('C') } },
   (part, kit) => { const g = kit.group(); g.add(kit.cyl(0.4, 0.5, 3, C.steel, 14)); const neck = kit.cyl(0.25, 0.25, 1.8, C.steel, 12); neck.rotation.x = Math.PI / 2; neck.position.set(0, 3.0, 0); g.add(neck); const spout = kit.cyl(0.25, 0.3, 0.5, C.steel, 12); spout.position.set(0, 2.55, 1.6); g.add(spout);
     const handle = kit.group(); handle.name = 'handle'; handle.position.y = 3.2; g.add(handle); const hb = kit.box(1.2, 0.2, 0.25, C.steel); hb.position.y = 0.1; handle.add(hb); const cap = kit.cyl(0.15, 0.15, 0.1, C.jam, 10); cap.position.set(0, 0.32, 0); handle.add(cap);
@@ -397,8 +397,8 @@ class CakeDoor extends Mech {
   onContact(p, c, ctx) { if (bool(this.part, 'locked', false) && !this.unlocked && c?.kind === 'side') { if (ctx.game?.useKey?.()) { this.unlocked = true; this.sfx('unlock'); toast(ctx, 'The golden spoon unlocks the cake door!'); } } }
   step(dt, ctx) { const ch = str(this.part, 'channel', ''); const open = this.unlocked || (ch ? sig(ctx, ch) !== bool(this.part, 'invert', false) : false); this.k += ((open ? 1 : 0) - this.k) * Math.min(1, dt * 3); if (this.slab) this.slab.position.y = this.k * 3.4; this.setColEnabled(0, this.k < 0.6); }
 }
-export const cakeDoor = mech('crumb_cake_door', 'Cake Door', 'A layered sponge-cake door that rises when its channel is on (or when you bump it carrying a Golden Spoon if locked)', [4, 3.6, 1],
-  { tags: ['door', 'gate', 'cake', 'signal', 'lock'], props: { channel: CH('A'), invert: { type: 'bool', label: 'Open when channel OFF', default: false }, locked: { type: 'bool', label: 'Locked (needs a key)', default: false } } },
+export const cakeDoor = mech('crumb_cake_door', 'Cake Door', 'A layered sponge-cake door that rises when its signal is on (or when you bump it carrying a Golden Spoon if locked)', [4, 3.6, 1],
+  { tags: ['door', 'gate', 'cake', 'signal', 'lock'], props: { channel: CH('A'), invert: { type: 'bool', label: 'Open when signal OFF', default: false }, locked: { type: 'bool', label: 'Locked (needs a key)', default: false } } },
   (part, kit) => { const F = K(kit); const g = kit.group(); const slab = kit.group(); slab.name = 'slab'; g.add(slab); const cs = [C.butter, C.cream, C.jam, C.cream, C.butter]; for (let i = 0; i < 5; i++) { const l = F.panel(3.8, 0.7, 0.8, cs[i], 0.08); l.position.y = i * 0.7; slab.add(l); } const icing = F.panel(3.9, 0.25, 0.9, C.icing, 0.1); icing.position.y = 3.45; slab.add(icing);
     for (let i = 0; i < 4; i++) { const c = kit.sphere(0.18, C.jam); c.position.set(-1.4 + i * 0.95, 3.7, 0); slab.add(c); } if (bool(part, 'locked', false)) { const lock = kit.box(0.5, 0.6, 0.1, 0xffc94a); lock.position.set(0, 1.6, 0.45); slab.add(lock); }
     for (const x of [-2.0, 2.0]) { const p = F.panel(0.3, 4, 1, C.porcelain, 0.05); p.position.x = x; g.add(p); } return g; },

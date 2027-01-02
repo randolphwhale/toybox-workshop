@@ -81,7 +81,7 @@ ok('every editable prop has a tip', short === 0, junkList.slice(0, 5).join('; ')
 ok('no junk in generic tips', junk === 0, junkList.slice(0, 5).join('; '));
 ok('own tips are never replaced', !junkList.some((x) => x.includes('own tip replaced')));
 log(`tips: ${props} props, ${own} with their own tip, ${generic} from the generic table`);
-ok('channel tip mentions channels', /channel/i.test(P.tipFor('channel', { type: 'channel', label: 'Channel' })));
+ok('signal tip mentions signals', /signal/i.test(P.tipFor('channel', { type: 'channel', label: 'Channel' })));
 ok('mutator tip', /Mutator/.test(P.tipFor('m_turbo', { type: 'bool', label: 'Turbo Foes' })));
 
 // ---------------------------------------------------------------- palette search helpers

@@ -23,5 +23,5 @@ export default {
   animate(g, t, { state } = {}) { poseReceiver(g, state === 'lit' ? 1 : state === 'asleep' ? 0 : demo(t), t); },
   variants: [{ label: 'Asleep', opts: { state: 'asleep' } }, { label: 'Lit by a beam', opts: { state: 'lit', beam: true } }, { label: 'Wants blue, asleep', opts: { state: 'asleep', color: 'blue', channel: 0x5fd24a } }, { label: 'Wants blue, lit', opts: { state: 'lit', color: 'blue', beam: true, channel: 0x5fd24a } }],
   hitbox: [{ type: 'box', size: [1.24, 0.26, 1.24], note: 'foot' }, { type: 'cylinder', size: [0.5, 0.94], pos: [0, 0.26, 0], note: 'cup and ball, solid' }],
-  notes: 'A big glass ball in a tulip cup, on the blue foot of the light family. The cup shows its channel colour, and the ball shows the light it is waiting for. When the right beam arrives from any side, the ball swells and lights up.',
+  notes: 'A big glass ball in a tulip cup, on the blue foot of the light family. The cup shows its signal colour, and the ball shows the light it is waiting for. When the right beam arrives from any side, the ball swells and lights up.',
 };

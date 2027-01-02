@@ -1,4 +1,5 @@
 import { legacyHidden } from '../successor/curation.js';
+import { withNames } from './signalField.js';
 import { musicMap } from './MusicMap.js';
 import { h, svg } from './dom.js';
 import { musicRoomStyles } from './musicRoomStyles.js';
@@ -475,7 +476,7 @@ export function openMusicRoom(ed,key) {
       const markers=song.markers.filter(m=>m.pattern===p).sort((a,b)=>a.step-b.step);
       const m=markers.find(m=>m.step===point);
       const name=h('input',{type:'text',value:m?.name||'Chime',maxlength:32,'aria-label':'Marker name',style:{width:'130px'}});
-      const channel=select([['','No signal'],...Array.from('ABCDEFGH',c=>[c,'Pulse '+c])],m?.channel||'',()=>{},'Output signal');
+      const channel=select([['','No signal'],...Array.from('ABCDEFGH',c=>[c,'Pulse '+c])],m?.channel||'',()=>{},'Output signal');withNames(channel,globalThis.app?.store?.getLevel?.(),m?.channel);
       // Read the step when pressed: it may have just been typed.
       const remove=()=>{song.markers=song.markers.filter(x=>x.pattern!==p||x.step!==point);};
       sub.append(bar(which,name,channel,btn(m?'Update':'Add marker',()=>change(()=>{

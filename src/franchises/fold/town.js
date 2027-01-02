@@ -78,7 +78,7 @@ export const DIALOGUES = {
     { id: 'hi', if: st(Q.prints, 'done'), else: 'teach', say: 'You come for the Bone Folder. It is earned, not given. Defeat my three paper students in the dojo ring.', choices: [
       { label: 'I accept', if: st(Q.folder, 'none'), do: [{ do: 'quest', value: Q.folder }], goto: 'yes' }, { label: 'Teach me first', goto: 'teach' }] },
     { id: 'yes', say: 'Good. A crease is a decision. Make yours sharp.', end: true },
-    { id: 'teach', say: 'Strike a crease tab and every fold on its channel turns. Fold Flat to slip through slits. Fire burns, water soaks. That is all of it, and none of it.', end: true },
+    { id: 'teach', say: 'Strike a crease tab and every fold on its signal turns. Fold Flat to slip through slits. Fire burns, water soaks. That is all of it, and none of it.', end: true },
   ] },
   fold_inkwell: { start: 'hi', nodes: [
     { id: 'hi', say: 'Inkwell\'s the name! Fresh ink, and I will write down your progress too.', choices: [

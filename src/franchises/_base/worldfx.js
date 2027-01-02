@@ -13,7 +13,7 @@ import { box, cyl, sensor, surface } from '../../collision/shapes.js';
 const KINDS = ['clear', 'rain', 'snow', 'wind', 'fog', 'storm'];
 const CHS = ['none', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const chOf = (part, k = 'channel', d = 'none') => { const v = part?.props?.[k]; const c = typeof v === 'string' && v ? v : d; return c === 'none' ? '' : c; };
-const chProp = (d = 'A', label = 'Channel') => ({ type: 'select', label, options: CHS, default: d });
+const chProp = (d = 'A', label = 'Signal') => ({ type: 'select', label, options: CHS, default: d });
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const nightK = (ctx) => { const c = ctx.clock; if (!c) return 0; if (c.active) return c.night; const n = ctx.worldRef?.deps?.env?.clockInfo?.().night; return Number.isFinite(n) ? n : c.night; };
 const lampsOn = (ctx) => nightK(ctx) > 0.45;
@@ -53,7 +53,7 @@ export const skyController = {
     tideLow: { type: 'number', label: 'Tide low (y)', default: -2, min: -40, max: 60, step: 0.5 },
     tideHigh: { type: 'number', label: 'Tide high (y)', default: 2, min: -40, max: 80, step: 0.5 },
     tidePeriod: { type: 'number', label: 'Tide period (s)', default: 60, min: 6, max: 600, step: 2 },
-    tideChannel: chProp('none', 'Channel forces high tide'),
+    tideChannel: chProp('none', 'Signal forces high tide'),
     hideInPlay: { type: 'bool', label: 'Invisible in play', default: true },
   },
   buildMesh: (part, kit) => {
@@ -91,7 +91,7 @@ class WeatherMachine extends Mech {
 }
 export const weatherMachine = {
   id: 'weather_machine', category: 'contraptions', label: 'Weather Machine', tier: 1, tags: ['weather', 'storm', 'rain', 'snow', 'machine', 'switch', 'signal'],
-  description: 'Switches the level weather when its channel turns on (and back when it turns off). Wire a lever or button to it.',
+  description: 'Switches the level weather when its signal turns on (and back when it turns off). Wire a lever or button to it.',
   size: [2, 3, 2], scaleMode: 'uniform',
   props: { channel: chProp('A'), onKind: { type: 'select', label: 'Weather when ON', options: KINDS, default: 'storm' }, offKind: { type: 'select', label: 'Weather when OFF', options: ['level', ...KINDS], default: 'level' }, intensity: { type: 'number', label: 'Intensity', default: 1, min: 0.1, max: 1, step: 0.1 } },
   buildMesh: (part, kit) => {
@@ -154,9 +154,9 @@ class RainCloud extends Mech {
 }
 export const rainCloud = {
   id: 'rain_cloud', category: 'land', label: 'Rain Cloud', tier: 1, tags: ['cloud', 'rain', 'weather', 'bouncy', 'platform', 'water'],
-  description: 'A grumpy little cloud that drifts back and forth raining underneath. Bounce on top! Douses campfires below. Optional channel = rain only while on.',
+  description: 'A grumpy little cloud that drifts back and forth raining underneath. Bounce on top! Douses campfires below. Optional signal = rain only while on.',
   size: [4, 1.6, 3], scaleMode: 'uniform',
-  props: { drift: { type: 'number', label: 'Drift distance', default: 4, min: 0, max: 20, step: 0.5 }, speed: { type: 'number', label: 'Drift speed', default: 0.6, min: 0.1, max: 3, step: 0.1 }, channel: chProp('none', 'Rain only while channel on') },
+  props: { drift: { type: 'number', label: 'Drift distance', default: 4, min: 0, max: 20, step: 0.5 }, speed: { type: 'number', label: 'Drift speed', default: 0.6, min: 0.1, max: 3, step: 0.1 }, channel: chProp('none', 'Rain only while signal on') },
   buildMesh: (part, kit) => {
     const g = kit.group(); const cm = kit.mat(0xdfe6f0, { emissive: 0x30343c });
     const puffs = [[0, 0.6, 0, 0.9], [-1.1, 0.45, 0.1, 0.65], [1.1, 0.5, -0.1, 0.7], [0.4, 0.95, 0.3, 0.6], [-0.5, 0.9, -0.3, 0.55]];
@@ -188,10 +188,10 @@ class AtmoMachine extends Mech {
   }
   dispose() { if (this.tok != null) { try { this.ctx.weather?.pop(this.tok); } catch (e) {} this.tok = null; } }
 }
-const machineProps = (kind) => ({ channel: chProp('none', 'Channel (none = always on)'), global: { type: 'bool', label: `Make the whole level ${kind === 'snow' ? 'snow' : 'foggy'} while on`, default: true }, intensity: { type: 'number', label: 'Intensity', default: kind === 'fog' ? 0.8 : 1, min: 0.1, max: 1, step: 0.1 } });
+const machineProps = (kind) => ({ channel: chProp('none', 'Signal (none = always on)'), global: { type: 'bool', label: `Make the whole level ${kind === 'snow' ? 'snow' : 'foggy'} while on`, default: true }, intensity: { type: 'number', label: 'Intensity', default: kind === 'fog' ? 0.8 : 1, min: 0.1, max: 1, step: 0.1 } });
 export const snowMachine = {
   id: 'snow_machine', category: 'contraptions', label: 'Snow Machine', tier: 1, tags: ['snow', 'weather', 'winter', 'machine', 'cold'],
-  description: 'Blows snow out of its fan and makes the whole level snow while on (channel optional).',
+  description: 'Blows snow out of its fan and makes the whole level snow while on (signal optional).',
   size: [1.6, 2, 1.6], scaleMode: 'uniform', props: machineProps('snow'),
   buildMesh: (part, kit) => {
     const g = kit.group(); g.add(kit.roundedBox(1.4, 0.9, 1.3, 0.15, 0x7fb8e8), kit.at(kit.cone(0.55, 0.6, 0xe8f4ff, 16), 0, 0.9));
@@ -207,7 +207,7 @@ export const snowMachine = {
 };
 export const fogMachine = {
   id: 'fog_machine', category: 'contraptions', label: 'Fog Machine', tier: 1, tags: ['fog', 'mist', 'weather', 'machine', 'spooky'],
-  description: 'Puffs out mist and rolls thick fog over the level while on (channel optional).',
+  description: 'Puffs out mist and rolls thick fog over the level while on (signal optional).',
   size: [1.6, 1.8, 1.6], scaleMode: 'uniform', props: machineProps('fog'),
   buildMesh: (part, kit) => {
     const g = kit.group(); g.add(kit.roundedBox(1.5, 0.8, 1.3, 0.12, 0x6a5a8a));
@@ -276,7 +276,7 @@ class MoonAltar extends Mech {
 }
 export const moonAltar = {
   id: 'moon_altar', category: 'contraptions', label: 'Moon Altar', tier: 2, tags: ['moon', 'night', 'altar', 'signal', 'clock', 'magic', 'puzzle'],
-  description: 'Its moon orb lights up at night and turns its channel ON (day altar: by day). Touch it to call the night (or the dawn).',
+  description: 'Its moon orb lights up at night and turns its signal ON (day altar: by day). Touch it to call the night (or the dawn).',
   size: [1.6, 2.6, 1.6], scaleMode: 'uniform',
   props: { channel: chProp('A'), summon: { type: 'bool', label: 'Touch swaps day / night', default: true }, dayAltar: { type: 'bool', label: 'Day altar (lit by day)', default: false } },
   buildMesh: (part, kit) => {
@@ -311,7 +311,7 @@ class LightningRod extends Mech {
 }
 export const lightningRod = {
   id: 'lightning_rod', category: 'contraptions', label: 'Lightning Rod', tier: 1, tags: ['lightning', 'storm', 'metal', 'signal', 'shock', 'weather'],
-  description: 'Storms always strike the rod (it saves you!). Each strike - or a shock hit - powers its channel for a few seconds (0 = toggle).',
+  description: 'Storms always strike the rod (it saves you!). Each strike - or a shock hit - powers its signal for a few seconds (0 = toggle).',
   size: [1.2, 6.6, 1.2], scaleMode: 'uniform', material: 'metal',
   props: { channel: chProp('A'), hold: { type: 'number', label: 'Power time (s, 0 = toggle)', default: 5, min: 0, max: 60, step: 1 } },
   buildMesh: (part, kit) => {
@@ -365,9 +365,9 @@ class RainbowBridge extends Mech {
 const rbDims = (part) => [3, Math.max(1, num(part, 'height', 3)), Math.max(6, num(part, 'length', 14))];
 export const rainbowBridge = {
   id: 'rainbow_bridge', category: 'land', label: 'Rainbow Bridge', tier: 2, tags: ['rainbow', 'bridge', 'weather', 'rain', 'magic', 'platform'],
-  description: 'A walkable rainbow that fades in after it rains (or by channel, at night, by day, or always). Solid only while visible.',
+  description: 'A walkable rainbow that fades in after it rains (or by signal, at night, by day, or always). Solid only while visible.',
   size: [3, 3, 14], scaleMode: 'uniform',
-  props: { mode: { type: 'select', label: 'Appears', options: ['afterRain', 'channel', 'always', 'night', 'day'], default: 'afterRain' }, channel: chProp('A', 'Channel (also shows it after rain)'), height: { type: 'number', label: 'Arch height', default: 3, min: 1, max: 8, step: 0.5 }, length: { type: 'number', label: 'Length', default: 14, min: 6, max: 30, step: 1 } },
+  props: { mode: { type: 'select', label: 'Appears', options: ['afterRain', 'channel', 'always', 'night', 'day'], default: 'afterRain' }, channel: chProp('A', 'Signal (also shows it after rain)'), height: { type: 'number', label: 'Arch height', default: 3, min: 1, max: 8, step: 0.5 }, length: { type: 'number', label: 'Length', default: 14, min: 6, max: 30, step: 1 } },
   buildMesh: (part, kit) => {
     const [W, H, D] = rbDims(part);
     const m = new THREE.Mesh(rainbowGeo(W, H, D), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
@@ -396,7 +396,7 @@ class TideGauge extends Mech {
 }
 export const tideGauge = {
   id: 'tide_gauge', category: 'water', label: 'Tide Gauge', tier: 1, tags: ['tide', 'water', 'gauge', 'signal', 'sea'],
-  description: 'Striped post with a float that shows the water level. Turns its channel ON when the tide is above the mark.',
+  description: 'Striped post with a float that shows the water level. Turns its signal ON when the tide is above the mark.',
   size: [1, 6.4, 1], scaleMode: 'uniform',
   props: { channel: chProp('A'), at: { type: 'number', label: 'Mark (0 = low tide, 1 = high)', default: 0.85, min: 0, max: 1, step: 0.05 } },
   buildMesh: (part, kit) => {

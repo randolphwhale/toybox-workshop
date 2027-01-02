@@ -177,7 +177,7 @@ export const SHAPES = [
   { id: 'arch_bridge', label: 'Arch Bridge', group: 'Passages', desc: 'Thin curved bridge along Z: walk over, pass under', size: [2, 2, 8], field: F('rect', (u, v) => Math.cos((v * Math.PI) / 2), { us: 1, vs: 28, bottom: (u, v) => Math.max(0, Math.cos((v * Math.PI) / 2) - 0.2) }) },
   { id: 'tunnel', label: 'Tunnel', group: 'Passages', desc: 'Block with a round tunnel through it along Z', size: [4, 3, 4], field: F('rect', () => 1, { us: 32, vs: 1, bottom: (u) => (Math.abs(u) < 0.55 ? 0.45 + 0.35 * SQ(1 - (u / 0.55) ** 2) : 0) }) },
   { id: 'pipe', label: 'Walk-in Pipe', group: 'Passages', desc: 'Round pipe along Z you can walk inside', size: [3, 3, 6], fields: pipeFields(0.82) },
-  { id: 'gutter', label: 'Gutter', group: 'Passages', desc: 'Bottom half of a pipe: a rounded channel along Z', size: [3, 1.5, 6], fields: [F('rect', (u) => (Math.abs(u) < 0.82 ? 1 - SQ(0.82 * 0.82 - u * u) : 1), { us: 28, vs: 1, bottom: (u) => 1 - SQ(1 - u * u) })] },
+  { id: 'gutter', label: 'Gutter', group: 'Passages', desc: 'Bottom half of a pipe: a rounded signal along Z', size: [3, 1.5, 6], fields: [F('rect', (u) => (Math.abs(u) < 0.82 ? 1 - SQ(0.82 * 0.82 - u * u) : 1), { us: 28, vs: 1, bottom: (u) => 1 - SQ(1 - u * u) })] },
   { id: 'loop', label: 'Loop', group: 'Passages', desc: 'Loop-de-loop track: karts drive all the way round; on foot you run the bottom', size: [6, 8, 9], scaleMode: 'uniform', special: 'loop' },
   { id: 'window_wall', label: 'Window Wall', group: 'Passages', desc: 'Wall with a square window to jump through', size: [4, 3, 0.5], special: 'windowWall' },
   // ---------------- Walls

@@ -15,7 +15,7 @@ export function trialFor(d,selection=null) {
   if(id!=='start')add('start',0,grid?-4:ground?0:-Math.min(size*3,extent/2+4));
   if(grid && id!=='pz_room'){add('pz_room',0,0);help='Includes a Puzzle Room for the grid.';}
   if(id==='teleporter'||id==='warp_tube'){add(id,7,5,{channel:ch});help='Includes a matching destination.';}
-  if(id==='switch'){add('door',0,5,{channel:ch});help='Includes a Signal Door on the same channel.';}
+  if(id==='switch'){add('door',0,5,{channel:ch});help='Includes a Signal Door on the same signal.';}
   if(id==='door'||(d.linkGroup==='receiver'&&'channel' in props)){add('switch',-3,-2,{channel:ch});help='Includes a switch to the left.';}
   if(id==='bt_zone'||id==='bt_trainer'){add('bt_starter',-5,-6);help='Choose a starter on the left with {action}.';}
   if(id.startsWith('kt_')){add('ladmobile',0,-2);help='Includes a Ladmobile near the entrance.';}

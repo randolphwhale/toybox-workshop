@@ -138,7 +138,7 @@ function boiler() {
   dock(b, 6, 55, 14, 14);
   buttons(b, 3, ['boiler', -10, 1, 4], ['pipe', 4, 1, 27], ['wharf', -9, 5, 51]);
   b.goal([6, 1, 58]);
-  b.note('Channel A feeds the valve. Channel B raises the basin three metres and sounds the whistle.', [-5, 2, 4]);
+  b.note('Signal A feeds the valve. Signal B raises the basin three metres and sounds the whistle.', [-5, 2, 4]);
   b.note('Float keeps the ferry on the changing water surface. The steam lane stays open on a dry run.', [-6, 2, 18]);
   return b.level();
 }
