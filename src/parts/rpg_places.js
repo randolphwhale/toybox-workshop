@@ -1,7 +1,7 @@
 import marker, { pose } from '../successor/models/pieces/map_marker.js';
 import gate, { NEEDS, lamps, lift } from '../successor/models/pieces/level_gate.js';
-import camp from '../successor/models/pieces/campsite.js';
-import { fromHitbox } from '../collision/shapes.js';
+import camp, { layout, room } from '../successor/models/pieces/campsite.js';
+import { fromHitbox, hazardVolume, surface } from '../collision/shapes.js';
 import { own, template } from '../gfx/modelTemplate.js';
 import { pickedColour } from '../gfx/paletteShades.js';
 import { sleepOn } from '../systems/fixtures.js';
@@ -63,9 +63,11 @@ export const levelGate = (Base) => {
 };
 
 export const campsite = (Base) => {
-  const on = (e, k, d = true) => e.part.props?.[k] ?? d;
+  const on = (e, k, d = true) => e.part.props?.[k] ?? d, optsOf = (part) => { const p = part?.props || {}; const bag = p.bag !== false, tent = p.tent === true; return { bag, fire: p.fire !== false || !(bag || tent), tent }; /* never nothing at all */ };
+  const sleeps = (part) => { const o = optsOf(part); return (o.bag || o.tent) && part?.props?.works !== false; }, asleep = { showIf: (p) => sleeps(p) };
   class Campsite extends Base {
-    constructor(part, ctx) { super(part, ctx); this.flare = 9; this._bed = { x: -0.72, z: 0.1, yaw: 0, y: 0.24 }; this.unbatchedNodes = new Set([this.object3D.getObjectByName('flame')].filter(Boolean)); }
+    constructor(part, ctx) { super(part, ctx); this.flare = 9; const at = layout(optsOf(part)); this._bed = { x: at.bx, z: at.bz + 0.1, yaw: at.tent ? 1e-4 : 0 /* out through the flaps, not through the wall */, y: at.bag ? 0.27 : 0.06 }; this.unbatchedNodes = new Set([this.object3D.getObjectByName('flame')].filter(Boolean)); }
+    canInteract() { return sleeps(this.part) && super.canInteract(); }
     step(dt) { this.hub.tick(dt); if (this.cool > 0) this.cool -= dt; this.flare += dt; camp.animate(this.object3D, this.t, { flare: this.flare }); }
     interact() { if (sleepOn(this, this.ctx, { asleep: () => this.rest() })) this.cool = 3; }
     rest() {
@@ -77,13 +79,19 @@ export const campsite = (Base) => {
     }
   }
   return {
-    ...common, id: 'campsite', category: 'items', label: 'Campsite', size: camp.size, scaleMode: 'uniform', palette: camp.palette, inside: false,
-    tags: ['campsite', 'camp', 'campfire', 'fire', 'bedroll', 'rest', 'sleep', 'heal', 'checkpoint'],
-    description: 'The hero lies down by the fire and wakes up with full health. From then on they start here if they fall',
+    ...common, id: 'campsite', category: 'items', label: 'Campsite', size: camp.size, sizeFor: (part) => room(optsOf(part)), scaleMode: 'uniform', palette: camp.palette, inside: false,
+    tags: ['campsite', 'camp', 'campfire', 'fire', 'bedroll', 'tent', 'sleeping bag', 'rest', 'sleep', 'heal', 'checkpoint'],
+    description: 'A sleeping bag, a campfire and a tent, each there or not. With a bag or a tent the hero can sleep here, and wakes up with full health',
     props: {
-      name: T('Name', 'Campsite', 'Shown when the hero rests'), heals: B('Resting heals', true, 'The hero, and everyone with them'),
-      checkpoint: B('Becomes the checkpoint', true, 'The hero starts here after a fall'), morning: B('Sleep until morning', false, 'Time passes, if the level has a day and night'),
+      name: T('Name', 'Campsite', 'Shown when the hero rests'),
+      bag: B('Sleeping bag', true, 'The hero can sleep in it'), fire: { ...B('Campfire', true, 'A small fire in a ring of stones'), showIf: (p) => { const o = optsOf(p); return o.bag || o.tent; } }, tent: B('Tent', false, 'The hero can sleep in it, with a bag or without'),
+      works: { ...B('Can be slept in', true, 'Off: it is only there to look at'), showIf: (p) => { const o = optsOf(p); return o.bag || o.tent; } }, burns: { ...B('The fire burns', false, 'It hurts whoever steps into it'), showIf: (p) => optsOf(p).fire },
+      heals: { ...B('Resting heals', true, 'The hero, and everyone with them'), ...asleep },
+      checkpoint: { ...B('Becomes the checkpoint', true, 'The hero starts here after a fall'), ...asleep }, morning: { ...B('Sleep until morning', false, 'Time passes, if the level has a day and night'), ...asleep },
     },
-    buildMesh: meshOf(camp), colliders: () => fromHitbox(camp.hitbox), create: (part, ctx) => new Campsite(part, ctx),
+    buildMesh: meshOf(camp, optsOf), colliders: (part) => {
+      const o = optsOf(part), at = layout(o), list = camp.hitbox(o), tent = list.find((b) => b.type === 'tent');
+      return [...fromHitbox(list.filter((b) => b !== tent)), ...(tent ? [surface(...tent.size, (u) => 1 - Math.abs(u), tent.pos)] : []), ...(o.fire && part?.props?.burns === true ? [hazardVolume(0.84, 0.95, 0.84, 'fire', [at.fx, 0.12, 0])] : [])];
+    }, create: (part, ctx) => new Campsite(part, ctx),
   };
 };

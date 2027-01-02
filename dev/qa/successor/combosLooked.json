@@ -8,8 +8,8 @@
   "found": "Clean at every size and colour. Small ones have fewer leaves that look larger; the open underside only shows when it floats."
  },
  "campsite": {
-  "shows": "colour blanket, colour flame, colour stone, colour wood, size uniform",
-  "found": "Every size and colour from above and below. In black the fire is a black flame, as picked. Undersides are closed."
+  "shows": "colour blanket, colour tent, colour flame, colour stone, colour wood, size uniform",
+  "found": "Campsite with its three parts on and off, three sizes and colours: whole from above and below; with everything off the fire stays, so there is always something to click"
  },
  "ch_goal_pole": {
   "shows": "colour dark, colour light, colour ball, colour foot, size none",

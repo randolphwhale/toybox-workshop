@@ -69,6 +69,7 @@ async function sheet(file, id, rows, cols, title) { // cols: [name, scale, look]
 }
 for (const id of ids) {
   const D = await axesOf(id); if (!D) { console.log('no such piece', id); bad = 1; continue; }
+  await place([part(id, 0, {})]); await p.waitForTimeout(1500); // a piece of a lazy pack is a stand-in until its pack is here, and stand-ins all look the same
   const flatList = D.axes.flatMap((ax) => ax.values.slice(1).map((v) => [ax, v])); await place([part(id, 0, {}), part(id, 1, {}), ...flatList.map(([ax, v], i) => part(id, i + 2, { [ax.key]: v[0] }))]);
   const f = await prints(flatList.length + 2); if (f[0] !== f[1]) console.log('  two equal pieces already differ, so every setting is taken');
   let axes = D.axes.map((ax) => ({ ...ax, values: [ax.values[0], ...ax.values.slice(1).filter((v) => f[2 + flatList.findIndex((q) => q[0] === ax && q[1] === v)] !== f[0])] })).filter((ax) => ax.values.length > 1);

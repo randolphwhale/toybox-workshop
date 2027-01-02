@@ -17,12 +17,12 @@ export function loadOld(o) {
   return root;
 }
 // hitbox: [{ type: 'box' | 'cylinder' | 'capsule' | 'sphere', size, pos, rot, bouncy, sensor, note }]. pos = bottom centre (sphere: centre).
-//   box size [w,h,d]; cylinder and capsule size [radius, height] (or [d, h, d]); sphere size [radius]
+//   box and tent (two slopes that meet over the middle) size [w,h,d]; cylinder and capsule size [radius, height] (or [d, h, d]); sphere size [radius]
 export function hitboxMesh(list) {
   const g = new THREE.Group(); g.name = 'hitbox';
   for (const h of list || []) {
     const z = [].concat(h.size), hw = z.length === 3 && h.type !== 'box' ? [z[0] / 2, z[1]] : z; let geo, y = 0;
-    if (h.type === 'box') { geo = new THREE.BoxGeometry(...z); y = z[1] / 2; } else if (h.type === 'sphere') geo = new THREE.SphereGeometry(z.length === 3 ? z[0] / 2 : z[0], 20, 14); else if (h.type === 'capsule') { geo = new THREE.CapsuleGeometry(hw[0], Math.max(0.001, hw[1] - hw[0] * 2), 6, 18); y = hw[1] / 2; } else { geo = new THREE.CylinderGeometry(hw[0], hw[0], hw[1], 24); y = hw[1] / 2; }
+    if (h.type === 'tent') { const [w, t, d] = z; geo = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, t)]), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); } else if (h.type === 'box') { geo = new THREE.BoxGeometry(...z); y = z[1] / 2; } else if (h.type === 'sphere') geo = new THREE.SphereGeometry(z.length === 3 ? z[0] / 2 : z[0], 20, 14); else if (h.type === 'capsule') { geo = new THREE.CapsuleGeometry(hw[0], Math.max(0.001, hw[1] - hw[0] * 2), 6, 18); y = hw[1] / 2; } else { geo = new THREE.CylinderGeometry(hw[0], hw[0], hw[1], 24); y = hw[1] / 2; }
     const c = h.sensor ? 0x4da3ff : h.bouncy ? 0xff5ab4 : 0x22c55e, o = new THREE.Group(); const mesh = new THREE.Mesh(geo.clone().translate(0, y, 0), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, depthWrite: false })); const ln = new THREE.LineSegments(new THREE.EdgesGeometry(geo.clone().translate(0, y, 0), 25), new THREE.LineBasicMaterial({ color: c })); o.add(mesh, ln); o.position.set(...(h.pos || [0, 0, 0])); if (h.rot) o.rotation.set(...h.rot); g.add(o);
   }
   return g;
