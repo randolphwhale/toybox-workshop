@@ -36,7 +36,8 @@ export function addBeast(m, parent, c, light, lit) {
     m.add(rbox(0.2, 0.075, 0.13, 0.025, { seg: 1 }), hide, { ...h, p: [s * 0.125, 0.25, 0.4], r: [0.35, s * 0.5, s * 0.42] }); // a heavy brow over each eye
     m.add(crisp(extrude([[0, -0.07], [0.26, 0.06], [0.05, 0.08]].map(([x, y]) => [s * x, y]), 0.08, { bevel: 0.02, round: 0, bseg: 1 })), hide, { ...h, p: [s * 0.2, 0.17, 0.12], r: [0, s * 0.5, 0] }); // ears
     const arm = m.node(s < 0 ? 'armL' : 'armR', [s * 0.3, 0.9, 0.2], B), leg = m.node(s < 0 ? 'legL' : 'legR', [s * 0.25, 0.5, -0.36], B);
-    limb(m, { in: arm }, hide, [[0, 0.02, 0], [s * 0.13, -0.28, -0.04], [s * 0.05, -0.6, 0.15], [s * 0.02, -0.84, 0.2]], taper(0.15, 0.1, 0.085), TOES, horn);
+    m.add(ball(0.185, 9, 7, 1, 1.1, 1.1), hide, { in: arm, ao: false, p: [-s * 0.03, 0.02, 0] }); // a round shoulder, without baked shade, which would show as a dark patch when the arm swings
+    limb(m, { in: arm, ao: false }, hide, [[0, 0.02, 0], [s * 0.13, -0.28, -0.04], [s * 0.05, -0.6, 0.15], [s * 0.02, -0.84, 0.2]], taper(0.15, 0.1, 0.085), TOES, horn);
     limb(m, { in: leg }, hide, [[0, 0.02, 0.02], [s * 0.14, 0.02, 0.32], [s * 0.12, -0.18, 0.05], [s * 0.1, -0.44, 0.1]], taper(0.19, 0.16, 0.085), TOES, horn);
     wing(m, s, B, hide, skin);
   }

@@ -67,7 +67,7 @@ log(`terrain-owned scalable defs: ${mine.length} (land files ${landIds.size})`);
   const SC = [6, [6, 1, 1], [1, 6, 1], [1, 1, 6], [6, 1, 6], [0.5, 0.5, 0.5]];
   const q = silence(); const bad = []; let measured = 0, untex = 0;
   for (const d of mine) {
-    if (d.id === 'wooden_signpost') continue; // a painted model, not ground: it grows as a whole, its picture with it
+    if (['wooden_signpost', 'brick_block'].includes(d.id)) continue; // not ground: these grow as a whole, and their picture with them (w, 2 Jan 2027, of the Brick: its bricks scale with it)
     let base; try { base = density(buildObj(d, [1, 1, 1])); } catch (e) { bad.push(`${d.id} build@1 ${e.message}`); continue; }
     if (!(base > 0)) { untex++; continue; }
     measured++;
@@ -77,7 +77,6 @@ log(`terrain-owned scalable defs: ${mine.length} (land files ${landIds.size})`);
       if ((d.scaleMode === 'radial') && Array.isArray(s) && s[0] !== s[2]) continue;
       const sc = (d.scaleMode === 'radial' || d.scaleMode === 'xz') && !Array.isArray(s) ? [s, 1, s] : s;
       const tag = `${d.id}(${d.scaleMode})`;
-      if (d.id === 'brick_block' && s[0] < 1) continue; // built from whole metre blocks: larger has more bricks (measured above), and a block below a metre has small bricks
       let r; try { r = Math.sqrt(density(buildObj(d, sc)) / base); } catch (e) { bad.push(`${d.id} build@${JSON.stringify(sc)} ${e.message}`); continue; }
       // Anisotropic scale: steep faces switch between planar XZ and vertical box projection, so the scale-1 baseline itself
       // can be under-dense by up to 1/cos(45 deg) = 1.41 (a 45 deg slope seen from above). Accept [0.75, 1.45] there.
