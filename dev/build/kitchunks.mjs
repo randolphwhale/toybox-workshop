@@ -39,6 +39,7 @@ export function explicitChunk(file, kitRx) {
   if (/\/src\/play\/bundle\.js$/.test(n)) return 'play';
   if (/\/src\/ui\/(kartView|hud\/kartGarage)\.js$/.test(n)) return 'kit-kart'; // pictures of karts and their parts: only ever asked for with import(), and they need the kart models
   if (n.endsWith('/src/successor/curation.js')) return 'app'; // the title uses it: in meadow it made the title wait for that whole chunk
+  if (n.endsWith('/src/editor/Storage.js')) return 'app'; // saved levels: systems/hub.js asks for it as the game starts, and that fetched the whole editor
   const kit = kitRx.exec(n); if (kit) return 'kit-' + (kit[1] || kit[2]);
   if (/\/src\/editor\/Editor\.js$/.test(n)) return 'editor';
   return waveFiveChunk(n);
@@ -97,6 +98,9 @@ export function planChunks(graph, entries, kitRx) {
     // P3: shared by several lazy chunks -> meadow (always loaded first; a lazy chunk may import it, never the other way round)
     out.set(f, o && o.size === 1 ? [...o][0] : o && o.size > 1 ? 'meadow' : 'app');
   }
+  // Nothing outside the editor may need the editor's file: a helper the editor imports and a play panel (itself reached by import()) imports
+  // too would make play.js fetch all of the editor before a level can start. Such a helper goes to meadow, with what it imports in turn.
+  for (let again = true; again;) { again = false; for (const [f, c] of out) if (c !== 'editor' && graph.has(f)) for (const t of graph.get(f).imports) if (out.get(t) === 'editor' && !root.has(t)) { out.set(t, 'meadow'); again = true; } }
   return out;
 }
 // regex import graph of src/** (Node side; @eager blocks stripped as the build does). Returns {graph, entries}.

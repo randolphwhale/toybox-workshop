@@ -24,6 +24,7 @@ function frontWanted() {
   return true;
 }
 function startLevel() {
+  if (window.playground?.level) return window.playground.level; // a page that opens straight into a level of its own, with the editor fetched only when it is asked for
   try {
     const s = localStorage.getItem('toybox.autosave');
     if (s) { let o = JSON.parse(s); if (o && !Array.isArray(o.parts) && Array.isArray(o.p)) o = unminifyLevel(o); if (o && Array.isArray(o.parts) && o.parts.length) return o; }
@@ -74,7 +75,8 @@ async function boot() {
   // one (straight into the editor) everything is fetched side by side.
   const parts = registry.ensureFor(startLevel()).catch((e) => console.warn('[boot] chunk preload', e));
   const late = () => { import('./franchises/manifest.meta.gen.js').catch(() => {}); return Promise.all([import('./editor/Editor.js'), ensureShows()]); };
-  const lateP = frontP ? Promise.all([frontP, parts, playMod.catch(() => null)]).then(late) : late();
+  const waiting = !!window.playground?.level;
+  const lateP = waiting ? Promise.resolve([null]) : frontP ? Promise.all([frontP, parts, playMod.catch(() => null)]).then(late) : late();
   lateP.catch(() => {}); // reported where it is awaited, below
   await parts;
   let app;
@@ -84,6 +86,10 @@ async function boot() {
     if (frontP) { const f = await frontP; if (f) app.attachFront(f); }
     const b = bootEl(); if (b && !app.frontEnd) { b.classList.add('shell'); b.textContent = 'Loading the editor\u2026'; }
     window.__toyboxBoot = { ...(window.__toyboxBoot || {}), modulesReadyAt: Math.round(t0), shellAt: Math.round(performance.now()), chunks: registry.loadedFranchises() };
+    if (waiting) { // app.loadEditor() fetches the editor, also when somebody leaves the level for it
+      app.editorFiles = () => late().then(([m]) => m);
+      await app.loadPlay();
+    } else
     // the editor is built once the play chunk has run too (module-level registrations of play code - rule vocabulary, panels -
     // are in place, as when everything sat in app.js); a failed play chunk loads again on the first Play
     await app.loadEditor(Promise.all([lateP, app.loadPlay().catch(() => null)]).then(([[m]]) => m));

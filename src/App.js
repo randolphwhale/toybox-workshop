@@ -165,8 +165,9 @@ export class App {
     this.pause = new PLAY.PauseOverlay(uiRoot, { onResume: () => this.resume(), onRestart: () => this.restartPlay(), onExit: () => this.leavePlay(), exitLabel: () => (this.runner && !this.runner.disposed ? this.runner.exitLabel() : this.trip ? 'Back to the Attic' : this._returnFront ? 'Back to the menu' : 'Back to editor') });
   }
   // Promise<Editor>: imports the editor chunk (or takes the already imported module) and builds the Editor once.
-  loadEditor(modP = import('./editor/Editor.js')) {
+  loadEditor(modP) {
     if (this.editorReady) return this.editorReady;
+    modP ||= this.editorFiles?.() || import('./editor/Editor.js'); // editorFiles: main.js, everything the editor needs besides its own file
     this.editorReady = Promise.resolve(modP).then(({ Editor }) => {
       try { performance.mark('tb:editor-chunk'); } catch (e) {}
       const r = this.renderer;
@@ -252,7 +253,7 @@ export class App {
   // a game front-end screen (title, files, map, level clear, credits) owns the keys and the mouse
   _inMenu() { return !!this.front || !!this.runner?.menuOpen; }
   enterPlay(opts) {
-    if (this.mode === 'play') return;
+    if (this.mode === 'play' && !(this.front && !this.runner)) return; // (a level standing ready behind a menu, showBackdrop, gives way to the one being played)
     // HOOKS3 (0C lazy chunks): never build a World with stub defs
     const lvl0 = opts?.level || this._testLevel();
     if (!registry.isReady(lvl0) || !this.hud) {
@@ -263,8 +264,10 @@ export class App {
       return;
     }
     sfx.unlock();
+    const behind = this.front; this.front = null;
     if (!opts?.travel) { this.trip = null; this.arrival = null; this._returnFront = opts?.toFront || null; if (this.runner) { try { this.runner.dispose(); } catch (e) {} this.runner = null; } } // a normal Play from the editor ends any Attic trip / game; W5a-FRONT: opts.toFront = the front-end screen to come back to
     this.editor?.deactivate(); this.mode = 'play'; this.resize();
+    if (behind?.world) { behind.world.dispose(); this.particles.clear(); closeAllModals('play'); }
     this._startWorld(opts);
     this.lock();
   }
@@ -452,7 +455,7 @@ export class App {
     this.pause.hide(); this.hud.detach(); this.world?.dispose(); this.world = null; this.particles.clear();
     this.mode = 'edit'; this.resize(); closeAllModals('play'); // nothing from play outlives it (stale panels would block the next world's input)
     try { document.exitPointerLock?.(); } catch (e) {}
-    if (this.editor) { this.editor.activate(); this._warm(); } else this.loadEditor(); // play patches some materials the editor shares, so they need new shaders
+    if (this.editor) { this.editor.activate(); this._warm(); } else waitPill('Loading the editor\u2026', this.loadEditor().catch(() => {})); // play patches some materials the editor shares, so they need new shaders
     const capture = this.ghostCapture;
     this.ghostCapture = null;
     if (this.canRecordGhost && capture) capture.save(this.editor);

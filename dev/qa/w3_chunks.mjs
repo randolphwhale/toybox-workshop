@@ -28,6 +28,7 @@ for (const [f, g] of graph) {
     edges++;
     const to = plan.get(t); if (!to) continue;
     if (from === 'app' && to !== 'app') offenders.push(`${rel(f)} (app) statically imports ${rel(t)} (${to})`);
+    if (to === 'editor' && from !== 'editor') offenders.push(`${rel(f)} (${from}) statically imports ${rel(t)} (editor): playing a level would fetch the whole editor first`);
     if (from === 'front' && to !== 'front' && to !== 'app') offenders.push(`${rel(f)} (front) statically imports ${rel(t)} (${to}): the title would wait for that whole chunk`);
   }
 }
