@@ -16,6 +16,7 @@ import { mergeSystems } from './systemsRecord.js';
 import { mergeSpecies, speciesIn } from '../parts/speciesRules.js';
 import { gameDying, mergeDying, ownDying } from './dying.js';
 import { mergeWardrobe, waysIn } from './wardrobeRecord.js';
+import { mergeKarts } from './kartParts.js';
 import { mergeWeapons, cleanWeapons } from './weaponsRecord.js';
 import { cleanComeBack, mergeComeBack } from '../play/deathRule.js';
 
@@ -73,6 +74,7 @@ export function belowOf(level, game = level?.ext?.gameSettings) {
   const main = mainArea(level), out = main?.ext?.settled ? { ...main.settings } : under(main?.settings || {}, game);
   out.systems = mergeSystems(game?.systems, main);
   out.wardrobe = main?.ext?.settled ? { ...main.settings.wardrobe } : mergeWardrobe(game?.wardrobe, main?.settings?.wardrobe); // outfits and clothes join
+  out.karts = main?.ext?.settled ? { ...main.settings.karts } : mergeKarts(game?.karts, main?.settings?.karts);
   out.weapons = mergeWeapons(game?.weapons, main?.settings?.weapons);
   out.species = mergeSpecies(game?.species, main?.settings?.species);
   const back = main?.ext?.settled ? main.settings.comeBack : mergeComeBack(game?.comeBack, main?.settings); if (back) out.comeBack = { ...back }; else delete out.comeBack;
@@ -85,6 +87,7 @@ export function settingsOf(level, game = level?.ext?.gameSettings) {
   const systems = mergeSystems(below.systems, level);
   if (Object.keys(systems).length) out.systems = systems; else delete out.systems;
   const wardrobe = mergeWardrobe(below.wardrobe, own.wardrobe); if (Object.keys(wardrobe).length) out.wardrobe = wardrobe; else delete out.wardrobe;
+  const karts = mergeKarts(below.karts, own.karts); if (Object.keys(karts).length) out.karts = karts; else delete out.karts;
   const weapons = mergeWeapons(below.weapons, own.weapons); if (Object.keys(weapons).length) out.weapons = weapons; else delete out.weapons;
   const species = mergeSpecies(below.species, own.species); if (Object.keys(species).length) out.species = species; else delete out.species;
   const back = mergeComeBack(below.comeBack, own); if (back) out.comeBack = back; else delete out.comeBack; // choosing one of the two presets again fills in every kind (play/deathRule.js)

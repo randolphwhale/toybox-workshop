@@ -19,6 +19,7 @@ import { getWeapon, getSpell } from './api.js';
 import { SPELL_PART } from './spells.js';
 import { npcHub } from './npc.js';
 import { garmentOf } from '../play/player/ladwear.js';
+import { BODIES, KINDS, partName, partOf } from '../game/kartParts.js';
 import { FRANCHISE_IDS } from '../core/constants.js';
 
 const hex = (c) => '#' + ((+c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
@@ -37,6 +38,7 @@ export function resolveStock(ctx, stockStr, franchise, seed = 'x') {
     let [give, rest] = e.split(':').map((x) => x.trim());
     if (give === 'rpg') { const m = /^rpg:([^:]+)(?::(.*))?$/.exec(e.replace(/\s+/g, '')); give = 'rpg:' + (m?.[1] || ''); rest = m?.[2] || ''; }
     if (give === 'clothes') { const m = /^clothes:(\w+:[\w-]+)(?::(.*))?$/.exec(e.replace(/\s+/g, '')); give = 'clothes:' + (m?.[1] || ''); rest = m?.[2] || ''; }
+    if (give === 'kart') { const m = /^kart:(\w+:[\w-]+)(?::(.*))?$/.exec(e.replace(/\s+/g, '')); give = 'kart:' + (m?.[1] || ''); rest = m?.[2] || ''; }
     if (give === 'auto' && ctx.kits?.rpg?.shopAuto && out.length >= 2) give = ctx.kits.rpg.shopAuto(seed + ':' + out.length, out.map((o) => o.give));
     if (give === 'auto') {
       if (!autoPool) {
@@ -71,6 +73,10 @@ export function describeGive(ctx, give) {
     const W = ctx.wardrobe, [, slot, id] = give.split(':'), o = slot === 'outfit' ? W?.rec.outfits?.[id] : garmentOf(slot, id); if (!o) return null;
     return { kind: 'clothes', label: o.name && slot === 'outfit' ? o.name : o.label, blurb: slot === 'outfit' ? 'A whole outfit' : 'To wear', color: 0xff8a3d, glyph: '★', price: slot === 'outfit' ? 40 : 15 };
   }
+  if (/^kart:/.test(give)) { // 'kart:wheels:slicks', as in ctx.kartShed
+    const key = give.slice(5), rec = ctx.kartShed?.rec, [kind, id] = key.split(':'); if (kind === 'body' ? !Object.hasOwn(BODIES, id) : !partOf(kind, id, rec)) return null;
+    return { kind: 'kartPart', label: partName(key, rec), blurb: partOf(kind, id, rec)?.says || (kind === 'body' ? 'A kart' : KINDS[kind].label + ' for every kart'), color: 0xffc233, glyph: '\u2605', price: kind === 'body' ? 60 : 25 };
+  }
   const def = ctx.registry?.getDef?.(give);
   if (/^gear_/.test(give)) {
     const w = getWeapon(give.slice(5)); if (!w && !def) return null;
@@ -94,6 +100,7 @@ export function grant(ctx, stall, it) {
     case 'key': g.addKey(); return '';
     case 'mana': { const S = ctx.spells; if (!S || !(S.maxMana > 0)) return 'You have no spells yet!'; if (S.mana >= S.maxMana - 0.5) return 'Your mana is already full!'; if (typeof S.addMana === 'function') S.addMana(S.maxMana); else S.mana = S.maxMana; return ''; }
     case 'clothes': { const W = ctx.wardrobe, key = it.give.slice(8); if (!W) return 'Out of stock'; if (W.owns(key)) return 'You already have this!'; W.give(key, { wear: true }); return ''; }
+    case 'kartPart': { const G = ctx.kartShed, key = it.give.slice(5); if (!G) return 'Out of stock'; if (G.owns(key)) return 'You already have this!'; return G.give(key) ? '' : 'Out of stock'; }
     case 'gear': return ctx.equipment?.give?.(it.give.slice(5), null, { found: true }) ? '' : "Can't carry that right now";
     case 'spell': return ctx.spells?.add?.(it.give.replace(SPELL_PART, '')) ? '' : 'Your spell deck is full!';
     case 'rpg': return ctx.kits?.rpg?.addItem?.(it.give.slice(4), 1) ? '' : 'Your bag is full of those!';
@@ -197,7 +204,7 @@ export class VendorStall extends Entity {
     if (!ctx.game?.canAfford?.(it.price)) { msg(`You need ${it.price} coin${it.price === 1 ? '' : 's'}`, false); ctx.audio?.play('empty'); return false; }
     const why = grant(ctx, this, it);
     if (why) { msg(why, false); ctx.audio?.play('empty'); return false; }
-    ctx.game.spendCoins(it.price, String(it.give).startsWith('clothes:') ? 'owned' : null); it.sold++; S.bought = true;
+    ctx.game.spendCoins(it.price, /^(clothes|kart):/.test(it.give) ? 'owned' : null); it.sold++; S.bought = true;
     const slots = this.daily && ctx.clock?.calendar && ctx.save?.active ? ctx.save.data.vars : this.sold;
     slots['@stall/' + (ctx.gameInfo?.levelId || ctx.level?.name || '') + '/' + this.part.id + '/' + it.slot] = it.sold;
     msg(`Bought ${it.label}!`, true); ctx.inside?.fire(this, 'bought');
@@ -263,7 +270,7 @@ export function makeStall(spec) {
       title: { type: 'text', label: 'Shop name', default: spec.title || spec.label },
       opening: { type:'text', label:'Opening hours', default:'', tip:'Leave blank for always open. Try 08:00-18:00, winter weekend or dusk | night.' },
       restock: { type:'bool', label:'Restock every day', default:false, tip:'In Calendar levels, limited items return at the Home reset hour. Sales persist across visits in a saved game.' },
-      stock: { type: 'text', tip:'Separate items with commas. Add @ and a condition after the price, such as heart:4x2@winter, mana:3@night, key:9@flag:fair_open. Something to wear: clothes:hat:cap:20, or a whole outfit: clothes:outfit:outfit1:50', label: 'Stock (give:price, … or auto)', default: spec.stock || 'heart, key, auto, auto' },
+      stock: { type: 'text', tip:'Separate items with commas. Add @ and a condition after the price, such as heart:4x2@winter, mana:3@night, key:9@flag:fair_open. Something to wear: clothes:hat:cap:20, or a whole outfit: clothes:outfit:outfit1:50. A kart part: kart:wheels:slicks:25, or a kart: kart:body:ladmobile:60', label: 'Stock (give:price, … or auto)', default: spec.stock || 'heart, key, auto, auto' },
       style: { type: 'select', label: 'Style', default: fr, options: FRANCHISE_IDS.map((f) => ({ value: f, label: f[0].toUpperCase() + f.slice(1) })) },
       keeper: { type: 'text', label: 'Shopkeeper (townsfolk id)', default: spec.keeper || '' },
     },

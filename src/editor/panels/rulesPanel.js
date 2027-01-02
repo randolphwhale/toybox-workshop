@@ -22,6 +22,9 @@ import {
 } from '../rulesView.js';
 import { clothesName } from '../../play/player/ladwear.js';
 import { clothesOptions } from '../wardrobe/clothesPick.js';
+import { kartPartOptions } from '../kartPartPick.js';
+import { partName } from '../../game/kartParts.js';
+import { kartsHere } from '../rulesView.js';
 const openAchievementsMenu = (...a) => import('../achievements/AchievementsMenu.js').then((m) => m.openAchievementsMenu(...a));
 const openWardrobeMenu = (...a) => import('../wardrobe/WardrobeMenu.js').then((m) => m.openWardrobeMenu(...a)); // with its styles, when asked for
 import { AddParts } from '../History.js';
@@ -124,6 +127,8 @@ export const ACTION_UI = {
   wear: { fam: 'Lad\u2019s clothes', t: ['put', S('value', 'clothes'), 'on the hero'], make: () => ({ value: 'hat:cap' }) },
   takeOff: { fam: 'Lad\u2019s clothes', t: ['take', S('value', 'clothes'), 'off the hero'], make: () => ({ value: 'hat:cap' }) },
   ownClothes: { fam: 'Lad\u2019s clothes', t: ['add', S('value', 'clothes'), 'to the wardrobe', S('wear', 'enum', { opts: [[false, 'and leave it there'], [true, 'and put it on']], d: false })], make: () => ({ value: 'hat:cap' }) },
+  giveKartPart: { fam: 'Karts', t: ['unlock', S('value', 'kartPart'), 'for karts'], make: () => ({ value: 'wheels:slicks' }) },
+  takeKartPart: { fam: 'Karts', t: ['lock', S('value', 'kartPart'), 'again'], make: () => ({ value: 'wheels:slicks' }) },
   loseClothes: { fam: 'Lad\u2019s clothes', t: ['take', S('value', 'clothes'), 'out of the wardrobe'], make: () => ({ value: 'hat:cap' }) },
   openWardrobe: { fam: 'Lad\u2019s clothes', t: ['open the wardrobe with', S('outfits', 'outfits', { none: 'everything he has' }), S('must', 'enum', { opts: [[true, 'and he picks one of them'], [false, 'and he may close it again']], d: true, when: (a) => a.outfits?.length })], make: () => ({}) },
   comboMove: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'let the hero'], [false, 'stop the hero']], d: true }), S('next', 'enum', { opts: lower(FOLLOW_NEXT), d: 'dive' }), 'after a', S('from', 'enum', { opts: lower(FOLLOW_FROM), d: 'airSpin' })], make: () => ({ from: 'airSpin', next: 'dive', on: true }) },
@@ -531,6 +536,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     case 'enum': chip = mk(optLabel(slot.opts===MUSIC?[...levelSongs(ctx.store.getLevel()),...MUSIC]:slot.opts, v, slot.d)); break;
     case 'text': chip = v == null || v === '' ? mk(slot.none || (slot.ph ? `“${slot.ph}”` : 'type…'), slot.none ? 'faint' : 'empty') : mk(`“${String(v).length > 34 ? String(v).slice(0, 33) + '…' : v}”`, '', { title: String(v) }); break;
     case 'clothes': chip = mk(v ? clothesName(v, outfitsHere()) : slot.none || 'pick\u2026', v ? '' : slot.none ? 'faint' : 'empty'); break;
+    case 'kartPart': chip = mk(v ? partName(v, kartsHere()) : 'pick\u2026', v ? '' : 'empty'); break;
     case 'outfits': chip = mk(v?.length ? v.map((id) => outfitsHere()[id]?.name || id).join(', ') : slot.none, v?.length ? '' : 'faint'); break;
     case 'achievement': { const a = achievementsHere().find((x) => x.id === v); chip = mk(a ? a.name : v ? 'gone: pick another' : 'pick\u2026', a ? '' : v ? 'bad' : 'empty'); break; }
     case 'parttype': chip = mk(v ? defLabel(ctx.reg, v) : 'pick a part', v ? '' : 'empty'); break;
@@ -586,6 +592,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
       const items = clothesOptions().map(([slotName, l]) => ({ title: slotName, items: l.map(([key, label]) => ({ v: key, label })) }));
       listPop(anchor, [...(slot.none ? [{ items: [{ v: '', label: slot.none }] }] : []), ...(outs.length ? [{ title: 'Outfits', items: outs }] : []), ...items], v ?? '', (val) => set(slot.k, val || undefined)); return;
     }
+    if (T === 'kartPart') { listPop(anchor, kartPartOptions().map(([title, l]) => ({ title, items: l.map(([key, label]) => ({ v: key, label })) })), v ?? '', (val) => set(slot.k, val || undefined)); return; }
     if (T === 'achievement') {
       const list = achievementsHere(), fits = list.filter((a) => !slot.counted || a.goal), rest = list.filter((a) => !fits.includes(a)), item = (a) => ({ v: a.id, label: a.name, sub: a.goal ? 'after ' + a.goal : '' });
       const make = { v: '__make', label: list.length ? 'Make or change achievements\u2026' : 'Make an achievement first\u2026', act: true };

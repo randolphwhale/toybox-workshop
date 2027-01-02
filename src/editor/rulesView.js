@@ -49,6 +49,8 @@ export function nextRuleId(rules) { let m = 0; for (const r of rules || []) { co
 const levelOpen = () => viewState.ed?.store?.getLevel?.(); // not written out as a default value: the build breaks an optional call there
 // the outfits rules can name: the open level's, on top of its area's and game's
 export const outfitsHere = (level = levelOpen()) => (level ? settingsOf(level, gameSettings(viewState.game?.() || null)).wardrobe?.outfits : null) || {};
+// what the open level says about karts, on top of its area and game: the maker's palettes are in it
+export const kartsHere = (level = levelOpen()) => (level ? settingsOf(level, gameSettings(viewState.game?.() || null)).karts : null) || {};
 // the achievements rules can give: the game's, or those of a level outside a game
 export const achievementsHere = (level = levelOpen()) => joinAchievements(viewState.game?.()?.options?.achievements, levelAchievements(level));
 const outfitName = (id) => outfitsHere()[id]?.name || id;

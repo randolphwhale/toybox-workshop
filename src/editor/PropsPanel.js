@@ -56,6 +56,7 @@ import { madeInLegacy } from '../systems/pieceEra.js';
 import { openMovesMenu, movesetCounts, ZONE_TYPES } from './moves/MovesMenu.js';
 import './wardrobe/wardrobe.css';
 import { clothesSection, clothesSummary } from './wardrobe/clothesPick.js';
+import { kartPartSection, kartPartSummary } from './kartPartPick.js';
 import { insideSection } from './insideSection.js';
 import { speciesSection } from './species.js';
 import { eachInside } from '../parts/insideRules.js';
@@ -1158,6 +1159,11 @@ registerPropSection({
   id:'clothes',title:c=>heroWords(c.ed.store.getLevel())('What he finds'),icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',
   appliesTo:c=>c.parts.every(p=>p.type==='clothes_item'),
   isOn:c=>c.has('gives'),summary:clothesSummary,render:clothesSection
+});
+registerPropSection({
+  id:'kartPart',title:'What it unlocks',icon:'gear',order:1,first:true,startsOpen:true,color:'#ff8a3d',
+  appliesTo:c=>c.parts.every(p=>p.type==='kart_part'),
+  isOn:c=>c.has('gives'),summary:kartPartSummary,render:kartPartSection
 });
 registerPropSection({
   id:'room',title:'Changing clothes',icon:'costume',order:1,first:true,startsOpen:true,color:'#ff8a3d',

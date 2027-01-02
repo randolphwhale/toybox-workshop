@@ -217,6 +217,9 @@ export const ACTIONS = {
   wear(X, a) { X.ctx.wardrobe?.putOn(String(a.value ?? ''), a.colours || null); },
   takeOff(X, a) { X.ctx.wardrobe?.takeOff(String(a.value ?? '')); },
   ownClothes(X, a) { X.ctx.wardrobe?.give(String(a.value ?? ''), { colours: a.colours || null, wear: !!a.wear }); },
+  // what a player has for karts (systems/kartShed.js). value: 'wheels:slicks', 'body:ladmobile', 'paint:<palette>'
+  giveKartPart(X, a) { X.ctx.kartShed?.give(String(a.value ?? '')); },
+  takeKartPart(X, a) { X.ctx.kartShed?.take(String(a.value ?? '')); },
   loseClothes(X, a) { X.ctx.wardrobe?.take(String(a.value ?? '')); },
   openWardrobe(X, a) { const pick = Array.isArray(a.outfits) ? a.outfits : []; X.ctx.wardrobe?.open({ pick, must: pick.length > 0 && a.must !== false }); },
   comboMove(X, a) { if (a.from && a.next) X.ctx.player?.setChain?.(String(a.from), String(a.next), a.on !== false); },

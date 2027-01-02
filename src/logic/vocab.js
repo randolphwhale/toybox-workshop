@@ -6,6 +6,7 @@ import { RULE_TRIGGERS, RULE_ACTIONS } from '../core/constants.js';
 import { DISPLAYS } from '../game/systemsList.js';
 import { EFFECT_KINDS, effectText } from '../play/effects.js';
 import { clothesName } from '../play/player/ladwear.js';
+import { partName } from '../game/kartParts.js';
 export const CLOTHES_HOW = { on: 'puts on', off: 'takes off', own: 'gets', lost: 'loses' };
 const DISPLAY_NAMES = Object.fromEntries(DISPLAYS.map((d) => [d.id, d.label]));
 DISPLAY_NAMES.sparks = DISPLAY_NAMES.coins; // rules from when shops took sparks
@@ -13,7 +14,7 @@ export const itemWord = (s) => (/^sparks?$/i.test(String(s ?? '').trim()) ? 'coi
 
 // P2 additions (rules_vocab.md 3.1 / 4.2), implemented by Rules.js. timerEnd pairs with the timerShow action.
 export const EXTRA_TRIGGERS = ['controlMode', 'heroHurt', 'heroDown', 'gameOver', 'delivered', 'enemyEnters', 'inOrder', 'allAtOnce', 'powerChanged', 'timeOfDay', 'seen', 'timerEnd', 'varChanged', 'moveUsed', 'clothes', 'defeatedAny'];
-export const EXTRA_ACTIONS = ['giveAchievement', 'addAchievement', 'askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe'];
+export const EXTRA_ACTIONS = ['giveAchievement', 'addAchievement', 'askControlMode', 'setBehaviour', 'setSpeed', 'setProp', 'shake', 'sound', 'timerShow', 'timerStop', 'objective', 'lock', 'unlock', 'gravity', 'stopRule', 'runRule', 'drain', 'heal', 'toast', 'knack', 'comboMove', 'jumpSize', 'resetMoves', 'effect', 'effectOff', 'wear', 'takeOff', 'ownClothes', 'loseClothes', 'openWardrobe', 'giveKartPart', 'takeKartPart'];
 export const ALL_TRIGGERS = [...new Set([...RULE_TRIGGERS, ...EXTRA_TRIGGERS])];
 export const ALL_ACTIONS = [...new Set([...RULE_ACTIONS, ...EXTRA_ACTIONS])];
 // W4K: typed rule-panel slots of kit actions (actions.js registerAction(id, fn, ui) fills it; the Rules panel reads it)
@@ -193,6 +194,8 @@ export function describeAction(a = {}) {
     case 'wear': s = `put ${clothesName(a.value)} on the hero`; break;
     case 'takeOff': s = `take ${clothesName(a.value)} off the hero`; break;
     case 'ownClothes': s = `add ${clothesName(a.value)} to the wardrobe` + (a.wear ? ' and put it on' : ''); break;
+    case 'giveKartPart': s = `unlock ${partName(a.value)} for karts`; break;
+    case 'takeKartPart': s = `lock ${partName(a.value)} again`; break;
     case 'loseClothes': s = `take ${clothesName(a.value)} out of the wardrobe`; break;
     case 'openWardrobe': s = 'open the wardrobe' + (a.outfits?.length ? ` with ${a.outfits.map((o) => clothesName('outfit:' + o)).join(', ')}` : '') + (a.outfits?.length && a.must !== false ? ' for one choice' : ''); break;
     case 'comboMove': s = `${a.on === false ? 'stop' : 'let'} the hero ${q(moveName(a.next))} after a ${q(moveName(a.from))}`; break;

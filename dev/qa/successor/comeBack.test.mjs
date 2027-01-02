@@ -132,7 +132,7 @@ await test('every piece', async () => {
     enemies: 'gravity_bot enemy_walker enemy_charger enemy_flyer enemy_shell enemy_turret logic_spawner boss_intro_trigger wave_director wave_spawn_point sneak_lantern_guard dogfight_raider territory formation cw_flipshell boss_core md_spawner',
     currency: 'coin big_coin gem',
     stars: 'goal_star bonus_star',
-    owned: 'clothes_item sticker_book card_pack',
+    owned: 'clothes_item kart_part sticker_book card_pack',
     garage: 'garage_paint_lime',
     pickups: 'heart mystery_box pu_zoom_boots pu_gilded_cape gear_wooden_sword gear_bow gear_slingshot gear_squeaky_mallet gear_toy_blaster gear_grappling_hook gear_boardwalk_shotgun gear_discus spell_scroll_fireball spell_scroll_shield_bubble mana_crystal pal_treat_meadow mod_bouncer fusion_tome fusion_primer satchel_wood satchel_stone card_binder rpg_loot_chest',
     doors: 'gravity_switch gravity_relay key padlock_door logic_and logic_or logic_xor logic_not logic_latch logic_toggle logic_delay logic_pulse logic_timer logic_counter logic_random logic_sequencer logic_relay logic_compare logic_enemy_sensor logic_pressure_plate logic_item_plate logic_tripwire logic_bulb logic_buzzer logic_display logic_lever hub_portal link_door progress_door star_gate gateway_enter gateway_stand gateway_edge gateway_signal mv_gate mv_room vw_layer_door vw_shutter pz_room pz_plate pz_emitter pz_receiver',

@@ -41,15 +41,23 @@ export const KINDS = {
   wheels: { label: 'Wheels', none: 'Its own wheels' }, engine: { label: 'Engine', none: 'Its own engine' }, nitro: { label: 'Nitro', none: 'No nitro' },
   horn: { label: 'Horn', none: 'Its own horn' }, trail: { label: 'Trail', none: 'No trail' }, paint: { label: 'Paint', none: 'Its own paint' },
 };
+export const BODIES = { ladmobile: { label: 'Ladmobile' }, lassmobile: { label: 'Lassmobile' } }; // karts that can be unlocked as 'body:<piece id>'
 const LISTS = { wheels: WHEELS, engine: ENGINES, nitro: NITROS, horn: HORNS, trail: TRAILS, paint: SPECIAL };
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), has = (o, k) => !!o && Object.hasOwn(o, k);
 const paletteOf = (rec, id) => (has(rec?.palettes, id) ? { label: rec.palettes[id].name, colours: rec.palettes[id].colours } : null);
 // one part by kind and id, or null. rec: the maker's settings, for the palettes
 export const partOf = (kind, id, rec = null) => (has(LISTS, kind) && has(LISTS[kind], id) ? LISTS[kind][id] : kind === 'paint' ? paletteOf(rec, id) : null);
+// its name by key, 'body:ladmobile' included
+export const partName = (key, rec = null) => { const [kind, id] = String(key ?? '').split(':'); return (kind === 'body' ? has(BODIES, id) && BODIES[id] : partOf(kind, id, rec))?.label || (kind === 'paint' ? 'A paint that is gone' : 'Kart part'); };
 export const idsOf = (kind, rec = null) => [...Object.keys(LISTS[kind] || {}), ...(kind === 'paint' ? Object.keys(rec?.palettes || {}).filter((id) => !has(SPECIAL, id)) : [])];
 // a setup as it may be kept: one id for each kind that has something other than the kart's own
 export function cleanSetup(s, rec = null) { const o = {}; if (isObj(s)) for (const k in KINDS) if (typeof s[k] === 'string' && partOf(k, s[k], rec)) o[k] = s[k]; return o; }
 const hex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+// game, then level, then area: what he owns and the palettes join, a switch is the last one that says anything
+export function mergeKarts(...layers) {
+  const out = {}; for (const l of layers) if (isObj(l)) for (const [k, v] of Object.entries(l)) if (v != null) out[k] = k === 'owns' ? [...new Set([...(out.owns || []), ...v])] : k === 'palettes' ? { ...out.palettes, ...v } : v;
+  return out;
+}
 export function cleanKarts(r) { // the maker's settings as they may be stored or played; null when nothing is left
   if (!isObj(r)) return null; const out = {};
   if (typeof r.byUse === 'boolean') out.byUse = r.byUse; if (typeof r.anywhere === 'boolean') out.anywhere = r.anywhere;

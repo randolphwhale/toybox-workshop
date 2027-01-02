@@ -36,13 +36,13 @@ export class ShopHud {
   picture(it) {
     const id = it.give; if (this.pics.has(id)) return this.pics.get(id); this.pics.set(id, undefined);
     const done = (p) => { this.pics.set(id, p || null); }, def = this.ctx.registry?.getDef?.(id);
-    if (it.kind === 'gear') gearPicture(getWeapon(id.slice(5)), (p) => (p || !def ? done(p) : partPicture(def, done))); else if (it.kind === 'part' && def) partPicture(def, done); else done(null); return undefined;
+    if (it.kind === 'gear') gearPicture(getWeapon(id.slice(5)), (p) => (p || !def ? done(p) : partPicture(def, done))); else if (it.kind === 'part' && def) partPicture(def, done); else if (it.kind === 'kartPart') { const d = this.ctx.registry?.getDef?.('kart_part'), key = id.slice(5), colours = this.ctx.kartShed?.rec.palettes?.[key.slice(6)]?.colours; partPicture(d && { ...d, id: id, buildMesh: () => d.buildMesh({ type: 'kart_part', props: { gives: key, colours } }) }, done); } else done(null); return undefined;
   }
   paint(g, it, x, y, size) {
     const p = this.picture(it), k = size / 30; if (p) { cutout(g, p, x, y, size); return; }
     g.save(); g.translate(x, y); g.scale(k, k);
     if (it.kind === 'heart') { fill(g, C.cream, heart(0, 0, 30)); fill(g, C.redDark, heart(0, 1.2, 24)); face(g, C.red, heart(0, 0, 24)); g.strokeStyle = '#ffd0cc'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.arc(-4.4, -4, 4.4, 3.4, 4.7); g.stroke(); } else if (it.kind === 'key') counterIcon(g, 'key', 0, 0);
-    else if (p === null || !/^(gear|part)$/.test(it.kind)) { const mark = it.glyph || '\u2605'; fill(g, C.cream, disc(0, 0, 14.5)); face(g, hex(it.color), disc(0, 0, 12.4)); g.strokeStyle = tone(hex(it.color), 0.65); g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 10, 3.5, 4.5); g.stroke(); drawText(g, mark, 0, -8, { size: Math.min(1.15, 19 / Math.max(1, textWidth(mark))), align: 'center', color: C.white, weight: 3.4 }); }
+    else if (p === null || !/^(gear|part|kartPart)$/.test(it.kind)) { const mark = it.glyph || '\u2605'; fill(g, C.cream, disc(0, 0, 14.5)); face(g, hex(it.color), disc(0, 0, 12.4)); g.strokeStyle = tone(hex(it.color), 0.65); g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 10, 3.5, 4.5); g.stroke(); drawText(g, mark, 0, -8, { size: Math.min(1.15, 19 / Math.max(1, textWidth(mark))), align: 'center', color: C.white, weight: 3.4 }); }
     g.restore();
   }
   update() {

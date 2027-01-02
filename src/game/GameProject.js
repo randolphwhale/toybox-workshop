@@ -62,6 +62,7 @@ import { DEATH_RULES, cleanComeBack } from '../play/deathRule.js';
 import { eachInside } from '../parts/insideRules.js';
 import { cleanSpecies, mergeSpecies, asSpecies } from '../parts/speciesRules.js';
 import { cleanWardrobe } from './wardrobeRecord.js';
+import { cleanKarts } from './kartParts.js';
 import { LevelStore, minifyLevel, unminifyLevel } from '../core/LevelStore.js';
 import { readShare, exportGame as shareExportGame, ShareError } from '../core/share/index.js';
 
@@ -157,6 +158,7 @@ function wholeGame(op) {
   const health = isObj(op.health) && cleanHealth(op.health); if (health) o.health = health;
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
+  const karts = cleanKarts(op.karts); if (karts) o.karts = karts;
   const weapons = cleanWeapons(op.weapons); if (weapons) o.weapons = weapons;
   const species = cleanSpecies(op.species); if (species) o.species = species;
   if (DEATH_RULES.includes(op.onDeath)) o.onDeath = op.onDeath;

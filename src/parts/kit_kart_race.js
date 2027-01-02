@@ -24,6 +24,7 @@ import { box, surface } from '../collision/shapes.js';
 import { KART_TRIGGERS, KART_ACTIONS, registerKartVocab } from '../packs/heads/kart.js';
 import { showcase as ktShowcase, pieceGeom, localToWorld as ktWorld, dirToWorld as ktDir } from './kit_kart_track.js';
 import { rideBodyFields } from '../play/bouncy.js';
+import kartPart from './kartPart.js';
 
 const _a = new THREE.Vector3();
 const sfx = (ctx, n, o) => { try { ctx?.audio?.play?.(n, o || {}); } catch (e) {} };
@@ -681,6 +682,7 @@ const pickupDefs = KART_ITEM_LIST.map(([id, label, color, tip]) => ({
 
 // ================================================================== defs
 const defs = [
+  ...kartPart,
   controllerDef('kart_race_controller', 'Kart Race Controller', 'Start gate that runs a kart race: laps, rivals, items, countdown with rocket starts, positions, lap times and results. Races its kit track, numbered checkpoints, a named path or ribbon.', { mode: 'race' }, ['start', 'gate', 'laps', 'grand prix', 'countdown']),
   controllerDef('kart_gp_gate', 'Kart Grand Prix Gate', 'A race controller set up as a cup round: give 4 of them the same cup (rounds 1-4) in one level, or link levels with Next race level. Points 15-12-10-9-8-7-6-5-4-3-2-1, trophies.', { mode: 'gp', cup: 'Acorn Cup', round: 1 }, ['cup', 'gp', 'grand prix', 'points', 'trophy']),
   controllerDef('kart_time_trial_gate', 'Kart Time Trial Gate', 'Solo time trial with 3 Fizz Bottles, sector splits and your best ghost (shareable ghost codes; paste one as the staff ghost).', { mode: 'timetrial', laps: 3, racers: 1, intro: false }, ['time trial', 'ghost', 'record', 'solo']),
