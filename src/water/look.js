@@ -153,14 +153,14 @@ const FRAG = /* glsl */`
     if (uFree > 0.5) reach_ = 2.6; // one even colour, edge to edge
     float murk = 1.0 - exp(-(reach_ * 0.20 + 0.20) * uClear); col = mix(mix(uShal, uMid, smoothstep(0.05, 0.5, murk)), uDeep, smoothstep(0.45, 1.0, murk)); al = murk * 0.94; if (uFree > 0.5) { col = uMid; al = 0.62; }
     dye = exp(-reach_ * vec3(0.30, 0.07, 0.03) * uClear) * (1.0 + dapple(ride(spot.xz)) * up * near * 0.34 * exp(-low * 0.06) * smoothstep(0.0, 0.8, low)); stain = uFree > 0.5 ? 0.12 : 0.2 + smoothstep(0.1, 2.6, reach_) * 0.55;
-    al *= 1.0 - max(held * 0.42, own_ * 0.8); stain *= 1.0 - held; dye = mix(dye, vec3(0.86, 0.97, 1.0), held);
+    al *= 1.0 - max(held * 0.42, own_ * 0.93); stain *= 1.0 - held; dye = mix(dye, vec3(0.86, 0.97, 1.0), held);
     if (uGrade.w > 0.25) col *= 0.62;
     // ---- broad, barely there: lighter and darker water
     float wind = texture2D(uPic, (Q.xz + Q.y * vec2(0.7, -0.6)) / 37.0 + uTime * vec2(0.009, 0.005), 1.0).b; col *= 1.0 + (wind - 0.5) * 0.12;
     // ---- the world in it, mirrored: first a few steps along the mirrored look for what stands near, then whatever lies far off in that direction, else the plain sky
     vec3 B = normalize(N - tilt * mix(0.05, mix(0.17, 0.14, uFree), 1.0 - smoothstep(12.0, 75.0, dist))); if (dot(B, V) < 0.02) B = normalize(B + V * (0.02 - dot(B, V)));
     float nb = clamp(dot(B, V), 0.0, 1.0); vec3 R = reflect(-V, B); if (N.y > 0.5) R.y = abs(R.y); mir = skyAt(abs(R.y)); { float k = texture2D(uPic, R.xz / (abs(R.y) + 0.35) * 0.21 + vec2(0.31, 0.12) + uTime * 0.003, 2.0).b; mir = mix(mir * 0.92, uLow * 1.12, smoothstep(0.45, 0.85, k) * mix(0.80, 0.50, uFree)); } // soft clouds of light, for the ripples to break up
-    mir *= mix(1.0, 0.5, step(0.25, uGrade.w)); mirA = (0.13 + 0.87 * pow(1.0 - nb, 3.0)) * mix(0.84, 0.78, uFree);
+    mir *= mix(1.0, 0.5, step(0.25, uGrade.w)); mirA = (0.13 + 0.87 * pow(1.0 - nb, 3.0)) * mix(0.84, 0.78, uFree) * (1.0 - own_ * 0.7);
     if (uGrabOn > 0.5) {
       // the picture is found as in still water, and only then shaken by the ripples: looked up ripple by ripple it would fall apart into grains
       vec2 wide = texture2D(uPic, Q.xz / 31.0 + uTime * vec2(0.021, 0.013)).rg + texture2D(uPic, TILT * Q.xz / 23.0 + uTime * vec2(0.017, -0.024)).rg - 1.0; vec3 calm = vec3(wide.x, 0.0, wide.y) * W.y; calm.xz = unturned(calm.xz); // longer ripples than the surface shows: they give a mirrored tree its smooth, wavy edge
@@ -240,7 +240,7 @@ function surface(kind, U, back) {
         gl_FragColor.rgb = mix(gl_FragColor.rgb, max(mir, 0.0), mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
         if (failed(mir)) mir = uTop; if (failed(gl_FragColor.rgb) || max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) > 1e3) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
   };
-  mat.customProgramCacheKey = () => 'tbSea7' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = mat.userData.ownColours = true; return mat;
+  mat.customProgramCacheKey = () => 'tbSea8' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = mat.userData.ownColours = true; return mat;
 }
 // how far away the far side of the body is, for beforeFrame()
 function exitMaterial(kind, U) {

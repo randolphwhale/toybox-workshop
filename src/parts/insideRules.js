@@ -21,6 +21,7 @@ export const WHEN = {
   hit: 'It is hit or ground pounded',
   opened: 'It is opened',
   used: 'Lad uses it',
+  caught: 'Lad catches one',
   defeated: 'It is defeated',
   talked: 'Lad has talked to them',
   won: 'Lad beats them',
@@ -31,7 +32,7 @@ export const WHEN = {
   signal: 'A signal turns on',
 };
 // Triggers that can come again on the same piece. A broken crate or a beaten enemy is gone.
-export const REPEATS = new Set(['leaves', 'bumped', 'hit', 'used', 'talked', 'won', 'bought', 'timer', 'cleared', 'signal']);
+export const REPEATS = new Set(['caught', 'leaves', 'bumped', 'hit', 'used', 'talked', 'won', 'bought', 'timer', 'cleared', 'signal']);
 // The piece itself has nothing to show for these, so it shakes. That needs one that is drawn on its own, not as still scenery
 export const shakes = (def, props) => { const s = props?.$inside && !def?.foliage && insideOf(def, props); return holdsAny(s) && (s.hint || s.when === 'hit' || s.when === 'used'); };
 

@@ -54,6 +54,14 @@ const R = {
   // ===================== W3-11: names that used to be aliases now have their own voice =====================
   swing: (o, t, p) => { noise(o, t, { dur: 0.16, vol: 0.24, type: 'bandpass', f: 900 * p, f2: 2600 * p, q: 2.2, attack: 0.03 }); tone(o, t, { type: 'sine', f: 300 * p, f2: 180 * p, dur: 0.12, vol: 0.05 }); },
   slash: (o, t, p) => { noise(o, t, { dur: 0.12, vol: 0.26, type: 'highpass', f: 2600 * p, f2: 6000 * p, attack: 0.01 }); noise(o, t + 0.02, { dur: 0.08, vol: 0.14, type: 'bandpass', f: 1400 * p, q: 3 }); },
+  // the Fishing Rod (systems/fishing.js): all of it quiet, since he sits by still water. The splashes are the water's own
+  rod_cast: (o, t, p) => noise(o, t, { dur: 0.24, vol: 0.12, type: 'bandpass', f: 700 * p, f2: 2000 * p, q: 1.2, attack: 0.05 }),
+  rod_tick: (o, t, p) => noise(o, t, { dur: 0.05, vol: 0.08, type: 'bandpass', f: 1100 * p, q: 1.5 }),
+  rod_nibble: (o, t, p) => tone(o, t, { type: 'sine', f: 520 * p, f2: 380 * p, dur: 0.07, vol: 0.05, attack: 0.008 }),
+  rod_hook: (o, t, p) => { noise(o, t, { dur: 0.12, vol: 0.1, type: 'bandpass', f: 900 * p, f2: 2200 * p, q: 1.4, attack: 0.02 }); tone(o, t, { type: 'triangle', f: 392 * p, f2: 523 * p, dur: 0.12, vol: 0.07 }); },
+  rod_reel: (o, t, p) => { for (let i = 0; i < 2; i++) noise(o, t + i * 0.06, { dur: 0.018, vol: 0.045, type: 'bandpass', f: 1700 * p, q: 3 }); },
+  rod_snap: (o, t, p) => { noise(o, t, { dur: 0.05, vol: 0.16, type: 'bandpass', f: 2200 * p, f2: 900, q: 1 }); tone(o, t, { type: 'triangle', f: 330 * p, f2: 180 * p, dur: 0.16, vol: 0.07 }); },
+  rod_land: (o, t, p) => { for (const [i, f] of [392, 523, 659].entries()) tone(o, t + 0.1 + i * 0.09, { type: 'triangle', f: f * p, dur: 0.18, vol: 0.07, attack: 0.01 }); },
   // the Discus (systems/discus.js)
   disc_throw: (o, t, p) => { noise(o, t, { dur: 0.2, vol: 0.24, type: 'bandpass', f: 900 * p, f2: 2600 * p, q: 1.6, attack: 0.02 }); tone(o, t, { type: 'triangle', f: 420 * p, f2: 900 * p, dur: 0.12, vol: 0.09 }); },
   disc_throw_big: (o, t, p) => { noise(o, t, { dur: 0.32, vol: 0.28, type: 'bandpass', f: 600 * p, f2: 2800 * p, q: 1.3, attack: 0.03 }); tone(o, t, { type: 'triangle', f: 330 * p, f2: 990 * p, dur: 0.2, vol: 0.12 }); },

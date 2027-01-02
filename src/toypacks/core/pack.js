@@ -17,7 +17,7 @@ export default {
     // terrain and water tools
     // terrain: the prototype starts from the resizable block only (other shapes stay in the legacy library; old levels still load)
     'terrain_block',
-    'water_block', 'water_pond', 'water_lake', 'water_slope', 'water_hill', 'water_ring', 'water_river', 'water_ball', 'water_pipe', 'water_ocean', 'fish', 'waterfall',
+    'water_block', 'water_pond', 'water_lake', 'water_slope', 'water_hill', 'water_ring', 'water_river', 'water_ball', 'water_pipe', 'water_ocean', 'fish', 'gear_fishing_rod', 'waterfall',
     // logic, cutscenes, motion, gravity
     /^logic_/, 'wave_director', 'mutator_dice', 'camera_mark', 'cutscene_trigger', 'boss_intro_trigger', /^wave_/,
     'moving_platform', 'elevator', 'signal_platform', /^gravity_(?!planet$)/,

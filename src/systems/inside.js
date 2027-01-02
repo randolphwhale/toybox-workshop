@@ -19,7 +19,7 @@ import { partGroups } from '../core/LevelStore.js';
 // where it lands, so Lad always goes and picks it up himself, coins too. Only the coins of a box he bumps from below jump out of its top
 // and into his pocket. All state is plain fields of this system, so a checkpoint rewind puts it back.
 const G = 26, GROW = 0.3, LIFT = 1.1, STAGGER = 0.14, HOLD = 0.45, CALM = 1; // m/s2; seconds to full size; metres over the higher end; seconds between pieces, of a coin's rise, of peace after landing
-const DELAY = { leaves: 0.15, broken: 0.06, bumped: 0.08, defeated: 0.22, signal: 0.1, hit: 0.12, opened: 0, used: 0.15, talked: 0.1, won: 0.4, bought: 0.3, challenge: 0.1, timer: 0.1, cleared: 0.3 }; // the holder reacts first
+const DELAY = { leaves: 0.15, broken: 0.06, bumped: 0.08, defeated: 0.22, signal: 0.1, hit: 0.12, opened: 0, used: 0.15, caught: 0.4, talked: 0.1, won: 0.4, bought: 0.3, challenge: 0.1, timer: 0.1, cleared: 0.3 }; // the holder reacts first
 const DROP = 40, NEAR = 3; // how far down it may land; how much lower or higher than the holder's own ground still counts as beside it
 const TURNS = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI];
 const ROUND = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6); // every way a spin reaches

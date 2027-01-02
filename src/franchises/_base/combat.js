@@ -5,7 +5,8 @@
 import {drawString} from '../../systems/weaponMotion.js';
 import * as THREE from 'three';
 import { defineWeapon, defineProjectile, defineProp, getProjectile } from '../../systems/api.js';
-import { MUZZLES, PALETTES, arrowMesh, blasterMesh, boltMesh, bowMesh, corkMesh, discusFlying, discusMesh, hookMesh, malletMesh, pebbleMesh, shotgunMesh, slingshotMesh } from '../../gfx/weaponModels.js';
+import { MUZZLES, PALETTES, arrowMesh, blasterMesh, boltMesh, bowMesh, corkMesh, discusFlying, discusMesh, hookMesh, malletMesh, pebbleMesh, shotgunMesh, slingshotMesh, rodMesh } from '../../gfx/weaponModels.js';
+import { controlRod } from '../../systems/fishing.js';
 import { DiscusShot, DISCUS_ATTACKS, controlDiscus, discusOut } from '../../systems/discus.js';
 import { CRATE_PALETTE, SWORD_PALETTE, breakCrate, crateMesh, swordMesh as woodenSword } from '../../gfx/itemModels.js';
 
@@ -276,6 +277,12 @@ def({ id: 'discus', label: 'Discus', kind: 'ranged', color: 0xff6a3d, tags: ['di
   muzzle: [0, 0, 0.25], palette: PALETTES.discus, hideWash: true, picture: [1.1, 0, 0.5], buildMesh: discusMesh, grip: 'disc', control: controlDiscus, attacks: DISCUS_ATTACKS, isOut: discusOut });
 const discusSpec = { id: 'discus_shot', label: 'Discus in flight', speed: 0, gravity: 0, radius: 0.45, life: 30, pierce: 99, hit: { kind: 'blunt', damage: 1, knock: 5 }, color: 0xff6a3d };
 cartridges.push({ ...defineProjectile(discusSpec), props: {}, buildMesh: (part) => discusFlying(part, discusSpec.radius), create: (part, ctx) => new DiscusShot(part, ctx, getProjectile('discus_shot')) });
+
+// The Fishing Rod runs its own buttons too (systems/fishing.js). The fish are a piece of their own (parts/fish.js)
+def({ id: 'fishing_rod', label: 'Fishing Rod', kind: 'tool', color: 0xff9d0a, tags: ['fishing', 'water', 'tool', 'toy'],
+  description: 'Hold Attack to aim at the water and let go to cast. When the float goes under, press Attack, then hold it to reel in.',
+  palette: PALETTES.rod, hideWash: true, picture: [0, -0.6, 0.5], buildMesh: rodMesh, control: controlRod,
+  attacks: { singles: [['rodCast', [['attack']], 'Hold to aim, let go to cast'], ['rodReel', [['attack']], 'Hold to reel in']] } });
 
 export const weapons = W;
 

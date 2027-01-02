@@ -6,6 +6,7 @@ import * as Blaster from '../successor/models/pieces/gear_base_toy_blaster.js';
 import * as Hook from '../successor/models/pieces/gear_base_grappling_hook.js';
 import * as Pump from '../successor/models/pieces/gear_gallery_pump.js';
 import * as Disc from '../successor/models/pieces/gear_discus.js';
+import * as RodM from '../successor/models/pieces/gear_fishing_rod.js';
 import { gameMaterial } from './modelMaterial.js';
 import { pumpAt } from '../play/player/weaponStance.js';
 // The approved Bow, Slingshot, Squeaky Mallet, Toy Blaster, Grappling Hook and Boardwalk Shotgun in the game and the editor.
@@ -14,7 +15,7 @@ import { pumpAt } from '../play/player/weaponStance.js';
 // What Lad holds has live(s): the moving parts, set every frame by systems/loadout.js. s = { charge: 0..1, shot: seconds since the last
 // shot, hold: seconds the button is down, hit: seconds since a blow landed, hook: where the hook is in the weapon's own space, or null,
 // aim: he is aiming }
-export const PALETTES = { bow: Bow.palette, slingshot: Sling.palette, mallet: Mallet.palette, blaster: Blaster.palette, hook: Hook.palette, shotgun: Pump.palette, discus: Disc.palette };
+export const PALETTES = { bow: Bow.palette, slingshot: Sling.palette, mallet: Mallet.palette, blaster: Blaster.palette, hook: Hook.palette, shotgun: Pump.palette, discus: Disc.palette, rod: RodM.palette };
 const { clamp, smoothstep } = THREE.MathUtils, step = (a, b, x) => smoothstep(x, a, b);
 
 // Shapes that every copy uses are never freed with one of them. A shape is such a one when a second copy has the very same.
@@ -70,6 +71,8 @@ export const shotgunMesh = piece('shotgun', Pump, (o) => {
 export const discusMesh = piece('discus', Disc, (o) => {
   const w = ready('discus', Disc.weapon, o), d = w.getObjectByName('disc'); d.position.x = 0.06; w.live = ({ out }) => { d.visible = !out; }; return w;
 });
+// the rod bends, so its pole is its own; the line and the float belong to systems/fishing.js
+export const rodMesh = piece('rod', RodM, (o) => { const w = ready('rod', RodM.weapon, o); w.traverse((q) => { if (q.isMesh) q.geometry.userData = { ...q.geometry.userData, shared: false }; }); return w; });
 // the flying one: flat, turning on its node 'discSpin'. 'discWhirl' are the white streaks that go round it while it hovers
 let WHIRL;
 export function discusFlying(part, r) {
