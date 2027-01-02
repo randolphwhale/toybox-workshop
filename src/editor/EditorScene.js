@@ -59,7 +59,7 @@ function frameMat(color, opacity = 0.95) {
   return frameMats.get(k);
 }
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
-const _one = new THREE.Vector3(1, 1, 1);
+const _one = new THREE.Vector3(1, 1, 1), _wide = new THREE.Box3();
 // chunky box frame (12 thin bars) with origin at bottom-centre
 export function makeFrame(w, h, d, color, t = 0.06, opacity = 0.95) {
   const g = new THREE.Group(); const m = frameMat(color, opacity);
@@ -261,7 +261,7 @@ export class EditorScene {
   cullForRay(ray, models, far = Infinity) {
     if (models.length < 40) return models;
     const out = []; const v = new THREE.Vector3();
-    for (const m of models) { const e = this.entries.get(m.userData.partId); if (!e) { out.push(m); continue; } const b = this.boxFor(e); if (b.containsPoint(ray.origin) || (ray.intersectBox(b, v) && v.distanceTo(ray.origin) <= far)) out.push(m); }
+    for (const m of models) { const e = this.entries.get(m.userData.partId); if (!e) { out.push(m); continue; } const b = e.pad ? _wide.copy(this.boxFor(e)).expandByScalar(e.pad) : this.boxFor(e); if (b.containsPoint(ray.origin) || (ray.intersectBox(b, v) && v.distanceTo(ray.origin) <= far)) out.push(m); }
     return out;
   }
   // models whose bounding box overlaps an XZ rectangle and starts below `maxY`
@@ -534,9 +534,18 @@ export class EditorScene {
     if (!joins) return; (this.joinHot ||= new Map()).set(id, performance.now()); this.joinDirty = true;
     const s = this.joined?.get(id); if (s) this.dropJoin(s);
   }
+  // A click on a joined planet, or something put down on it, meets its real surface, and the piece that is nearest there answers
+  pickPlanet(c, model) {
+    const lead = this.entries.get(c.lead.id), meshes = [], J = c.shape, v = new THREE.Vector3(), N = new THREE.Matrix3(), I = new THREE.Matrix3(); model.traverse((o) => { if (o.isMesh && o.name !== 'grass-blades') { const box = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position); meshes.push([o, box]); } });
+    let asked = '', found = []; const ask = (rc) => { const key = [...rc.ray.origin, ...rc.ray.direction, rc.near, rc.far].join(); if (key === asked) return found; asked = key; found = []; lead.holder.updateWorldMatrix(true, true);
+      for (const [o, box] of meshes) { const was = o.geometry.boundingBox, hits = []; o.geometry.boundingBox = box; THREE.Mesh.prototype.raycast.call(o, rc, hits); o.geometry.boundingBox = was; N.getNormalMatrix(o.matrixWorld); const turn = -partYaw(c.lead), a = Math.cos(turn), b = Math.sin(turn);
+        for (const h of hits) { v.copy(h.point).sub(lead.holder.position); v.set(v.x * a + v.z * b, v.y, -v.x * b + v.z * a); found.push({ ...h, whose: J.owner(v), up: h.face.normal.clone().applyMatrix3(N).normalize() }); } } return found; };
+    c.members.forEach((p, i) => { const e = this.entries.get(p.id); let first = true; e.pad = J.members[i].edge; e.model.traverse((o) => { if (!o.isMesh || Object.hasOwn(o, 'raycast') || meshes.some(([m]) => m === o)) return; o.userData.pick = true;
+      o.raycast = first ? (rc, out) => { for (const h of ask(rc)) if (h.whose === i) out.push({ ...h, object: o, face: { ...h.face, normal: h.up.clone().applyMatrix3(I.setFromMatrix4(o.matrixWorld).invert()) } }); } : () => {}; first = false; }); });
+  }
   dropJoin(s) {
     s.model.removeFromParent(); s.model.traverse((o) => o.geometry?.dispose());
-    for (const id of s.ids) { if (this.joined.get(id) === s) this.joined.delete(id); const e = this.entries.get(id); if (e) for (const o of e.model.children) { o.visible = true; delete o.userData.inJoin; } }
+    for (const id of s.ids) { if (this.joined.get(id) === s) this.joined.delete(id); const e = this.entries.get(id); if (!e) continue; for (const o of e.model.children) { o.visible = true; delete o.userData.inJoin; } e.pad = 0; e.model.traverse((o) => { if (o.userData.pick) { delete o.userData.pick; delete o.raycast; } }); }
   }
   // A level that has just opened: its land waits for the pieces that are still loading or have yet to lie along their path, or it would all be worked out again
   opening() {
@@ -560,7 +569,7 @@ export class EditorScene {
       model.traverse((o) => { o.raycast = () => {}; o.userData.partId = c.lead.id; if (o.geometry) o.geometry.boundingBox = new THREE.Box3(); }); // an empty box: the lead still measures as itself
       const s = { sig: c.sig, ids, model };
       for (const id of ids) { const e = this.entries.get(id); if (!e.merged) { e.merged = true; try { mergeStatic(e.model); } catch (err) { console.warn('[editor] merge failed for', e.part.type, err); } } for (const o of e.model.children) { o.visible = false; o.userData.inJoin = true; } this.joined.set(id, s); }
-      lead.model.add(model); touch(lead.holder);
+      lead.model.add(model); touch(lead.holder); if (c.planet) this.pickPlanet(c, model);
     }
     this._joinStill = hot.size + ':' + this.joined.size;
   }
