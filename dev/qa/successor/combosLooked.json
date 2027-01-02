@@ -1,7 +1,7 @@
 {
  "brick_block": {
-  "shows": "colour color, colour mortar, size xyz",
-  "found": "Every size, tint and colour: right. Larger ones have more bricks. Black and white keep their joints and shade."
+  "shows": "colour color, colour mortar, size uniform",
+  "found": "Small, as placed and large: one block whose bricks grow with it, whole from above and below, in every wash and colour"
  },
  "bush_hideout": {
   "shows": "colour leaves, size xyz",
@@ -188,8 +188,8 @@
   "found": "Right at every size. Black, white and clashing colours each show on their own part; the cork follows the boards and the pins follow the roof. The papers keep their colours."
  },
  "waypost": {
-  "shows": "colour light, colour paint, colour timber, colour stone, size uniform",
-  "found": "Every size and colouring drawn from above and below. The iron of the lantern keeps its own colour, the light and its glow follow the picked one, and nothing is missing or cut through. No faults seen."
+  "shows": "look=signpost/globe/kiosk/gargoyle, colour light, colour paint, colour timber, colour stone, colour sea, colour land, colour hide, size uniform",
+  "found": "Four looks in three sizes and painted black, white and clashing: whole from above and below; the one at the counter and the brass keep their own colours"
  },
  "wooden_crate": {
   "shows": "colour wood, size uniform",

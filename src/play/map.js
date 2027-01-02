@@ -47,18 +47,21 @@ export function createMap(ctx) {
     // Wayposts with a network's name lead only to each other, and only from one of them. Those without one are the common network
     get network() { return netOf(M.postHere()?.part); },
     posts() {
-      if (!on || cfg.travel === 'off') return []; const at = M.postHere(), net = netOf(at?.part), out = things().filter((e) => e.isWaypost && e.alive !== false && M.lit(e) && netOf(e.part) === net).map((e) => ({ key: idOf(e), label: e.label, pos: e.pos, yaw: e.yaw, near: e === at })).sort((a, b) => a.near - b.near);
+      if (!on || cfg.travel === 'off') return []; const at = M.postHere(), net = netOf(at?.part), out = things().filter((e) => e.isWaypost && e.alive !== false && M.lit(e) && netOf(e.part) === net).map((e) => ({ key: idOf(e), label: e.label, pos: e.pos, yaw: e.yaw, near: e === at, entity: e })).sort((a, b) => a.near - b.near);
       const R = ctx.gameInfo?.runner; if (R?.levelFor && cfg.reach !== 'area') for (const k of Object.keys(store())) { // those of the other levels of the game
         const [id, room] = k.split('/'); if (k === key || (cfg.reach === 'level' && id !== key.split('/')[0]) || !postsIn(k).length || !R.levelExists?.(id) || !R.isUnlocked?.(id)) continue; const l = R.levelFor(id), parts = !room || currentRoom(l) === room ? l?.parts : areaOf(l, room)?.level?.parts;
-        for (const q of parts || []) if (POSTS.includes(q?.type) && netOf(q) === net && postsIn(k).includes(String(q.id))) out.push({ key: k + ':' + q.id, label: q.props?.name || 'Village Square', level: id, area: room || null, name: (room && room !== 'main' && areaOf(l, room)?.label) || R.levelName?.(id) || l.name, at: { pos: q.pos, yaw: ((+q.yaw || 0) * Math.PI) / 180 } });
+        for (const q of parts || []) if (POSTS.includes(q?.type) && netOf(q) === net && postsIn(k).includes(String(q.id))) out.push({ key: k + ':' + q.id, label: q.props?.name || 'Village Square', level: id, area: room || null, wings: q.props?.look === 'gargoyle' ? q : null, name: (room && room !== 'main' && areaOf(l, room)?.label) || R.levelName?.(id) || l.name, at: { pos: q.pos, yaw: ((+q.yaw || 0) * Math.PI) / 180 } });
       }
       return out;
     },
     mayTravel() { const p = ctx.player; if (!on || cfg.travel === 'off') return 'There is no travelling here'; if (!p || p.dead) return 'Not now'; if (p.mounted) return 'Get off first'; if (cfg.travel === 'post' && !M.atPost()) return 'Stand at a Waypost first'; return null; },
     travel(post) {
       const p = ctx.player; if (!post || M.mayTravel()) return false; const from = post.at || post, y = from.yaw || 0, q = Array.isArray(from.pos) ? { x: from.pos[0], y: from.pos[1], z: from.pos[2] } : from.pos, to = { x: q.x + Math.sin(y) * 1.8, y: q.y + 0.1, z: q.z + Math.cos(y) * 1.8 };
-      if (post.level) return !!ctx.gameInfo.runner.travelTo('game:' + post.level, { ...(post.area ? { area: post.area, keepRun: post.level === ctx.gameInfo.levelId } : {}), spawn: { pos: [to.x, to.y, to.z], yaw: y } });
-      const spot = p.pos.clone().set(to.x, to.y, to.z); ctx.particles?.burst?.('poof', p.pos.clone(), { count: 14 }); p.teleport(spot, y); ctx.particles?.burst?.('sparkle', spot.clone().setY(spot.y + 1), { count: 24 }); ctx.audio?.play?.('whoosh'); ctx.events?.emit?.('travel', { to: post.key }); return true;
+      const leave = () => !!ctx.gameInfo.runner.travelTo('game:' + post.level, { ...(post.area ? { area: post.area, keepRun: post.level === ctx.gameInfo.levelId } : {}), spawn: { pos: [to.x, to.y, to.z], yaw: y } });
+      const spot = p.pos.clone().set(to.x, to.y, to.z), told = () => ctx.events?.emit?.('travel', { to: post.key });
+      // some Wayposts have a way of their own (the gargoyle of parts/waypost.js)
+      if ((M.postHere() || post.entity)?.carry?.(post, { spot, yaw: y, leave, told })) return true;
+      if (post.level) return leave(); ctx.particles?.burst?.('poof', p.pos.clone(), { count: 14 }); p.teleport(spot, y); ctx.particles?.burst?.('sparkle', spot.clone().setY(spot.y + 1), { count: 24 }); ctx.audio?.play?.('whoosh'); told(); return true;
     },
     update(dt) { if (!on) return; if ((wait -= dt) <= 0) { wait = 0.2; const p = ctx.player; if (p?.pos && !p.dead && cfg.fog && !rooms()) M.look(p.pos, SIGHT); } if ((saveIn -= dt) <= 0) { saveIn = 2; keep(); } },
     dispose: keep,

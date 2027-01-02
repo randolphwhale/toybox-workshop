@@ -3,7 +3,7 @@ import {palette,coverage} from '../gfx/appearance.js';
 import {colourFamilies,recolouring,shiftColour,paletteShift,slotDesign} from '../gfx/paletteShades.js';
 // Appearance section (props panel). Successor layout, top to bottom:
 // - the piece's own look options (def.appearanceOptions: [{key, label, options: [[value, word], ...], tip}]), as word toggles;
-// - Colours, on a flat painter's palette: thumb hole on the right, one paint blob per colour in a half circle on the left. Pieces with a designed palette (def.palette: [{key, label, design(part)}])
+// - Colours, on a flat painter's palette: thumb hole on the right, one paint blob per colour in a half circle on the left. Pieces with a designed palette (def.palette: [{key, label, design(part), when?(part)}])
 //   show those few colours. Other successor pieces show their main colours, worked out from the model. Either way the close
 //   shades follow (gfx/paletteShades.js, stored in $look.palette). Pieces only in the legacy library, and pieces with
 //   def.manyColours but no palette, show every colour of their materials (stored in $look.colors, as before). Click a blob to change it; the small arrow puts it back;
@@ -24,7 +24,7 @@ const CSS=`
 .tb-paints.small .undo{width:15px;height:15px;font-size:9px;line-height:15px}
 .tb-paints .none{position:absolute;left:12%;top:50%;width:50%;transform:translateY(-50%);font:700 12px/1.35 var(--font,system-ui);color:var(--ink2,#5b6488)}
 .tb-paint input[type=color]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:50%;top:100%}
-.tb-wordtoggle{display:inline-flex;border-radius:10px;background:var(--soft,#f1f4fa);padding:3px;gap:3px}
+.tb-wordtoggle{display:inline-flex;flex-wrap:wrap;max-width:100%;box-sizing:border-box;border-radius:10px;background:var(--soft,#f1f4fa);padding:3px;gap:3px}
 .tb-wordtoggle button{border:0;border-radius:8px;padding:6px 14px;background:transparent;font:800 12px/1 var(--font,system-ui);color:var(--ink2,#4a5578);cursor:pointer}
 .tb-wordtoggle button.on{background:#fff;color:var(--ink,#2a3252);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .tb-apsub{font:800 11px/1 var(--font,system-ui);text-transform:uppercase;letter-spacing:.6px;color:var(--ink3,#7a84a3);margin:10px 0 6px}`;
@@ -131,6 +131,7 @@ export const appearance = {
     const setOn=(on,fn,label)=>c.set('$look',(old,part)=>{const i=byId.get(part.id);return on.includes(i)?fn(old,i):old;},label);
     const slots=new Map(), listed=new Map(named.map(i=>[i,new Set()])); // listed: the material colours a named piece's blobs stand for
     for(const i of named)for(const slot of c.defs[i].palette){
+      if(slot.when&&!slot.when(c.parts[i]))continue; // a colour only some looks of the piece have
       const id=slot.key+'|'+slot.label, design=slotDesign(slot,c.parts[i]), family=slot.shades?[design,...slot.shades.map(h=>h.slice(1).toLowerCase())]:[];
       if(!slots.has(id))slots.set(id,{slot,design,on:new Map()});
       slots.get(id).on.set(i,family); family.forEach(k=>listed.get(i).add(k));

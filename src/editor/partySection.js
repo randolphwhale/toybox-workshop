@@ -11,13 +11,13 @@ import { statsOf } from '../core/stats.js';
 import { MOMENTS, NAMED, cleanBuffs, cleanSays } from '../core/party.js';
 import { openMemberMenu } from './wardrobe/MemberMenu.js';
 
-const only = (c) => c.parts.length === 1 && c.parts[0].type === 'party_member', props = (c) => c.parts[0].props || {}, bodyOf = (c) => (props(c).who === 'lad' ? 'lad' : 'lass');
+const one = (c) => c.parts.length === 1, only = (c) => one(c) && c.parts[0].type === 'party_member', keeper = (c) => one(c) && c.parts[0].type === 'waypost' && c.parts[0].props?.look === 'kiosk' && c.parts[0].props?.staffed !== false, /* the one behind the counter of a map stand */ props = (c) => c.parts[0].props || {}, bodyOf = (c) => (props(c).who === 'lad' ? 'lad' : 'lass');
 const put = (c, next, label) => c.ed.history.push(new PatchParts(c.parts.map((x) => ({ id: x.id, patch: { props: x.props || {} } })), c.parts.map((x) => { const p = { ...x.props, ...next }; for (const k in p) if (p[k] == null || (Array.isArray(p[k]) && !p[k].length)) delete p[k]; return { id: x.id, patch: { props: p } }; }), label));
 const clothes = {
-  id: 'memberClothes', title: 'Clothes', icon: 'costume', order: 1, startsOpen: true, color: '#ff8a3d', appliesTo: only, isOn: (c) => c.has('wear') || c.has('outfit'),
+  id: 'memberClothes', title: 'Clothes', icon: 'costume', order: 1, startsOpen: true, color: '#ff8a3d', appliesTo: (c) => only(c) || keeper(c), isOn: (c) => c.has('wear') || c.has('outfit'),
   summary: (c) => { const o = outfitsHere()[props(c).outfit]; return o ? o.name : props(c).wear ? 'Their own' : bodyOf(c) === 'lass' ? 'As Lass' : 'As Lad'; },
   render(el, c) {
-    const p = props(c), name = p.name || 'Robin'; el.append(h('button', { class: 'tb-act primary', style: { width: '100%' }, 'data-open': 'member-clothes', html: icon('costume', 16) + ' Choose clothes\u2026', onclick: () => openMemberMenu(c.ed, { id: c.parts[0].id, who: bodyOf(c), name }) }));
+    const p = props(c), name = keeper(c) ? 'the map keeper' : p.name || 'Robin'; el.append(h('button', { class: 'tb-act primary', style: { width: '100%' }, 'data-open': 'member-clothes', html: icon('costume', 16) + ' Choose clothes\u2026', onclick: () => openMemberMenu(c.ed, { id: c.parts[0].id, who: bodyOf(c), name }) }));
   },
 };
 const buffs = {

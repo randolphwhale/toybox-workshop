@@ -232,7 +232,7 @@ function later(ctx, seconds, fn) {
   let t = seconds, off = null; const sys = { name: 'later', update(dt) { t -= dt; if (t > 0) return; t = Infinity; try { off?.(); } catch (e) {} fn(); } };
   off = ctx.registerSystem?.(sys, { phase: 'post', name: 'later', builtin: true, pausable: true });
 }
-function fadeTo(ctx, v) {
+export function fadeTo(ctx, v) {
   if (!hasDom()) return; const sys = fixtureSystem(ctx);
   if (!sys.fade) { const el = sys.fade = document.createElement('div'); el.className = 'play-only'; el.style.cssText = 'position:fixed;inset:0;background:#120a1a;opacity:0;transition:opacity .55s;pointer-events:none;z-index:25'; (document.getElementById('ui') || document.body).appendChild(el); void el.offsetWidth; }
   sys.fade.style.opacity = String(v);
