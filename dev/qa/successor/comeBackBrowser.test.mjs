@@ -18,15 +18,15 @@ const levelPanel = async () => { await ev(() => { app.editor.clearSelection(); a
 try {
   await test('the whole game: every level, or kind by kind', async () => {
     await ev((l) => { const B = window.__tbGameBoard; B.newGame({ title: 'Come back' }); B.openGameBoard(app.editor); B.openSheet('saves'); }, L); await sleep(900); root = '.gb-td-right';
-    let s = await see(); assert.equal(s.preset, ''); assert.deepEqual(Object.values(s.rows), ['', '', '', '', '']); await click('currency', 'stay'); s = await see(); assert.equal(s.rows.currency, 'stay'); assert.equal(s.rows.enemies, ''); assert.match(s.note, /every level/);
+    let s = await see(); assert.equal(s.preset, ''); assert.deepEqual(Object.values(s.rows), ['', '', '', '', '', '']); await click('currency', 'stay'); s = await see(); assert.equal(s.rows.currency, 'stay'); assert.equal(s.rows.enemies, ''); assert.match(s.note, /every level/);
     assert.deepEqual(await ev(() => window.__tbGameBoard.currentGame().options.comeBack), { currency: 'stay' }); await ev(() => document.querySelector('.gb-td-right .cb-kinds').scrollIntoView({ block: 'center' })); await shot('game');
-    await click('currency', 'stay'); assert.equal((await see()).rows.currency, ''); await click('preset', 'keep'); assert.deepEqual(Object.values((await see()).rows), Array(5).fill('stay')); await click('enemies', 'back'); s = await see(); assert.equal(s.rows.enemies, 'back'); assert.equal(s.cut, 0);
+    await click('currency', 'stay'); assert.equal((await see()).rows.currency, ''); await click('preset', 'keep'); assert.deepEqual(Object.values((await see()).rows), Array(6).fill('stay')); await click('enemies', 'back'); s = await see(); assert.equal(s.rows.enemies, 'back'); assert.equal(s.cut, 0);
   });
   await test('a level: what the game says, its own, the way back, a preset', async () => {
     root = 'body'; await ev(() => { const B = window.__tbGameBoard; B.editLevel(Object.keys(B.currentGame().levels)[0]); }); await sleep(900); await ev(() => window.__tbGameBoard.closeGameBoard()); await levelPanel();
     let s = await see(); assert.equal(s.preset, ''); assert.equal(s.rows.enemies, 'back'); assert.equal(s.rows.currency, 'stay'); assert.match(s.note, /^Enemies go back.*Everything else stays/); assert.equal(s.cut, 0); await shot('level-game');
     await click('currency', 'back'); assert.deepEqual(await level(), { onDeath: null, comeBack: { currency: 'back' } }); await ev(() => document.querySelector('[data-comeback=currency] .dy-back').click()); await sleep(300); assert.deepEqual(await level(), { onDeath: null, comeBack: null });
-    await click('preset', 'checkpoint'); s = await see(); assert.equal(s.preset, 'checkpoint'); assert.deepEqual(Object.values(s.rows), Array(5).fill('back')); await click('currency', 'stay'); assert.deepEqual(await level(), { onDeath: 'checkpoint', comeBack: { currency: 'stay' } }); assert.match((await see()).note, /^Currency stays/); await shot('level');
+    await click('preset', 'checkpoint'); s = await see(); assert.equal(s.preset, 'checkpoint'); assert.deepEqual(Object.values(s.rows), Array(6).fill('back')); await click('currency', 'stay'); assert.deepEqual(await level(), { onDeath: 'checkpoint', comeBack: { currency: 'stay' } }); assert.match((await see()).note, /^Currency stays/); await shot('level');
     await click('currency', 'back'); assert.deepEqual(await level(), { onDeath: 'checkpoint', comeBack: null }); await ev(() => app.editor.undo()); await sleep(300); assert.deepEqual((await level()).comeBack, { currency: 'stay' });
   });
   await test('one placed piece', async () => {
