@@ -565,8 +565,8 @@ export class EditorScene {
     for (const c of want.values()) {
       if (!force && c.planet && performance.now() - now > 60) { this.joinDirty = true; break; } // (the next one in the next frame: a level full of them opens without standing still)
       const lead = this.entries.get(c.lead.id), ids = c.members.map((p) => p.id); let model;
-      try { model = c.planet ? joinedPlanet(c, (p) => dressed(p, this.defOf(p), this.kit), 'editor') : this.defOf(c.lead).buildMesh(c.lead, this.kit, c.blocks); } catch (err) { console.warn('[editor] terrain joins', err); continue; }
-      if (!c.planet) dress(model, c.lead.props?.$look, false, this.defOf(c.lead), c.lead); model.name = 'joined'; model.userData.partId = c.lead.id;
+      try { model = c.planet ? joinedPlanet(c, (p) => this.defOf(p).buildMesh(p, this.kit)) : this.defOf(c.lead).buildMesh(c.lead, this.kit, c.blocks); } catch (err) { console.warn('[editor] terrain joins', err); continue; }
+      dress(model, c.lead.props?.$look, false, this.defOf(c.lead), c.lead); model.name = 'joined'; model.userData.partId = c.lead.id;
       model.traverse((o) => { o.raycast = () => {}; o.userData.partId = c.lead.id; if (o.geometry) o.geometry.boundingBox = new THREE.Box3(); }); // an empty box: the lead still measures as itself
       const s = { sig: c.sig, ids, model };
       for (const id of ids) { const e = this.entries.get(id); if (!e.merged) { e.merged = true; try { mergeStatic(e.model); } catch (err) { console.warn('[editor] merge failed for', e.part.type, err); } } for (const o of e.model.children) { o.visible = false; o.userData.inJoin = true; } this.joined.set(id, s); }

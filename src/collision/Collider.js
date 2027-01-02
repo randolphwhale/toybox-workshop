@@ -458,6 +458,7 @@ export class Collider {
   // Centre + 8 points at r/2 + 16 points at 0.97 r (features narrower than ~r/4 can slip between samples; the mover's
   // exact profile scan in CollisionWorld._fieldDisc covers the body itself).
   fieldDiscHit(lx, lz, r, lo, hi, sweep = false) {
+    if (this._tb && hi > lo && this._clearOf(lx, lz, (lo + hi) / 2, Math.hypot(r, (hi - lo) / 2))) return false;
     for (let ring = 0; ring < 3; ring++) {
       const rr = ring === 0 ? 0 : ring === 1 ? r * 0.5 : sweep ? r : r * 0.97, n = ring === 0 ? 1 : ring === 1 ? 8 : 16;
       for (let i = 0; i < n; i++) {

@@ -1,5 +1,5 @@
 // Which pieces that were made into planets are one planet together (play/joinedShape.js). Pieces join when they touch, both have "Join
-// touching planets" on, and nothing in the level can move, hide or remove one of them without the others.
+// touching planets" on, both are terrain of the same colour and style, and nothing in the level can move, hide or remove one of them without the others.
 //
 //   planetSets(parts, defOf, { skip, fate }) -> [{ lead, members: [part], shape, settings, places, rigid, sig, planet: true }]
 //     lead: the lowest of them. The shape, in metres, is in its frame.    settings: the pull of the whole, which is that of the largest piece
@@ -10,13 +10,19 @@ import { partYaw } from '../core/math.js';
 import { joinedShape, settled } from '../play/joinedShape.js';
 import { planetShape } from '../play/planetShapes.js';
 import { planetOf, planetSize, turnsEnemies, uncoupled } from '../play/surfaceMoon.js';
-import { PULL } from '../play/pull.js';
+import { PULL, planetsJoin } from '../play/pull.js';
 import { planetStand } from '../play/planetUp.js';
+import { grassFacesOf } from '../gfx/terrainBlock.js';
 import { fatesOf } from './fates.js';
 import { goesWith, rigidNames } from './stays.js';
 
 const BALL = 'gravity_planetoid', TOUCH = 0.03, r5 = (v) => Math.round(v * 1e5) / 1e5;
-export const joinsPlanets = (part, def) => part?.props?.planetJoin === true && !part.props.coreOnly && (part.type === BALL || !!def?.planetKind && !!planetOf(def, part));
+// What has to be equal: grass all round or bare earth all round, and every colour and look the maker gave it. null: grass on some sides only
+function styleOf(part, def) {
+  const pr = part.props || {}, { passage, radius, ...seen } = (pr.$look && typeof pr.$look === 'object' ? pr.$look : {}), faces = Array.isArray(pr.grass) ? grassFacesOf(pr.grass) : null, some = def.grassFaces && faces && faces.length && faces.length < 6 && !(faces.length === 1 && faces[0] === 'top');
+  return some ? null : JSON.stringify([faces && !faces.length ? 'earth ' + (pr.sides === 'v1' ? 'v1' : 'v2') : 'grass', pr.paletteWash ?? def.props?.paletteWash?.default ?? null, Object.entries(seen).sort(([a], [b]) => (a < b ? -1 : 1))]);
+}
+export const joinsPlanets = (part, def) => planetsJoin(def) && part?.props?.planetJoin === true && !part.props.coreOnly && (part.type === BALL || !!def?.planetKind && !!planetOf(def, part));
 
 const OTHER = new Set([...PULL, 'planetJoin', 'gravityUncoupled', '$look', '$motion', '$group', '$hidden', '$lock', '$layer', '$pid', '$tags', '$order']); // what its shape does not depend on
 const made = new WeakMap();
@@ -46,7 +52,7 @@ const KEPT = new Map(); // the shape of a set, for as long as it is asked for: t
 export function planetSets(parts, defOf, { skip, fate } = {}) {
   const own = parts.filter((p) => joinsPlanets(p, defOf(p)) && !skip?.(p)); if (own.length < 2) return [];
   const rigid = rigidNames(parts), kinds = new Map();
-  for (const p of own) { const look = p.props.$look; if (look?.invisible || look?.channel || look?.passage) continue; const go = goesWith(p, rigid, fate); if (!go) continue; const k = JSON.stringify([go, uncoupled(p)]); if (!kinds.has(k)) kinds.set(k, []);
+  for (const p of own) { const look = p.props.$look; if (look?.invisible || look?.channel || look?.passage) continue; const go = goesWith(p, rigid, fate); if (!go) continue; const style = styleOf(p, defOf(p)); if (!style) continue; const k = JSON.stringify([go, uncoupled(p), style]); if (!kinds.has(k)) kinds.set(k, []);
     const b = bodyOf(p, defOf(p)); kinds.get(k).push({ ...b, p, pos: p.pos, turn: partYaw(p), far: Math.hypot(...b.box.size) / 2 + Math.hypot(...b.box.at) }); }
   const out = [];
   for (const [key, list] of kinds) {
@@ -59,7 +65,7 @@ export function planetSets(parts, defOf, { skip, fate } = {}) {
       const places = set.map((m) => { const x = m.pos[0] - L.pos[0], z = m.pos[2] - L.pos[2]; return { pos: [x * c - z * s, m.pos[1] - L.pos[1], x * s + z * c].map(r5), turn: r5(m.turn - L.turn) }; });
       const body = JSON.stringify(set.map((m, i) => [m.key, places[i]])); let shape = KEPT.get(body); if (!shape) { if (KEPT.size > 60) KEPT.delete(KEPT.keys().next().value); KEPT.set(body, shape = joinedShape(settled(set.map((m, i) => ({ ...m, ...places[i] }))))); }
       const settings = Object.fromEntries(PULL.map((k) => [k, most.p.props?.[k]]).filter(([, v]) => v !== undefined)); settings.enemies = turnsEnemies(most.p.props, most.p);
-      out.push({ planet: true, lead: L.p, members: set.map((m) => m.p), shape, places, most: most.p, settings, loose: uncoupled(L.p), rigid: !!JSON.parse(key)[0][0], sig: JSON.stringify(['planet', L.p.id, L.p.scale, key, set.map((m) => [m.p.id, m.p.props.$look]), body]) });
+      out.push({ planet: true, lead: L.p, members: set.map((m) => m.p), shape, places, most: most.p, earth: JSON.parse(key)[2].startsWith('["earth'), settings, loose: uncoupled(L.p), rigid: !!JSON.parse(key)[0][0], sig: JSON.stringify(['planet', L.p.id, L.p.scale, key, set.map((m) => [m.p.id, m.p.props.$look]), body]) });
     }
   }
   return out;

@@ -438,7 +438,7 @@ export class CollisionWorld {
       // pinched in the cusp of two overlapping spheres (Peanut Moon) is pushed back and forth and must be caught here too
       if (c.round) { const yc = Math.max(feet + step, Math.min(head - 0.05, c.cy)); if (c.sdf(p.x, yc, p.z) < 0) return c; continue; } // curved undersides hold the axis (head - 0.02), not the disc
       const l = c.toLocal(p.x, p.z, _l), d = c.closestLocal(l[0], l[1], _q);
-      if (d >= rr) continue;
+      if (d >= rr || c._tb && head > feet + step && c._clearOf(l[0], l[1], (feet + step + head) / 2, Math.hypot(rr, (head - feet - step) / 2))) continue;
       const top = c.topLocal(_q[0], _q[1]), bot = c.bottomLocal(_q[0], _q[1]);
       if (top > feet + step + 0.01 && bot < head - 0.03 && top > bot) return c;
       if (c.isField) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, t = this._fieldRay(c, l[0], l[1], Math.cos(a), Math.sin(a), rr, feet, head, step, tanM); if (t >= 0) return c; }

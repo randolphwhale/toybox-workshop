@@ -348,7 +348,7 @@ export class Gravity{
    }
    f=field;priority=rank;
   }
-  const orbit=samples.length?orbitFrame(samples,old,e):null;
+  const orbit=samples.length?orbitFrame(samples,old,e,madeInLegacy(this.w.ctx.level)):null;
   if(orbit&&this.ground(e).keep(e,orbit.field))return {field:null,q:id,orbit:null}; // on or nearer to the ordinary ground it stands on
   if(orbit){f=orbit.field;orbit.kart=inKart(e)}
   let q=orbit?.q||(f?qByDir[this.direction(f)]||id:id);

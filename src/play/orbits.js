@@ -48,19 +48,22 @@ export function sampleOrbit(field,pos,old,out,probe){
   out.push({field,ground:probe?.ground,tight:!!probe?.ground||!!field._surface?.tight,center,r,normal,d,weight,score,force,tileGap});
  }
 }
-export function orbitFrame(samples,old,body){
+// mixed (levels from legacy): every pull in reach turns him, however much they disagree. Otherwise only those that agree with the nearest do:
+// between two planets that face one another he belongs to one of them, and does not hang there on his side
+export function orbitFrame(samples,old,body,mixed=false){
  samples.sort((a,b)=>b.score-a.score||a.tileGap-b.tileGap||a.center.x-b.center.x||a.center.y-b.center.y||a.center.z-b.center.z);
  const first=samples[0],prev=old?.q||identity,prior=Y.clone().applyQuaternion(prev);
  let n=first.normal.clone(),strength=first.force;
  if(samples.length>1&&first.field.part.props?.blend!==false){
-  const v=new V();let sum=0,g=0;
+  const v=new V(),up=new V();let sum=0,g=0;
   for(const a of samples){
    if(a.field.part.props?.blend===false)continue;
    v.addScaledVector(a.normal,a.weight);sum+=a.weight;g+=a.weight*a.force;
+   up.addScaledVector(a.normal,a===first||mixed?a.weight:a.weight*smooth((a.normal.dot(first.normal)-.1)/.6));
   }
   if(sum>1e-9){
    const influence=smooth(first.d/1.3),relative=v.length()/sum;
-   if(relative>.025)n.lerp(v.normalize(),influence);else n.copy(prior);
+   if(!mixed||relative>.025)n.lerp(up.normalize(),influence);else n.copy(prior);
    strength+=(g/sum*Math.max(.12,relative)-strength)*influence;
   }
  }
@@ -68,10 +71,14 @@ export function orbitFrame(samples,old,body){
  n.normalize();
  // Parallel transport preserves heading over the poles. Limit a reversal in
  // open space; near the landing surface collision needs the exact normal.
- const step=new Q().setFromUnitVectors(prior,n);
+ const step=new Q().setFromUnitVectors(prior,n);let pace=0,over=false;
  if(old?.orbit&&!body.isProjectile&&(first.d>.18||first.tight)){
   const limit=first.tight?(body.mounted?.body?.grounded ? .22 : .115):.075+.48*(1-smooth(first.d/1.1));
-  if(step.angleTo(identity)>limit)step.rotateTowards(identity,step.angleTo(identity)-limit);
+  const far=step.angleTo(identity);pace=Math.min(far,limit);
+  // A jump out in the open comes into the other planet's pull all at once: that turn starts and ends gently, so that the view can follow
+  over=!mixed&&!first.tight&&first.d>1.1&&far>.1&&body.state!=='launched'&&(old.orbit.over||old.orbit.field!==first.field);
+  if(over)pace=Math.min(pace,(old.orbit.pace||0)+.02,.02+.035*far);
+  if(far>pace)step.rotateTowards(identity,far-pace);
  }
  const q=step.multiply(prev).normalize();
  // A body tracks the transported tangent, even when the target normal
@@ -81,7 +88,7 @@ export function orbitFrame(samples,old,body){
   const distance=first.center.distanceTo(feet);
   first.center.copy(feet).addScaledVector(Y.clone().applyQuaternion(q),-distance);
  }
- return {q,strength,angleError:first.tight?Y.clone().applyQuaternion(q).angleTo(first.normal):0,ground:first.ground,field:first.field,center:first.center,r:first.r,d:first.d};
+ return {q,strength,pace,over,angleError:first.tight?Y.clone().applyQuaternion(q).angleTo(first.normal):0,ground:first.ground,field:first.field,center:first.center,r:first.r,d:first.d};
 }
 
 // A spherical shock front is a small circle. Render and test the same angular

@@ -22,7 +22,7 @@ const ROUND=.537; // the brush that rounds a square edge as far as a ball of 1 m
 const CAP=2,ALONE=2.2,SHARED=1.6; // (times the radius: where a neighbour begins to count, and where it counts in full)
 // How far into a joint a piece's true shape still tells. The brush takes a little off anything curved, so what is round has to let go of its
 // own shape gently, or there is a ridge. What is flat must do so at once, or flush faces get a groove
-const GIVE={ball:.7,donut:.7,acorn:.7,cone:.5,hill:.5,log:.3,disc:.3};
+const GIVE={ball:.7,hill:.5,disc:.3};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 
 // How many standard deviations below the middle a share lies, by table
@@ -151,10 +151,12 @@ export function joinedShape(list){
   found.first=first;found.second=d2;found.round=round;return first;
  }
  const reach=(d1,rho)=>1-smooth((found.second-d1-.8*Math.max(0,d1)-SHARED*rho)/((ALONE-SHARED)*rho)); // 1: the surface is shared, 0: it is the nearest piece's own
+ let looks=0; // (counted for the checks)
  function sum(x,y,z){
+  looks++;
   const first=look(x,y,z),d1=G[first],rho=found.round,air=Math.max(0,d1),share=reach(d1,rho);if(!(share>0))return d1;
   const s=.8*(rho+air);let all=0,alone=0;for(const i of seen){const w=Math.max(0,1-(G[i]-d1)/s);W[i]=w*w;all+=w*w;alone+=w*w*G[i]}alone/=all;
-  const sd=ROUND*rho,near=1-smooth((d1-.9*sd)/(.7*sd));let gap=alone;
+  const sd=ROUND*rho,near=1-smooth((Math.abs(d1)-.9*sd)/(.7*sd)); /* (deep inside, as out in the air, nobody needs it exactly) */let gap=alone;
   if(near>0){
    // the soft surface, and where it is as good as one piece's alone, that piece's true one
    const l=Math.max(0,Math.log2(rho*ROUND/SPREAD/H)),a=Math.floor(l),t=l-a;let soft=0;each.fill(0);
@@ -180,12 +182,13 @@ export function joinedShape(list){
   core(v,out=new V()){const g=at(v,up),r=Math.max(.3,last.r);return out.copy(v).addScaledVector(up,-Math.max(.02,g+r))},
   rad(v){at(v);return Math.max(.3,last.r)},
   gap:at,round(v){look(v.x,v.y,v.z);return found.round},met, // met: whose surface was nearest at the last near(), and how round it is there
-  // drawn: v is a corner of a piece's model, which may lie a little off the surface (bark, icing). The spot on the surface itself is what counts
-  near(v,drawn=false){let f=look(v.x,v.y,v.z);if(drawn&&Math.abs(G[f])>.004){const d=G[f],n=norm[f];f=look(v.x-n.x*d,v.y-n.y*d,v.z-n.z*d)}met.owner=f;met.round=found.round;const d=G[f];let other=found.second;if(seen.length<N)for(let i=0;i<N;i++)if(W[i]<other&&!seen.includes(i))other=Math.max(W[i],far(d,found.round)); /* (those not looked at closely are at least so far off) */return Math.min(1e3,other)-d-.8*Math.max(0,d)-ALONE*found.round},
+  // drawn: v is a corner of a piece's model, which may lie a little off the surface. The spot on the surface itself is what counts
+  near(v,drawn=false){let f=look(v.x,v.y,v.z);if(drawn&&Math.abs(G[f])>.004){const d=G[f],n=norm[f];f=look(v.x-n.x*d,v.y-n.y*d,v.z-n.z*d)}met.owner=f;met.round=found.round;const d=G[f];let other=found.second;if(seen.length<N)for(let i=0;i<N;i++)if(W[i]<other&&!seen.includes(i))other=Math.max(W[i],far(d,found.round)); /* (those not looked at closely are at least so far off) */const g=Math.min(1e3,other)-d-.8*Math.max(0,d)-ALONE*found.round;return members[f].bare?Math.min(g,-.05):g} /* (a hill that has settled: see below) */,
   sum:v=>sum(v.x,v.y,v.z),
   gaps(v,out=[]){for(let i=0;i<N;i++)out[i]=own(members[i],v.x,v.y,v.z,n1);return out},
   plain:(i,v)=>plain(members[i],v.x,v.y,v.z,n1),owner(v){return look(v.x,v.y,v.z)},
   into:(i,v,out)=>out.copy(into(members[i],v.x,v.y,v.z)),
+  get looks(){return looks},
   get kept(){return levels.reduce((n,L)=>n+(L?L.soft.size:0),0)}
  };
 }

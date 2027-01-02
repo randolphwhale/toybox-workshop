@@ -177,6 +177,17 @@ export function throughShape(s){
   const len=Math.hypot(vx,vy,vz);if(!(len>1e-9))return 0;const x=vx/len,y=vy/len,z=vz/len;
   const b=(px-mid.x)*x+(py-mid.y)*y+(pz-mid.z)*z,c=(px-mid.x)**2+(py-mid.y)**2+(pz-mid.z)**2-R*R,h=b*b-c;if(h<=0)return 0;
   const end=-b+Math.sqrt(h),gap=t=>{at.set(px+x*t,py+y*t,pz+z*t);return s.about?.(at)||cut(at)};let t=-b-Math.sqrt(h),n=0,inside=false;
+  // Several pieces joined: each look costs more, and along a flat side the distance says to creep. The edges there are round,
+  // so a line may step a part of that radius at once, and go back to where it went through
+  if(s.kind==='joined'){
+   const least=Math.max(.04,Math.min(.12,.2*s.r));let g=gap(t);inside=g<0;if(inside)out[0]=t/len;
+   for(let i=0;i<400&&t<end;i++){
+    const last=t,was=g;t=Math.min(end,t+Math.max(least,Math.abs(g)*sure));g=gap(t);if(g<0===inside)continue;
+    let a=last,b=t,ga=was,gb=g;for(let k=0;k<12&&b-a>2e-6;k++){let m=k%3===2?(a+b)/2:a-ga*(b-a)/(gb-ga||1e-12);m=Math.max(a+1e-6,Math.min(b-1e-6,m));const e=gap(m);if(e<0===inside){a=m;ga=e}else{b=m;gb=e}if(Math.abs(e)<2e-6){a=b=m;break}}
+    inside=!inside;const q=(a+b)/2/len;if(inside)out[n*2]=q;else out[n++*2+1]=q;
+   }
+   if(inside)out[n++*2+1]=t/len;return n;
+  }
   for(let i=0;i<400&&t<end;i++){
    const g=gap(t);
    if(inside?g>=0:g<=0){inside=!inside;if(inside)out[n*2]=t/len;else out[n++*2+1]=t/len;t+=.002;continue}

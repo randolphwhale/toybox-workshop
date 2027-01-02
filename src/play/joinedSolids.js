@@ -6,12 +6,23 @@ import {surface} from '../collision/shapes.js';
 import {onSkin,throughShape} from './planetShapes.js';
 
 // Those that have one top and one underside over every spot. A pipe or a ring keeps its own colliders, which are made of several
-const PLAIN=new Set(['block','ball','disc','log','cone','acorn','slope','hill','drawn']);
+const PLAIN=new Set(['block','ball','disc','slope','hill','drawn']);
+
+// Every piece of the planet is asked about the same lines, one after another and several times in a frame: each is followed once
+const LINES=128;
+function linesOf(J){
+ if(J.lines)return J.lines;const through=throughShape(J),kept=new Map(),r=v=>Math.round(v*1e6);
+ return J.lines=(px,py,pz,vx,vy,vz,out)=>{
+  const key=r(px)+','+r(py)+','+r(pz)+','+r(vx)+','+r(vy)+','+r(vz);let a=kept.get(key);
+  if(!a){if(kept.size>=LINES)kept.clear();const n=through(px,py,pz,vx,vy,vz,out);kept.set(key,a=out.slice(0,n*2))}else for(let i=0;i<a.length;i++)out[i]=a[i];
+  return a.length/2;
+ };
+}
 
 // The collider of member i, in the piece's own units. null: it keeps those it has
 export function joinedSolid(J,i,scale,flags={}){
  const m=J.members[i];if(!PLAIN.has(m.shape.kind))return null;
- const [w,h,d]=m.box.size,[ax,az]=m.box.at,pad=.7*m.edge,W=w+2*pad,H=h+2*pad,D=d+2*pad,step=Math.max(.12,.35*m.edge),p=new V(),cells=new Map(),meet=onSkin(J),through=throughShape(J);
+ const [w,h,d]=m.box.size,[ax,az]=m.box.at,pad=.7*m.edge,W=w+2*pad,H=h+2*pad,D=d+2*pad,step=Math.max(.12,.35*m.edge),p=new V(),cells=new Map(),meet=onSkin(J),through=linesOf(J);
  const out=(x,y,z)=>p.set(x*m.c+z*m.s+m.pos[0],y+m.pos[1],-x*m.s+z*m.c+m.pos[2]),gap=(x,y,z)=>J.sum(out(x,y,z));
  // [top, underside] over a spot, in metres of the piece. null: there is nothing
  function column(x,z){
