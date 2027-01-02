@@ -12,7 +12,7 @@ import { FOLLOW_FROM, FOLLOW_NEXT, JUMPS } from '../../play/player/moveset.js';
 import { registerPanel } from './registry.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
-import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, defaultOnce, ACTION_UI_SPECS, CLOTHES_HOW, itemWord } from '../../logic/vocab.js';
+import { ALL_TRIGGERS, ALL_ACTIONS, TRIGGERS, SHOWN_AS, defaultOnce, ACTION_UI_SPECS, CLOTHES_HOW, itemWord } from '../../logic/vocab.js';
 import { skillsOf, statsOf } from '../../core/stats.js';
 import { oldQuests } from '../../core/goals.js';
 import { inForce } from '../SystemsDisplays.js';
@@ -33,6 +33,9 @@ const openWardrobeMenu = (...a) => import('../wardrobe/WardrobeMenu.js').then((m
 import { AddParts, asOneStep } from '../History.js';
 import { DISPLAYS } from '../../game/systemsList.js';
 import { EFFECT_KINDS } from '../../play/effects.js';
+import { POWERUPS } from '../../play/powerups.js';
+import { ABILITY_OPTIONS } from '../../parts/kit_quest.js';
+import { describeObjective } from '../../core/goals.js';
 
 // ------------------------------------------------------------------ vocabulary -> sentences with chips
 const S = (k, type, o = {}) => ({ k, type, ...o });
@@ -56,6 +59,17 @@ const STAT_OPTS = (level) => statsOf(level ? inForce(level) : {}).list.map((s) =
 const PARTY_OPTS = (l) => { const m = membersIn(l || {}); return m.length ? m : [['', 'nobody yet: place a Party Member']]; };
 const named = (all, none) => { const l = Object.entries(all || {}).filter(([, x]) => x).map(([id, x]) => [id, x.name || id]); return l.length ? l : [['', none]]; }, QUEST_OPTS = (l) => { const st = l ? inForce(l) : {}, groups = [...new Set((st.objectives || []).map((o) => o?.group).filter(Boolean))].map((g) => [g, g]); return named({ ...oldQuests(l?.ext?.rpg?.quests), ...st.quests }, '').filter(([k]) => k).concat(groups).concat(groups.length || Object.keys(st.quests || {}).length || l?.ext?.rpg?.quests ? [] : [['', '(make a quest first)']]); }, GOAL_OPTS = (l) => named(l ? inForce(l).goals : {}, '(make a goal first)');
 const optsOf = (slot, level) => (slot.opts === MUSIC ? [...levelSongs(level), ...MUSIC] : [...(typeof slot.opts === 'function' ? slot.opts(level) : slot.opts), ...(slot.more ? slot.more(level) : [])]);
+const POWERS = Object.values(POWERUPS).map((p) => [p.id, p.label]), ABILITY_OPTS = () => ABILITY_OPTIONS.map((o) => [o.value, o.label]);
+// One entry of the list for several ids (vocab.js SHOWN_AS): the choice in the sentence says which, and putting another one there changes the id.
+const WHICH = (k, opts) => S('@', 'enum', { opts, get: (o) => o[k], put: (v, o) => (v === o[k] ? null : k === 'on' ? newWhen(v, o) : { do: v, ...ACTION_UI[v].make(), ...(o.delay && { delay: o.delay }), ...(o.show && { show: o.show }) }) });
+const COLLECTS = WHICH('on', [['collectedAll', 'all'], ['collectedN', 'this many:'], ['collectedAny', 'any']]), DEFEATS = WHICH('on', [['defeatedAll', 'all'], ['defeatedN', 'this many:'], ['defeatedAny', 'any']]);
+// the goals of the level (by name, else by place in its list) and those made once for several places
+const ALL_GOALS = (l) => { const st = l ? inForce(l) : {}; return [['any', 'any goal of the level'], ['all', 'all goals of the level'], ...(st.objectives || []).map((o, i) => ['id:' + (o?.label || i), describeObjective(o)]), ...Object.entries(st.goals || {}).filter(([, g]) => g).map(([id, g]) => ['goal:' + id, g.name || id])]; };
+const GOAL = S('@', 'enum', { opts: ALL_GOALS, get: (w) => (w.on === 'goalDone' ? (w.group ? 'goal:' + w.group : null) : w.id == null || w.id === '' ? 'any' : String(w.id).toLowerCase() === 'all' ? 'all' : 'id:' + w.id), none: 'pick\u2026',
+  put: (v) => (v === 'any' ? { on: 'objectiveDone' } : v === 'all' ? { on: 'objectiveDone', id: 'all' } : v.startsWith('goal:') ? { on: 'goalDone', group: v.slice(5) } : { on: 'objectiveDone', id: v.slice(3) }) });
+const TIME = WHICH('do', [['timeSkip', 'move on to'], ['calendarAdvance', 'move on by'], ['calendarHour', 'set the hour to'], ['calendarDate', 'set the date to'], ['calendarSeason', 'set the season to'], ['dayNext', 'skip ahead'], ['daySet', 'make it day'], ['daysAdd', 'change the days left by'], ['timeRun', 'pass or stand still:']]);
+const ONE_LABEL = { collectedAll: 'the hero collects all, some or any', defeatedAll: 'all, some or any are defeated', objectiveDone: 'a goal is reached', timeSkip: 'change the time' };
+const ONE_MORE = { timeSkip: 'hour, date, season, days' }, shownAs = (id) => SHOWN_AS[id] || id;
 const EFFECTS = Object.entries(EFFECT_KINDS).map(([k, e]) => [k, e.label.toLowerCase() + (e.kind === 'percent' ? ' (%)' : '')]);
 const JUMP_SIZES = Object.entries(JUMPS).map(([k, j]) => [k, j.label.toLowerCase()]);
 const bagItems = (level) => { const W = partsHere(level); return [...CONSUMABLES, ...KEY_ITEMS].map((x) => ({ v: x.id, label: x.label, sub: itemDoes(x, W, W.says).text })); };
@@ -68,17 +82,17 @@ export const TRIGGER_UI = {
   timer: { t: ['When', S('value', 'sec', { d: 10 }), 'have passed'], make: () => ({ value: 10 }) },
   every: { t: ['Every', S('every', 'sec', { d: 5 }), S('start', 'delay', { word: 'first after' })], make: () => ({ every: 5 }) },
   partyJoined: { t: ['When', S('group', 'enum', { opts: (l) => [['', 'anyone'], ...PARTY_OPTS(l)] }), 'joins the party'], make: () => ({ group: '' }) },
-  goalDone: { t: ['When the goal', S('group', 'enum', { opts: GOAL_OPTS }), 'is reached'], make: () => ({ group: '' }) },
+  goalDone: { t: ['When', GOAL, 'is reached'], make: () => ({ group: '' }) },
   questDone: { t: ['When', S('group', 'enum', { opts: (l) => [['', 'any quest'], ...QUEST_OPTS(l).filter(([k]) => k)], d: '' }), 'is finished'], make: () => ({ group: '' }) },
   questStep: { t: ['When', S('group', 'enum', { opts: (l) => [['', 'any quest'], ...QUEST_OPTS(l).filter(([k]) => k)], d: '' }), 'moves on a step'], make: () => ({ group: '' }) },
   skillLearned: { t: ['When the hero learns', S('group', 'enum', { opts: (l) => [['', 'any skill'], ...SKILL_OPTS(l).map(([k, n]) => [k.slice(6), n])], d: '' })], make: () => ({ group: '' }) },
   levelReached: { t: ['When the hero reaches level', S('group', 'n', { d: 3 })], make: () => ({ group: 3 }) },
-  collectedAll: { t: ['When the hero collects all', S('count', 'count'), 'of', S('group', 'group', { kinds: ['collectible', 'goal'] })] },
-  collectedN: { t: ['When the hero collects', S('n', 'n', { d: 3 }), 'of', S('group', 'group', { kinds: ['collectible', 'goal'] })], make: () => ({ n: 3 }) },
-  collectedAny: { t: ['When the hero collects any of', S('group', 'group', { kinds: ['collectible', 'goal'] })] },
-  defeatedAll: { t: ['When all', S('count', 'count'), 'of', S('group', 'group', { kinds: ['enemy'] }), 'are defeated'] },
-  defeatedN: { t: ['When', S('n', 'n', { d: 1 }), 'of', S('group', 'group', { kinds: ['enemy'] }), 'are defeated'], make: () => ({ n: 1 }) },
-  defeatedAny: { t: ['When any of', S('group', 'group', { kinds: ['enemy'] }), 'is defeated'] },
+  collectedAll: { t: ['When the hero collects', COLLECTS, S('count', 'count'), 'of', S('group', 'group', { kinds: ['collectible', 'goal'] })] },
+  collectedN: { t: ['When the hero collects', COLLECTS, S('n', 'n', { d: 3 }), 'of', S('group', 'group', { kinds: ['collectible', 'goal'] })], make: () => ({ n: 3 }) },
+  collectedAny: { t: ['When the hero collects', COLLECTS, 'of', S('group', 'group', { kinds: ['collectible', 'goal'] })] },
+  defeatedAll: { t: ['When', DEFEATS, S('count', 'count'), 'of', S('group', 'group', { kinds: ['enemy'] }), 'are defeated'] },
+  defeatedN: { t: ['When', DEFEATS, S('n', 'n', { d: 1 }), 'of', S('group', 'group', { kinds: ['enemy'] }), 'are defeated'], make: () => ({ n: 1 }) },
+  defeatedAny: { t: ['When', DEFEATS, 'of', S('group', 'group', { kinds: ['enemy'] }), 'is defeated'] },
   enter: { t: ['When', S('who', 'who'), 'enters', S('zone', 'zone')] },
   leave: { t: ['When', S('who', 'who'), 'leaves', S('zone', 'zone')] },
   stoodOn: { t: ['When the hero stands on', S('group', 'group'), S('for', 'dur', { none: 'right away', word: 'for' })] },
@@ -91,7 +105,7 @@ export const TRIGGER_UI = {
   itemHeld: { t: ['When the hero is holding', S('item', 'item')] },
   talkedTo: { t: ['When the hero talks to', S('group', 'group', { kinds: ['npc'] })] },
   moverArrived: { t: ['When', S('group', 'group'), 'arrives at', S('at', 'enum', { opts: [['end', 'the end'], ['start', 'the start'], ['any', 'any stop']], d: 'end', other: 'stop named…' })], make: () => ({ at: 'end' }) },
-  objectiveDone: { t: ['When the goal', S('id', 'text', { ph: 'all', none: 'any goal' }), 'is completed'] },
+  objectiveDone: { t: ['When', GOAL, 'is reached'] },
   checkpoint: { t: ['When the hero reaches', S('group', 'group', { kinds: ['checkpoint'], none: 'any checkpoint' })] },
   gameFlag: { t: ['When the game remembers', S('flag', 'flag')] },
   heroHurt: { t: ['When the hero is hurt'] },
@@ -102,7 +116,7 @@ export const TRIGGER_UI = {
   inOrder: { t: ['When', S('group', 'group'), 'are', S('how', 'enum', { opts: [['hit', 'hit'], ['stoodOn', 'stood on'], ['collected', 'collected']], d: 'hit' }), 'in order'] },
   allAtOnce: { t: ['When all of', S('group', 'group'), 'are', S('how', 'enum', { opts: [['stoodOn', 'stood on'], ['lit', 'lit'], ['active', 'there']], d: 'stoodOn' }), 'at the same time'] },
   clothes: { t: ['When the hero', S('how', 'enum', { opts: Object.entries(CLOTHES_HOW), d: 'on' }), S('value', 'clothes', { none: 'any clothes' })], make: () => ({ how: 'on' }) },
-  powerChanged: { t: ['When the hero', S('lost', 'enum', { opts: [[false, 'gets'], [true, 'loses']], d: false }), S('power', 'text', { ph: 'wings', none: 'a power' })] },
+  powerChanged: { t: ['When the hero', S('lost', 'enum', { opts: [[false, 'gets'], [true, 'loses']], d: false }), S('power', 'enum', { opts: [['', 'any power'], ...POWERS], d: '' })] },
   calendar: { t: ['When the calendar matches', S('value','text',{ph:'winter friday 17-22'}), S('repeat','enum',{opts:[['entry','on entry'],['daily','once per date'],['save','once per save']],d:'entry'})], make: () => ({value:'winter', repeat:'entry'}) },
   newDay: { t: ['When day', S('n', 'text', { ph: '4', none: '(any)' }), 'begins'] },
   daysOut: { t: ['When the last day is over'] },
@@ -167,15 +181,15 @@ export const ACTION_UI = {
   startRace: { fam: 'Story', t: ['start the race', S('value', 'text', { ph: 'Track name (optional)' })], make: () => ({ value: '' }) },
   music: { fam: 'World', t: ['change the music to', S('value', 'enum', { opts: MUSIC, d: 'disco' })], make: () => ({ value: 'disco' }) },
   sky: { fam: 'World', t: ['change the sky to', S('value', 'enum', { opts: [...SKY, ['level', 'the level’s own sky']], d: 'sunset' })], make: () => ({ value: 'sunset' }) },
-  calendarDate: { fam:'Time', t:['set date to', S('value','text',{ph:'2026-06-01'})], make:()=>({value:'2026-06-01'}) },
-  calendarSeason: { fam:'Time', t:['set season to', S('value','enum',{opts:['auto','spring','summer','autumn','winter'].map(s=>[s,s]),d:'auto'})], make:()=>({value:'auto'}) },
-  calendarAdvance: { fam:'Time', t:['advance', S('value','num',{d:24}), 'hours'], make:()=>({value:24}) },
-  calendarHour: { fam:'Time', t:['set the hour to', S('value','num',{d:12})], make:()=>({value:12}) },
-  timeSkip: { fam: 'Time', t: ['move time on to', S('value', 'enum', { opts: TOD, d: 'night' })], make: () => ({ value: 'night' }) },
-  dayNext: { fam: 'Time', t: ['skip ahead', S('value', 'n', { d: 1 }), 'day(s), to the morning'], make: () => ({ value: 1 }) },
-  daySet: { fam: 'Time', t: ['make it day', S('value', 'num', { d: 1 })], make: () => ({ value: 1 }) },
-  daysAdd: { fam: 'Time', t: ['change the days left by', S('value', 'num', { d: 1 })], make: () => ({ value: 1 }) },
-  timeRun: { fam: 'Time', t: [S('value', 'enum', { opts: [['on', 'let time pass'], ['off', 'stop time']], d: 'on' })], make: () => ({ value: 'on' }) },
+  calendarDate: { fam:'Time', t:['time:', TIME, S('value','text',{ph:'2026-06-01'})], make:()=>({value:'2026-06-01'}) },
+  calendarSeason: { fam:'Time', t:['time:', TIME, S('value','enum',{opts:['auto','spring','summer','autumn','winter'].map(s=>[s,s]),d:'auto'})], make:()=>({value:'auto'}) },
+  calendarAdvance: { fam:'Time', t:['time:', TIME, S('value','num',{d:24}), 'hours'], make:()=>({value:24}) },
+  calendarHour: { fam:'Time', t:['time:', TIME, S('value','num',{d:12})], make:()=>({value:12}) },
+  timeSkip: { fam: 'Time', t: ['time:', TIME, S('value', 'enum', { opts: TOD, d: 'night' })], make: () => ({ value: 'night' }) },
+  dayNext: { fam: 'Time', t: ['time:', TIME, S('value', 'n', { d: 1 }), 'day(s), to the morning'], make: () => ({ value: 1 }) },
+  daySet: { fam: 'Time', t: ['time:', TIME, S('value', 'num', { d: 1 })], make: () => ({ value: 1 }) },
+  daysAdd: { fam: 'Time', t: ['time:', TIME, S('value', 'num', { d: 1 })], make: () => ({ value: 1 }) },
+  timeRun: { fam: 'Time', t: ['time:', TIME, S('value', 'enum', { opts: [['on', 'it passes'], ['off', 'it stands still']], d: 'on' })], make: () => ({ value: 'on' }) },
   weather: { fam: 'World', t: ['make it', S('value', 'enum', { opts: WEATHER, d: 'rain' })], make: () => ({ value: 'rain' }) },
   waterLevel: { fam: 'World', t: ['set', S('group', 'group', { kinds: ['water'] }), 'to', S('value', 'water'), 'over', S('seconds', 'sec', { d: 3 })], targeted: true, make: (g) => ({ group: g, value: 'next', seconds: 3 }) },
   drain: { fam: 'World', t: ['drain', S('group', 'group', { kinds: ['water'] }), 'over', S('seconds', 'sec', { d: 3 })], targeted: true, make: (g) => ({ group: g, seconds: 3 }) },
@@ -204,17 +218,20 @@ export const COND_UI = [
   { id: 'state', label: 'a part is open / moving…', t: [S('group', 'group'), 'is', S('state', 'enum', { opts: [['open', 'open'], ['closed', 'closed'], ['moving', 'moving'], ['stopped', 'stopped'], ['there', 'there'], ['gone', 'gone']], d: 'open' })], make: () => ({ group: '', state: 'open' }), is: (c) => c.group != null && !!c.state },
   { id: 'wearing', label: 'the hero is wearing\u2026', t: ['the hero', S('is', 'enum', { opts: [[true, 'is wearing'], [false, 'is not wearing']], d: true }), S('wearing', 'clothes')], make: () => ({ wearing: 'hat:cap', is: true }), is: (c) => c.wearing != null },
   { id: 'owns', label: 'the hero owns clothes\u2026', t: ['the hero', S('is', 'enum', { opts: [[true, 'owns'], [false, 'does not own']], d: true }), S('owns', 'clothes')], make: () => ({ owns: 'hat:cap', is: true }), is: (c) => c.owns != null },
-  { id: 'power', label: 'the hero has a power', t: ['the hero has the power', S('power', 'text', { ph: 'wings' })], make: () => ({ power: 'wings' }), is: (c) => c.power != null },
-  { id: 'ability', label: 'the hero has an ability', t: ['the hero', S('has', 'enum', { opts: [[true, 'has'], [false, 'does not have']], d: true }), 'the ability', S('ability', 'text', { ph: 'dash' })], make: () => ({ ability: 'double_jump', has: true }), is: (c) => c.ability != null },
+  { id: 'power', label: 'the hero has a power', t: ['the hero has the power', S('power', 'enum', { opts: POWERS, d: 'wings' })], make: () => ({ power: 'wings' }), is: (c) => c.power != null },
+  { id: 'ability', label: 'the hero has an ability', t: ['the hero', S('has', 'enum', { opts: [[true, 'has'], [false, 'does not have']], d: true }), 'the ability', S('ability', 'enum', { opts: ABILITY_OPTS, d: 'double_jump' })], make: () => ({ ability: 'double_jump', has: true }), is: (c) => c.ability != null },
   { id: 'day', label: 'it is day number…', t: ['it is day', S('day', 'text', { ph: '4' })], make: () => ({ day: '4' }), is: (c) => c.day != null },
   { id: 'daysLeft', label: 'days are running out', t: ['there are', S('daysLeft', 'n', { d: 1 }), 'days left or fewer'], make: () => ({ daysLeft: 1 }), is: (c) => c.daysLeft != null },
-  { id:'calendar', label:'calendar, season or weather', t:['calendar matches', S('calendar','text',{ph:'summer weekend'})], make:()=>({calendar:'weekend'}), is:c=>c.calendar!=null },
+  { id:'calendar', label:'the date, season or weekday', t:['calendar matches', S('calendar','text',{ph:'summer weekend'})], make:()=>({calendar:'weekend'}), is:c=>c.calendar!=null },
   { id: 'time', label: 'it is day / night', t: ['it is', S('time', 'enum', { opts: [['day', 'day'], ['night', 'night']], d: 'night' })], make: () => ({ time: 'night' }), is: (c) => c.time != null },
+  { id: 'weather', label: 'the weather is\u2026', t: ['the weather', S('is', 'enum', { opts: [[true, 'is'], [false, 'is not']], d: true }), S('weather', 'enum', { opts: WEATHER, d: 'rain' })], make: () => ({ weather: 'rain', is: true }), is: (c) => c.weather != null },
   { id: 'chance', label: 'a random chance', t: ['a', S('chance', 'num', { d: 50, unit: '%' }), 'chance'], make: () => ({ chance: 50 }), is: (c) => c.chance != null },
   { id: 'stat', label: 'the hero\'s coins / level / score…', t: ['the hero\'s', S('stat', 'enum', { opts: [['coins', 'coins'], ['hearts', 'hearts or health points'], ['keys', 'keys'], ['stars', 'stars'], ['lives', 'lives'], ['score', 'score'], ['level', 'level']], d: 'coins', more: STAT_OPTS }), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ stat: 'coins', op: '>=', value: 10 }), is: (c) => c.stat != null },
   { id: 'quest', label: 'how far a quest is', t: ['the quest', S('quest', 'enum', { opts: QUEST_OPTS }), 'is', S('state', 'enum', { opts: [['done', 'done'], ['active', 'going on'], ['started', 'begun'], ['none', 'not begun']], d: 'done' })], make: () => ({ quest: '', state: 'done' }), is: (c) => c.quest != null },
   { id: 'goal', label: 'a goal is reached', t: ['the goal', S('goal', 'enum', { opts: GOAL_OPTS }), S('is', 'enum', { opts: [[true, 'is reached'], [false, 'is not reached']], d: true })], make: () => ({ goal: '', is: true }), is: (c) => c.goal != null },
   { id: 'played', label: 'who of the party is played', t: ['', S('played', 'enum', { opts: (l) => [['me', 'the hero'], ...PARTY_OPTS(l)] }), S('is', 'enum', { opts: [[true, 'is'], [false, 'is not']], d: true }), 'the one played'], make: () => ({ played: 'me', is: true }), is: (c) => c.played != null },
+  { id: 'party', label: 'someone is in the party', t: ['', S('party', 'enum', { opts: PARTY_OPTS }), S('is', 'enum', { opts: [[true, 'is'], [false, 'is not']], d: true }), 'in the party'], make: () => ({ party: '', is: true }), is: (c) => c.party != null },
+  { id: 'move', label: 'the hero knows a move', t: ['the hero', S('is', 'enum', { opts: [[true, 'knows'], [false, 'does not know']], d: true }), 'the move', S('move', 'enum', { opts: MOVES, d: 'groundPound' })], make: () => ({ move: 'groundPound', is: true }), is: (c) => c.move != null },
   { id: 'skill', label: 'the hero knows a skill', t: ['the hero', S('is', 'enum', { opts: [[true, 'knows'], [false, 'does not know']], d: true }), S('skill', 'enum', { opts: SKILL_OPTS })], make: () => ({ skill: SKILL_OPTS(null)[0]?.[0], is: true }), is: (c) => c.skill != null },
   { id: 'rule', label: 'another rule has fired', t: ['the rule', S('rule', 'rule'), S('fired', 'enum', { opts: [[true, 'has fired'], [false, 'has not fired']], d: true })], make: () => ({ rule: '', fired: true }), is: (c) => c.rule != null },
 ];
@@ -529,7 +546,7 @@ function flagNames(ctx) {
 
 // ------------------------------------------------------------------ chips
 function chipFor(ctx, slot, obj, set, o = {}) {
-  const v = obj[slot.k];
+  const v = slot.get ? slot.get(obj) : obj[slot.k];
   const mk = (text, cls = '', extra = {}) => h('button', { class: 'tbr-chip ' + cls, title: extra.title || '', style: extra.style, onclick: (e) => { e.stopPropagation(); open(e.currentTarget); } }, ...(Array.isArray(text) ? text : [text]));
   const groupChip = (ref, none) => {
     if (ref == null || ref === '') return mk(none || 'pick…', 'empty');
@@ -558,7 +575,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     case 'dur': chip = +v > 0 ? mk(`${slot.word || 'for'} ${fmtNum(v)} s${slot.tail ? ' ' + slot.tail : ''}`) : mk(slot.none || 'set time', 'faint'); break;
     case 'delay': chip = +v > 0 ? mk(`${slot.word || 'after'} ${fmtNum(v)} s`) : mk('+ start delay', 'faint'); break;
     case 'allany': chip = mk(v ? 'all of' : 'any of'); break;
-    case 'enum': chip = mk(optLabel(optsOf(slot, ctx.store.getLevel()), v, slot.d)); break;
+    case 'enum': chip = slot.none && v == null ? mk(slot.none, 'empty') : mk(optLabel(optsOf(slot, ctx.store.getLevel()), v, slot.d).replace(/^(id|goal):/, '')); break;
     case 'text': chip = v == null || v === '' ? mk(slot.none || (slot.ph ? `“${slot.ph}”` : 'type…'), slot.none ? 'faint' : 'empty') : mk(`“${String(v).length > 34 ? String(v).slice(0, 33) + '…' : v}”`, '', { title: String(v) }); break;
     case 'clothes': chip = mk(v ? clothesName(v, outfitsHere()) : slot.none || 'pick\u2026', v ? '' : slot.none ? 'faint' : 'empty'); break;
     case 'outfits': chip = mk(v?.length ? v.map((id) => outfitsHere()[id]?.name || id).join(', ') : slot.none, v?.length ? '' : 'faint'); break;
@@ -607,7 +624,7 @@ function chipFor(ctx, slot, obj, set, o = {}) {
     if (T === 'enum') {
       const items = optsOf(slot, ctx.store.getLevel()).map(([a, l]) => ({ v: a, label: l }));
       if (slot.other) items.push({ v: '__other', label: slot.other, act: true });
-      listPop(anchor, [{ items }], v ?? slot.d, (val) => { if (val === '__other') { textPop(anchor, '', (t) => t && set(slot.k, t), { ph: 'Stop name' }); return; } const o2 = optsOf(slot, ctx.store.getLevel()).find((x) => String(x[0]) === String(val)); set(slot.k, o2 ? o2[0] : val); }, { search: false });
+      listPop(anchor, [{ items }], v ?? slot.d, (val) => { if (val === '__other') { textPop(anchor, '', (t) => t && set(slot.k, t), { ph: 'Stop name' }); return; } const o2 = optsOf(slot, ctx.store.getLevel()).find((x) => String(x[0]) === String(val)); if (slot.put) { const n = slot.put(val, obj); if (n) set('@', n); return; } set(slot.k, o2 ? o2[0] : val); }, { search: false });
       return;
     }
     if (T === 'text') { textPop(anchor, v ?? '', (t) => set(slot.k, t === '' ? undefined : t), { ph: slot.ph, long: slot.k === 'text', clear: slot.none ? 'Clear' : null }); return; }
@@ -664,16 +681,16 @@ function verbChip(ctx, label, onClick, title) { return h('button', { class: 'tbr
 function triggerPicker(anchor, cur, onPick) {
   syncKitVocab();
   const by = new Map(FAMS.map((f) => [f, []]));
-  for (const t of ALL_TRIGGERS) { const f = TRIGGERS[t]?.fam || 'Game'; if (!by.has(f)) by.set(f, []); by.get(f).push({ v: t, label: triggerLabel(t) }); }
-  listPop(anchor, [...by.entries()].filter(([, l]) => l.length).map(([f, items]) => ({ title: f, items })), cur, onPick);
+  for (const t of ALL_TRIGGERS) { if (SHOWN_AS[t]) continue; const f = TRIGGERS[t]?.fam || 'Game'; if (!by.has(f)) by.set(f, []); by.get(f).push({ v: t, label: triggerLabel(t) }); }
+  listPop(anchor, [...by.entries()].filter(([, l]) => l.length).map(([f, items]) => ({ title: f, items })), shownAs(cur), (t) => { if (!cur || t !== shownAs(cur)) onPick(t); });
 }
-export function triggerLabel(t) { const u = TRIGGER_UI[t]; if (!u) return t; return u.t.map((x) => (typeof x === 'string' ? x : x.type === 'count' ? '' : x.type === 'group' || x.type === 'zone' ? '…' : x.type === 'sec' ? 'N s' : x.type === 'n' ? 'N' : '…')).join(' ').replace(/\s+/g, ' ').replace(/^When /, '').trim(); }
-export function actionLabel(a) { const u = ACTION_UI[a]; if (!u) return a; return u.t.map((x) => (typeof x === 'string' ? x : x.type === 'enum' && x.k !== 'value' ? '' : '…')).join(' ').replace(/\s+/g, ' ').replace(/(…\s*)+/g, '… ').trim(); }
+export function triggerLabel(t) { if (ONE_LABEL[shownAs(t)]) return ONE_LABEL[shownAs(t)]; const u = TRIGGER_UI[t]; if (!u) return t; return u.t.map((x) => (typeof x === 'string' ? x : x.type === 'count' ? '' : x.type === 'group' || x.type === 'zone' ? '…' : x.type === 'sec' ? 'N s' : x.type === 'n' ? 'N' : '…')).join(' ').replace(/\s+/g, ' ').replace(/^When /, '').trim(); }
+export function actionLabel(a) { if (ONE_LABEL[shownAs(a)]) return ONE_LABEL[shownAs(a)]; const u = ACTION_UI[a]; if (!u) return a; return u.t.map((x) => (typeof x === 'string' ? x : x.type === 'enum' && x.k !== 'value' ? '' : '…')).join(' ').replace(/\s+/g, ' ').replace(/(…\s*)+/g, '… ').trim(); }
 function actionPicker(anchor, cur, onPick) {
   syncKitVocab();
   const by = new Map(ACT_FAMS.map((f) => [f, []]));
-  for (const a of ALL_ACTIONS) { const f = ACTION_UI[a]?.fam || 'Level'; if (!by.has(f)) by.set(f, []); by.get(f).push({ v: a, label: actionLabel(a) }); }
-  listPop(anchor, [...by.entries()].filter(([, l]) => l.length).map(([f, items]) => ({ title: f, items })), cur, onPick);
+  for (const a of ALL_ACTIONS) { if (SHOWN_AS[a]) continue; const f = ACTION_UI[a]?.fam || 'Level'; if (!by.has(f)) by.set(f, []); by.get(f).push({ v: a, label: actionLabel(a), sub: ONE_MORE[a] }); }
+  listPop(anchor, [...by.entries()].filter(([, l]) => l.length).map(([f, items]) => ({ title: f, items })), shownAs(cur), (a) => { if (!cur || a !== shownAs(cur)) onPick(a); });
 }
 function condPicker(anchor, onPick) { listPop(anchor, [{ items: COND_UI.map((u) => ({ v: u.id, label: u.label })) }], undefined, (id) => onPick(COND_UI.find((u) => u.id === id).make()), { search: false }); }
 // The conditions of something that is not a rule (a loot table, one thing in it), with the same choices as in a rule.
@@ -764,7 +781,7 @@ export function renderCard(ed, rule0, o = {}) {
   }
   for (const n of o.notes || []) el.append(n);
   // WHEN
-  const setW = (k, v) => commit('Edit rule', (r) => { if (v === undefined) delete r.when[k]; else r.when[k] = v; if (k === 'who' && v === 'hero') delete r.when.who; });
+  const setW = (k, v) => commit('Edit rule', (r) => { if (k === '@') { if (rule0.once == null || r.once === defaultOnce(rule.when.on)) r.once = defaultOnce(v.on); r.when = v; return; } if (v === undefined) delete r.when[k]; else r.when[k] = v; if (k === 'who' && v === 'hero') delete r.when.who; });
   if (!TRIGGER_UI[rule.when.on]) syncKitVocab();
   const tu = TRIGGER_UI[rule.when.on] || { t: [`When ${rule.when.on}`] };
   const whenSent = h('div', { class: 'tbr-sent' });
@@ -791,7 +808,7 @@ export function renderCard(ed, rule0, o = {}) {
   });
   // THEN actions (+ pairs) and ELSE
   const actLine = (a, i, key, kword) => {
-    const setA = (k, v) => commit('Edit action', (r) => { const x = r[key][i]; if (v === undefined) delete x[k]; else x[k] = v; if (k === 'who' && (v === 'hero' || v === '')) delete x.who; });
+    const setA = (k, v) => commit('Edit action', (r) => { if (k === '@') { r[key][i] = v; return; } const x = r[key][i]; if (v === undefined) delete x[k]; else x[k] = v; if (k === 'who' && (v === 'hero' || v === '')) delete x.who; });
     if (!ACTION_UI[a.do]) syncKitVocab(); const u = ACTION_UI[a.do] || { t: [a.do] };
     const sent = h('div', { class: 'tbr-sent' });
     const t0 = u.t[0];
@@ -808,7 +825,7 @@ export function renderCard(ed, rule0, o = {}) {
   for (const p of pairs) {
     const pa = p.then?.[0]; if (!pa) continue;
     if (!ACTION_UI[pa.do]) syncKitVocab(); const u = ACTION_UI[pa.do] || { t: [pa.do] };
-    const setP = (k, v) => commitPair(p.id, 'Edit action', (q) => { if (v === undefined) delete q.then[0][k]; else q.then[0][k] = v; });
+    const setP = (k, v) => commitPair(p.id, 'Edit action', (q) => { if (k === '@') { q.then[0] = v; return; } if (v === undefined) delete q.then[0][k]; else q.then[0][k] = v; });
     const sent = h('div', { class: 'tbr-sent' }, verbChip(ctx, typeof u.t[0] === 'string' ? u.t[0] : pa.do, (anc) => actionPicker(anc, pa.do, (verb) => commitPair(p.id, 'Change action', (q) => { q.then[0] = newAction(verb, q.then[0], ctx, rule); }))), ...sentence(ctx, typeof u.t[0] === 'string' ? u.t.slice(1) : u.t, pa, setP, { rule }));
     thenBox.append(h('div', { class: 'tbr-line then pair', title: 'When the switch turns off again' }, h('span', { class: 'tbr-k', style: { width: '44px', lineHeight: '11px', paddingTop: '1px' } }, 'when off'), sent,
       h('button', { class: 'tbr-x', title: 'Remove the “when it turns off” part', html: icon('close', 12), onclick: () => commitPair(p.id, 'Remove off part', () => 'delete') })));

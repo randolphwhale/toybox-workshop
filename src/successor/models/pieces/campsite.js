@@ -27,16 +27,16 @@ function bagOn(m, { bx, bz }, b) {
   const shell = M(b, { rim: 0.12, glow: 0.06 }), dark = M(tint(b, -0.13), { rim: 0.1 }), linen = M(LINEN, { rim: 0.1, glow: 0.06 }), at = (x, y, z) => ({ p: [bx + x, y, bz + z] });
   const wide = (z) => { const k = (z + 0.45) / 1.47; return 0.47 - 0.11 * sstep(0.1, 1, k); }, END = 1.02;
   // the underside: one flat bag-shaped cushion that reaches up under the pillow
-  const out = [[-0.47, -1], [0.47, -1], [0.47, -0.2], [0.37, 0.84], [0.22, END], [-0.22, END], [-0.37, 0.84], [-0.47, -0.2]].map(([x, z]) => [x, -z]);
-  m.add(extrude(out, 0.09, { bevel: 0.025, round: 0.14, steps: 2, bseg: 1 }).rotateX(-Math.PI / 2).translate(0, 0.055, 0), dark, at(0, 0, 0));
+  const out = [[-0.47, -0.9], [-0.37, -1], [0.37, -1], [0.47, -0.9], [0.47, -0.2], [0.37, 0.84], [0.22, END], [-0.22, END], [-0.37, 0.84], [-0.47, -0.2]].map(([x, z]) => [x, -z]);
+  m.add(extrude(out, 0.09, { bevel: 0.025, round: 0, bseg: 1 }).rotateX(-Math.PI / 2).translate(0, 0.055, 0), dark, at(0, 0, 0));
   // five padded rolls across it, each a little narrower than the last, and a round one for the feet
   const N = 5, z0 = -0.38, step = 0.272;
   for (let i = 0; i < N; i++) { const z = z0 + (i + 0.5) * step, w = wide(z) * 2 - 0.03; m.add(pillow(w, 0.24, step + 0.035, 0.085, 0.03, 2), shell, at(0, 0.07, z)); }
   // the lining, folded down over the first roll, with the bag's own edge below it
   m.add(pillow(0.97, 0.13, 0.27, 0.06, 0.02, 2), linen, { p: [bx, 0.225, bz - 0.31], r: [0.06, 0, 0] });
-  m.add(rbox(0.95, 0.09, 0.09, 0.035, { seg: 1 }), dark, at(0, 0.255, -0.155));
+  m.add(pillow(0.95, 0.09, 0.09, 0.035, 0.008, 2), dark, at(0, 0.255, -0.155));
   // a plump pillow
-  m.add(pillow(0.74, 0.2, 0.44, 0.09, 0.06, 3), linen, { p: [bx, 0.09, bz - 0.74], r: [0.1, 0, 0] });
+  m.add(pillow(0.74, 0.2, 0.44, 0.09, 0.06, 2), linen, { p: [bx, 0.09, bz - 0.74], r: [0.1, 0, 0] });
 }
 function tentOn(m, { bx }, c, logs) {
   const { w, h, z0, z1, t } = TENT, canvas = M(c, { rim: 0.1, glow: 0.05 }), hem = M(LINEN, { rim: 0.1, glow: 0.05 }), L = z1 - z0, at = { p: [bx, 0, 0] };
@@ -55,7 +55,7 @@ function tentOn(m, { bx }, c, logs) {
 function fireOn(m, { fx: FX }, colors, logs) {
   const s = hex(colors.stone, STONE), rocks = [0, -0.04, 0.035].map((k) => M(tint(s, k), { rim: 0.1 }));
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.2; m.add(stone(0.185, i + 1), rocks[i % 3], { p: [FX + Math.cos(a) * 0.5, 0.11, Math.sin(a) * 0.5], r: [0, -a + Math.PI / 2, 0] }); }
-  m.add(crisp(lathe([[0, 0], [0.42, 0], [0.4, 0.03], [0, 0.03]], { seg: 8, fillet: 0 })), M(0x3a3036), { p: [FX, 0, 0] });
+  m.add(crisp(lathe([[0, 0], [0.42, 0], [0.4, 0.03], [0, 0.03]], { seg: 7, fillet: 0 })), M(0x3a3036), { p: [FX, 0, 0] });
   for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5, out = V3(Math.cos(a), 0, Math.sin(a)), g = crisp(lathe([[0, 0], [0.075, 0], [0.066, 0.66], [0, 0.66]], { seg: 6, fillet: 0 })); g.rotateZ(0.86); m.add(g, logs, { p: [FX + out.x * 0.36, 0.05, out.z * 0.36], r: [0, -a, 0] }); }
   addFire(m, { style: 'comet', p: [FX, 0.1, 0], r: 0.23, h: 0.95, colour: colors.flame || undefined, glow: { r: 1.05, y: -0.06 } });
 }

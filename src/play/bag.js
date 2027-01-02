@@ -12,6 +12,7 @@ import { itemInfo, itemDoes, STACK } from '../systems/items/items.js';
 import { rollBonus } from '../systems/items/bonus.js';
 import { getWeapon } from '../systems/api.js';
 import { effectText, lentMoves } from './effects.js';
+import { MOVE_ORDER } from './player/moveset.js';
 
 const CHARMS = 2, BACK = 5, V = THREE.Vector3; // charms that count at once; seconds Rewind Sand goes back
 export function createBag(ctx) {
@@ -49,7 +50,7 @@ export function createBag(ctx) {
     },
     // a weapon, garment or charm he just got, with what this one does. A better one of the same kind waits beside the old one: he picks in the journal
     found(key, bonus, label = '') {
-      const b = rollBonus(bonus, label, rng, { stats: G()?.stats, levels: !!G()?.hasLevels, spells: !!ctx.spells?.deck?.length }); if (!b?.gives.length) return null; const list = gear(), twin = list.find((r) => r.key === key && JSON.stringify(r.gives) === JSON.stringify(b.gives)); if (twin) return twin;
+      const b = rollBonus(bonus, label, rng, { stats: G()?.stats, levels: !!G()?.hasLevels, spells: !!ctx.spells?.deck?.length, moves: MOVE_ORDER.filter((m) => ctx.effects?.move(m) === false) }); if (!b?.gives.length) return null; const list = gear(), twin = list.find((r) => r.key === key && JSON.stringify(r.gives) === JSON.stringify(b.gives)); if (twin) return twin;
       const uid = 1 + list.reduce((m, r) => Math.max(m, r.uid || 0), 0), r = { uid, key, name: b.name, gives: b.gives, on: false }; list.push(r); const rivals = list.filter((x) => x !== r && x.on && (key.startsWith('charm:') ? x.key.startsWith('charm:') : x.key === key) && his(x)).length;
       if (rivals < (key.startsWith('charm:') ? CHARMS : 1)) r.on = true; feel(); tell({ gear: uid }); return r;
     },

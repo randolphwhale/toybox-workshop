@@ -315,7 +315,7 @@ rule('leaves', () => { // foliage is never solid: a tree's only solid part is it
 rule('approved', () => { // a new look or a new piece is in the game only after w approved it: docs/successor/approved.json holds w's words
   if (!whole) return; const yes = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/successor/approved.json'), 'utf8'));
   // a model counts once the game imports it: drafts for the gallery may lie in the same folders. _foliage.js is the tree's, and other _files of the world set are shared parts
-  const live = js('src').filter((f) => !f.startsWith('src/successor/models/')).flatMap((f) => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/successor\/models\/(world|pieces)\/(\w+)\.js['"]/g)].map((m) => (m[2] === '_foliage' ? 'tree' : m[1] === 'world' && m[2][0] === '_' ? null : m[2]))).filter(Boolean);
+  const live = js('src').filter((f) => !f.startsWith('src/successor/models/')).flatMap((f) => [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/successor\/models\/(world|pieces)\/(\w+)\.js['"]/g)].map((m) => (m[2] === '_foliage' ? 'tree' : m[2] === '_waypost_gargoyle' ? 'waypost' : m[1] === 'world' && m[2][0] === '_' ? null : m[2]))).filter(Boolean);
   const ids = [...live, ...TOYPACKS.flatMap((p) => p.defs || []).flat(9).filter((d) => d?.id && !d.hidden).map((d) => d.id)];
   for (const id of new Set(ids)) if (!yes[id]?.words || !yes[id]?.date) wrong('approved', id, 'no approval by w in docs/successor/approved.json');
 });

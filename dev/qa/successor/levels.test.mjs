@@ -53,8 +53,8 @@ ok('game and level');
 
 { // dying goes back to the checkpoint, and what comes along
   const { createGrowth } = await import('../../../src/play/growth.js'), ctx = { settings: {}, level: { parts: [], settings: {} }, save: { data: { growth: { v: 1, who: { me: { lvl: 4, xp: 3 } } } } }, events: { on: () => () => {}, emit() {} } }; assert.equal(createGrowth(ctx).level, 4, 'a later level of the game knows his level'); ctx.settings = { levels: { on: false } }; assert.equal(createGrowth(ctx), null);
-  for (const [stay, want] of [[undefined, 1], ['stay', 2]]) {
-    const s = world([P('checkpoint', [6, 0, 0], {})], { ...on({ first: 10 }), onDeath: 'checkpoint', ...(stay ? { comeBack: { enemies: 'stay' } } : {}) }), G = () => s.w.ctx.growth; s.p.teleport({ x: 6, y: 0.05, z: 0 }); s.run(15); G().giveXp(12); s.run(3); assert.equal(G().level, 2); s.p.kill('test'); s.run(150); assert(!s.p.dead); assert.equal(G().level, want, 'after dying, enemies ' + (stay || 'come back')); assert.equal(s.w.game.maxHearts, 2 + want); assert.deepEqual(s.errs, []);
+  for (const [stay, want] of [[undefined, 1], [{ enemies: 'stay' }, 2], [{ enemies: 'stay', growth: 'back' }, 1], [{ growth: 'stay' }, 2]]) {
+    const s = world([P('checkpoint', [6, 0, 0], {})], { ...on({ first: 10 }), onDeath: 'checkpoint', ...(stay ? { comeBack: stay } : {}) }), G = () => s.w.ctx.growth; s.p.teleport({ x: 6, y: 0.05, z: 0 }); s.run(15); G().giveXp(12); s.run(3); assert.equal(G().level, 2); s.p.kill('test'); s.run(150); assert(!s.p.dead); assert.equal(G().level, want, 'after dying, ' + JSON.stringify(stay)); assert.equal(s.w.game.maxHearts, 2 + want); assert.deepEqual(s.errs, []);
   }
 }
 ok('dying, and the next level');

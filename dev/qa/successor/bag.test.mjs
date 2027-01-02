@@ -12,7 +12,7 @@ const known = (list, what) => { for (const e of list) assert(EFFECT_KINDS[e.id] 
   const full = { health: healthOf({}), stats: SIX.map((s) => s.id), levels: true, spells: true, map: true, friends: true }, none = { health: healthOf(points), stats: [], levels: false, spells: false, map: false, friends: false };
   for (const c of I.CONSUMABLES) for (const [w, U] of [['all parts', full], ['none', none]]) { const d = I.itemDoes(c, U, (l) => effectText(l, U.health)); known(d.list, c.id); assert(d.text && !/undefined|NaN|HP/.test(d.text), `${c.id}, ${w}: ${d.text}`); if (U === full && !['pep_whistle', 'growth_gummy', 'bond_biscuit'].includes(c.id)) assert(d.works, c.id + ' does nothing'); if (U === none) assert(!d.list.some((e) => e.id.startsWith('stat:') || e.id === 'xp')); }
   const say = (id, U) => I.itemDoes(I.itemInfo(id), U, (l) => effectText(l, U.health)).text; assert.equal(say('heart_tonic', full), 'Heals 1 heart'); assert.equal(say('heart_tonic', none), 'Heals 25 health'); assert.equal(say('root_stew', none), 'Heals 30 health', 'a meal that raises a missing stat only heals'); assert.equal(say('honey_toast', none), 'Heals 10 health'); assert.match(say('fury_brew', none), /30% harder for 45 seconds/);
-  for (const w of W.WEARABLES) { known(w.gives, w.id); assert(w.gives.length, w.id); } for (const r of B.RANDOM) assert(EFFECT_KINDS[r[0]] && r[1] <= r[2], r[0]);
+  for (const w of W.WEARABLES) { known(w.gives, w.id); assert(w.gives.length, w.id); } for (const r of B.RANDOM) assert((EFFECT_KINDS[r[0]] || r[0] === 'move:') && r[1] <= r[2], r[0]);
 }
 ok('every item, in every kind of level');
 
@@ -37,6 +37,8 @@ ok('the bag');
 }
 { // random bonuses, and a placed weapon with one
   let k = 0; const r = B.rollBonus({ random: 3 }, 'Sword', () => (k = (k * 7 + 0.31) % 1), {}); assert.equal(r.gives.length, 3); assert.equal(new Set(r.gives.map((g) => g.id)).size, 3); assert.match(r.name, /^\w+ Sword$/); assert.equal(B.cleanBonus({}), null); assert.equal(B.cleanBonus({ random: 9 }).random, 3);
+  const all = (W) => { const ids = new Set(); for (let i = 0; i < 900; i++) for (const g of B.rollBonus({ random: 3 }, 'Cap', undefined, W).gives) ids.add(g.id); return ids; }, some = all({ moves: ['dive'] }); // a move only where there is one to learn
+  for (const id of ['airJumps', 'regen', 'wave', 'move:dive']) assert(some.has(id), id); assert(![...all({})].some((id) => id.startsWith('move:')));
   const id = registry.getDef('gear_base_sword') ? 'gear_base_sword' : 'gear_base_wooden_sword', s = world([P(id, [2, 0, 0], { props: { $bonus: { gives: [{ id: 'melee', value: 50 }], random: 1 } } })]); s.p.teleport({ x: 2, y: 0.05, z: 0 }); s.run(30); const g = s.w.ctx.bag.gear[0]; assert(g, 'picked up'); assert.equal(g.gives.length, 2); assert(s.w.ctx.effects.total('melee') >= 1.5); s.w.ctx.equipment.remove(g.key.slice(7)); s.run(2); assert.equal(s.w.ctx.effects.total('melee'), 1); assert.equal(s.w.ctx.bag.gear.length, 0); clean(s);
 }
 ok('loot and bonuses');

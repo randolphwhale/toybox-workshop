@@ -4,7 +4,7 @@ import { iron } from './_scenery_craft.js';
 export const LIGHT = 0xffc93c, DARK = 0x46566e, hex = (c, d) => new THREE.Color(c ?? d).getHex();
 const GLASS = [[0, 0.07], [0.165, 0.07], [0.235, 0.43], [0, 0.43]], six = { seg: 6, fillet: 0, cos: 0.9 };
 const halo = () => picture('waypost_halo', 64, 64, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); for (const [t, a] of [[0, 0.55], [0.4, 0.24], [0.75, 0.05], [1, 0]]) q.addColorStop(t, `rgba(255,255,255,${a})`); g.fillStyle = q; g.fillRect(0, 0, w, w); });
-export const states = (m, L) => ({ on: m.node('lit', [0, 0, 0], L), off: m.node('dark', [0, 0, 0], L) });
+export const states = (m, L) => { const on = m.node('lit', [0, 0, 0], L), off = m.node('dark', [0, 0, 0], L); on.userData.oneOf = off.userData.oneOf = true; return { on, off }; }; // oneOf: only one of them ever shows (dev/remodel/flicker.js)
 // the six-sided lantern, on the node L
 export function lantern(m, L, light) {
   const { on, off } = states(m, L), o = { in: L, ao: false }, metal = iron(0x3d4660);

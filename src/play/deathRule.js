@@ -1,7 +1,7 @@
 // What a death undoes. Pure, shared by the game (rewind.js, stays.js) and the editor (comeBackSection.js).
 //
 //   settings.onDeath    'checkpoint' everything goes back to the checkpoint | 'keep' only the hero does. Absent: see deathRule
-//   settings.comeBack   { enemies, currency, collectibles, world, quests }: 'back' | 'stay'. What differs from onDeath, kind by kind
+//   settings.comeBack   { enemies, currency, collectibles, world, quests, growth }: 'back' | 'stay'. What differs from onDeath, kind by kind
 //   props.$dies         'back' | 'stay' on one placed piece, whatever its kind does. (Weapons say 'keep' | 'lose' | 'rest' there: game/weaponsRecord.js)
 //
 // The order is game, level, area, piece. A step that chooses onDeath fills in every kind, so what the steps below it said about single
@@ -19,18 +19,19 @@ export function deathRule(level) {
   return DEATH_RULES.includes(v) ? v : matchLike(level) ? 'keep' : 'checkpoint';
 }
 
-// The five kinds a maker chooses between (w, 30 Dec 2026)
+// The kinds a maker chooses between (w, 30 Dec 2026; levels, stats and skills: w, 2 Jan 2027)
 export const KINDS = [
   { id: 'enemies', label: 'Enemies', one: 'enemies', blurb: 'Bosses and waves too' },
   { id: 'currency', label: 'Currency', one: 'currency', single: true, blurb: 'Coins, Big Coins and Treasure Gems, and the number on the counter' },
   { id: 'collectibles', label: 'Collectibles', one: 'collectibles', blurb: 'Stars, clothes, furniture, kart parts and cards. Taking a star also saves progress by itself' },
   { id: 'world', label: 'World pieces', one: 'world pieces', blurb: 'Items, weapons, chests, crates, Mystery Boxes, doors, keys and switches' },
   { id: 'quests', label: 'Goals and quests', one: 'goals and quests', blurb: 'Rules, counters and what was talked about too' },
+  { id: 'growth', label: 'Levels, stats and skills', one: 'levels, stats and skills', blurb: 'XP, points and what was learned. Not chosen: it stays where enemies or quests stay' },
 ];
 export const KIND_IDS = KINDS.map((k) => k.id);
 // A kind is made of groups: what stays.js works with. Levels saved while there were six other kinds (coins, items, doors, things, goals) name
 // groups in another cut; they are read as they were meant, and stored as kinds where a whole kind says the same.
-const GROUP = { enemies: 'enemies', currency: 'currency', stars: 'collectibles', owned: 'collectibles', garage: 'collectibles', home: 'collectibles', pickups: 'world', doors: 'world', props: 'world', quests: 'quests' };
+const GROUP = { enemies: 'enemies', currency: 'currency', stars: 'collectibles', owned: 'collectibles', garage: 'collectibles', home: 'collectibles', pickups: 'world', doors: 'world', props: 'world', quests: 'quests', growth: 'growth' };
 export const GROUP_IDS = Object.keys(GROUP);
 export const groupsOf = (kind) => GROUP_IDS.filter((g) => GROUP[g] === kind);
 const SIX = { coins: ['currency', 'stars'], items: ['pickups', 'owned'], things: ['props', 'garage'], goals: ['quests', 'home'] }; // enemies and doors are groups still
@@ -57,7 +58,9 @@ export const mergeComeBack = (below, own) => (DEATH_RULES.includes(own?.onDeath)
 // every group filled in: { enemies: 'back', ... }. level: with its settled settings
 export function comeBack(level) {
   const d = deathRule(level) === 'keep' ? 'stay' : 'back', c = groupsIn(level?.settings?.comeBack);
-  return Object.fromEntries(GROUP_IDS.map((g) => [g, c[g] || d]));
+  const all = Object.fromEntries(GROUP_IDS.map((g) => [g, c[g] || d]));
+  if (!c.growth) all.growth = all.quests === 'stay' || all.enemies === 'stay' ? 'stay' : 'back'; // as it was before this could be chosen: what he was paid XP for and what he learned with it go together
+  return all;
 }
 // groups -> what each kind says: 'back' | 'stay' | 'part' (an older level: some of it does) | undefined (nothing)
 export function kindsOf(groups) {

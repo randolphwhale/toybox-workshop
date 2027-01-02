@@ -6,6 +6,7 @@ import { RULE_TRIGGERS, RULE_ACTIONS } from '../core/constants.js';
 import { DISPLAYS } from '../game/systemsList.js';
 import { EFFECT_KINDS, effectText } from '../play/effects.js';
 import { clothesName } from '../play/player/ladwear.js';
+import { moveLabel } from '../play/player/moveset.js';
 export const CLOTHES_HOW = { on: 'puts on', off: 'takes off', own: 'gets', lost: 'loses' };
 const DISPLAY_NAMES = Object.fromEntries(DISPLAYS.map((d) => [d.id, d.label]));
 DISPLAY_NAMES.sparks = DISPLAY_NAMES.coins; // rules from when shops took sparks
@@ -254,6 +255,9 @@ export function describeAction(a = {}) {
   if (+a.delay > 0) s += ` after ${sec(a.delay)}`;
   return s;
 }
+// Ids that the editor offers as one entry, with the difference as a choice in its sentence: id -> the one it is offered as. Rules keep the ids.
+export const SHOWN_AS = { collectedN: 'collectedAll', collectedAny: 'collectedAll', defeatedN: 'defeatedAll', defeatedAny: 'defeatedAll', goalDone: 'objectiveDone',
+  calendarDate: 'timeSkip', calendarSeason: 'timeSkip', calendarAdvance: 'timeSkip', calendarHour: 'timeSkip', dayNext: 'timeSkip', daySet: 'timeSkip', daysAdd: 'timeSkip', timeRun: 'timeSkip' };
 export function describeCondition(c = {}) {
   let s;
   if (c.var != null) s = `${c.var} ${OP_TEXT[opOf(c.op)] || 'is at least'} ${c.value ?? 0}`;
@@ -269,6 +273,9 @@ export function describeCondition(c = {}) {
   else if (c.quest != null) s = `the quest ${q(c.quest)} is ${{ none: 'not begun', active: 'going on', started: 'begun' }[c.state] || 'done'}`;
   else if (c.goal != null) s = `the goal ${q(c.goal)} is ${c.is === false ? 'not reached' : 'reached'}`;
   else if (c.played != null) s = `${!c.played || c.played === 'me' ? 'the hero' : bare(c.played, '')} is ${c.is === false ? 'not ' : ''}the one played`;
+  else if (c.party != null) s = `${q(c.party)} is ${c.is === false ? 'not ' : ''}in the party`;
+  else if (c.move != null) s = `the hero ${c.is === false ? 'does not know' : 'knows'} the move ${moveLabel(c.move).toLowerCase()}`;
+  else if (c.weather != null) s = `the weather is ${c.is === false ? 'not ' : ''}${c.weather}`;
   else if (c.skill != null) s = `the hero ${c.is === false ? 'does not know' : 'knows'} ${bare(c.skill, 'skill:')}`;
   else if (c.ability != null) s = `the hero ${c.has === false ? 'does not have' : 'has'} the ability ${c.ability}`;
   else if (c.day != null) s = 'it is day ' + q(c.day);
@@ -276,7 +283,8 @@ export function describeCondition(c = {}) {
   else if (c.calendar != null) s = 'the calendar matches ' + q(c.calendar);
   else if (c.time != null) s = `it is ${c.time}`;
   else if (c.chance != null) s = `a ${c.chance}% chance`;
-  else if (c.rule != null) s = `the rule ${c.rule} has fired`;
+  else if (c.stat != null) s = `the hero's ${bare(c.stat, 'stat:')} ${OP_TEXT[opOf(c.op)] || 'is at least'} ${c.value ?? 0}`;
+  else if (c.rule != null) s = `the rule ${c.rule} has ${c.fired === false ? 'not ' : ''}fired`;
   else s = 'something';
   return c.not ? 'not (' + s + ')' : s;
 }
