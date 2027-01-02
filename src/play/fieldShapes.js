@@ -3,7 +3,7 @@
 // Lad walks on the inside of whatever is built round it. A flat field is a box with one straight pull all through it.
 import {Vector3 as V} from 'three';
 import {planetShape} from './planetShapes.js';
-import {joinedShape} from './joinedShape.js';
+import {joinedShape,settled} from './joinedShape.js';
 import {BENDS,PIPE_PROPS} from './bends.js';
 import {GROUNDS,GROUND_PROPS} from './groundShapes.js';
 
@@ -70,7 +70,7 @@ function joinedField({pieces,span},size){
   const shape=planetShape(kind,own,{edge:+set.edge||0,...how})||planetShape('ball',own),sharp=planetShape(kind,own,{...how,planet:kind==='drawn'?'sharp':false})||shape;
   return {shape,sharp,box:{size:shape.size,at:shape.at||[0,0]},pos:pos.map((v,i)=>v*k[i]),turn};
  });
- const J=joinedShape(list);return Object.assign(J,{size});
+ const J=joinedShape(settled(list));return Object.assign(J,{size});
 }
 const made=new WeakMap();
 // The pull of a Gravity Shape piece. size is its real size in metres

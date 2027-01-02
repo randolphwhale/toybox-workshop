@@ -19,6 +19,7 @@ const planetOfWorld = (w) => w._joins?.shapes.find((s) => s.set), local = (s, p)
 const sets = (parts) => planetSets(parts, defOf, { fate: fatesOf(level(parts), defOf) });
 function steer(w, dir) { const p = w.player; let last = null; p._wish = () => { const u = upOf(p); if (last) dir.applyQuaternion(new Q().setFromUnitVectors(last, u)); last = u; dir.addScaledVector(u, -dir.dot(u)).normalize(); const v = dir.clone(), f = w.gravity?.inFrame; if (f) v.applyQuaternion(f.inv); v.y = 0; if (v.length() < 1e-3) return { x: 0, z: 0, mag: 0 }; v.normalize(); return { x: v.x, z: v.z, mag: 1 }; }; }
 
+const BAY = [[-9, -6], [2, -8], [9, -3], [4, 0], [9, 6], [-2, 8], [-8, 4], [-4, 0]];
 // name: [pieces, most degrees that his footing may turn in a frame]
 const CASES = {
   flush: [[part('a', T, [0, 0, 0], [1, 6, 1]), part('b', T, [8, 0, 0], [1, 6, 1])], 14],
@@ -37,6 +38,13 @@ const CASES = {
   'acorn on block': [[part('a', T, [0, 0, 0], [2, 6, 2]), part('b', 'land_acorn', [0, 5.8, 0], [2, 2, 2])], 14],
   'slope and block': [[part('a', T, [0, 0, 0], [1, 5, 1]), part('b', 'land_slope', [0, 0, 8], [1, 1, 1])], 14],
   'tunnel on block': [[part('a', T, [0, 0, 0], [2, 4, 2]), part('b', 'land_tunnel', [0, 3.5, 0], [1.4, 1.4, 1.4])], 14],
+  'hill on block': [[part('a', T, [0, 0, 0], [2, 6, 2]), part('b', 'land_hill', [0, 6, 0], [1, 2, 1])], 14],
+  'ring and block': [[part('a', 'land_ring', [0, 0, 0], [1.3, 3, 1.3], 0, { band: 6 }), part('b', T, [0, 2, 0], [1, 6, 1])], 14],
+  'drawn land and block': [[part('a', 'land_drawn', [0, 0, 0], [1.3, 3, 1.3], 0, { poly: BAY }), part('b', T, [2, 3, 3], [1, 8, 1], 20)], 14],
+  'path land and block': [[part('a', 'vw_path_land', [0, 0, 0], [3, 2, 2], 0, { rise: 4 }), part('b', T, [0, 1, 0], [1, 9, 1])], 14],
+  'half-pipe on block': [[part('a', T, [0, 0, 0], [2, 4, 2]), part('b', 'land_half_pipe', [0, 3.5, 0], [1.5, 1.5, 1.5])], 14],
+  'arch on block': [[part('a', T, [0, 0, 0], [3, 4, 2]), part('b', 'land_arch', [0, 3.5, 0], [1.5, 1.5, 1.5])], 14],
+  'pipe on block': [[part('a', T, [0, 0, 0], [2, 4, 2]), part('b', 'land_pipe', [0, 3.5, 0], [1.5, 1.5, 1.5], 0, { opening: 100, openTo: 'left', thickness: 2.5 })], 14],
   ice: [[part('a', T, [0, 0, 0], [1, 5, 1]), part('b', 'ice_block', [5, 1, 0], [2, 3, 2])], 14],
   cross: [[part('a', T, [0, 0, 0], [3, 4, 1]), part('b', T, [0, 0, 0], [1, 4, 3])], 14],
   row: [Array.from({ length: 12 }, (_, i) => part('r' + i, T, [i * 4, 0, 0], [0.5, 4 + (i % 3), 0.5])), 24],
@@ -68,7 +76,7 @@ if (want('skin')) for (const [name, [parts]] of Object.entries(CASES)) { if (cas
     const from = s.lead.object3D.localToWorld(c.copy(v).addScaledVector(n, 0.35).divide(s.lead.scale)).clone(), way = n.clone().negate().applyQuaternion(supportRotation(s.lead)); ray.set(from, way); ray.far = 1; const hit = ray.intersectObjects(meshes, false)[0]; if (!hit) { miss++; spots.push(v.toArray().map((x) => x.toFixed(1)).join()); } else far = Math.max(far, hit.distance - 0.35); }
   let col = 0, tops = 0, colAt = ''; const box = new THREE.Box3(); for (const e of s.members) for (const q of e.colliders) box.union(new THREE.Box3(new V(q.minX, q.minY, q.minZ), new V(q.maxX, q.maxY, q.maxZ)));
   for (let i = 0; i < 300; i++) { const x = box.min.x + ((i * 0.754877666) % 1) * (box.max.x - box.min.x), z = box.min.z + ((i * 0.569840291) % 1) * (box.max.z - box.min.z); let hi = -1e9; for (const e of s.members) for (const q of e.colliders) if (q.contains(x, z) && q.worldTop(x, z) - q.worldBottom(x, z) > 0.01) hi = Math.max(hi, q.worldTop(x, z)); if (hi < -1e8) continue; tops++; const g = Math.abs(shapeGap(J, local(s, v.set(x, hi, z)))); if (g > col) { col = g; colAt = v.toArray().map((x) => x.toFixed(1)).join() + ' ' + shapeGap(J, local(s, v)).toFixed(2); } }
-  ok(!broken && seen > 60 && !miss && far < 0.15 && out < 0.3 && inn > -0.35, `${name}: the model lies on the surface, without holes`, `${count | 0} triangles, ${seen} spots, ${miss} holes ${spots.slice(0, 3).join(' ')}, ${far.toFixed(2)} m under, ${out.toFixed(2)} over, ${inn.toFixed(2)} deep${broken ? ', broken numbers' : ''}`); ok(tops > 20 && col < 0.3, `${name}: what the camera meets is the same`, `within ${col.toFixed(2)} m of ${tops} (${colAt})`); w.dispose?.(); }
+  ok(!broken && seen > 60 && !miss && far < (/pipe|arch|tunnel/.test(name) ? 0.28 : 0.15) && /* (under a lip of grass the earth lies deeper, as on the piece by itself) */ out < 0.3 && inn > -0.35, `${name}: the model lies on the surface, without holes`, `${count | 0} triangles, ${seen} spots, ${miss} holes ${spots.slice(0, 3).join(' ')}, ${far.toFixed(2)} m under, ${out.toFixed(2)} over, ${inn.toFixed(2)} deep${broken ? ', broken numbers' : ''}`); ok(tops > 20 && col < 0.3, `${name}: what the camera meets is the same`, `within ${col.toFixed(2)} m of ${tops} (${colAt})`); w.dispose?.(); }
 if (want('moving')) for (const [mn, motion] of Object.entries({ line: { kind: 'line', pts: [[0, 0, 0], [40, 10, 0]], speed: 10 }, turn: { kind: 'spin', period: 8 }, roll: { kind: 'spin', axis: 'x', period: 6 } })) for (const act of ['stand', 'run', 'jump']) {
   const [a, b, c] = CASES.ell[0], g = { $group: 'g' }, parts = [{ ...a, props: { ...a.props, ...g, $motion: { ...motion, rigid: 'g' } } }, { ...b, props: { ...b.props, ...g } }, { ...c, props: { ...c.props, ...g } }];
   const w = await world(parts, [1, 7.5, 0]), s = planetOfWorld(w), p = w.player; if (!s) { ok(false, `moving, ${mn}: joins`); continue; } let ref = null, drift = 0, gap = 0, lost = 0, air = 0; if (act === 'run') steer(w, new V(1, 0, 0.4).normalize()); else p._wish = () => ({ x: 0, z: 0, mag: 0 });
@@ -93,7 +101,7 @@ if (want('roads')) {
 }
 if (want('uncouple')) {
   const { uncoupleJoined } = await import('../../../src/play/uncouple.js'), { fieldShape } = await import('../../../src/play/fieldShapes.js');
-  for (const name of ['ell', 'turned', 'ball and block', 'cone on block', 'slope and block', 'tunnel on block']) { const parts = CASES[name][0], S = sets(parts)[0], u = uncoupleJoined(S, defOf); if (!u) { ok(false, name + ': uncouples'); continue; } const F = fieldShape(u.field, u.field.scale.map((v) => v * 8)), L = S.lead, v = new V(), n = new V(), m = new V(); let off = 0;
+  for (const name of ['ell', 'turned', 'ball and block', 'cone on block', 'slope and block', 'tunnel on block', 'hill on block']) { const parts = CASES[name][0], S = sets(parts)[0], u = uncoupleJoined(S, defOf); if (!u) { ok(false, name + ': uncouples'); continue; } const F = fieldShape(u.field, u.field.scale.map((v) => v * 8)), L = S.lead, v = new V(), n = new V(), m = new V(); let off = 0;
     for (let i = 0; i < 300; i++) { v.set(S.shape.at[0] + ((i * 0.7548777) % 1 - 0.5) * S.shape.size[0] * 1.2, ((i * 0.56984) % 1) * S.shape.size[1] * 1.1, S.shape.at[1] + ((i * 0.4385) % 1 - 0.5) * S.shape.size[2] * 1.2); const a = S.shape.gap(v, n); if (a < -0.5) continue; const b = F.gap(m.set(v.x - S.shape.at[0], v.y, v.z - S.shape.at[1])); off = Math.max(off, Math.abs(a - b)); } ok(off < (name.startsWith('tunnel') ? 0.25 : 0.08), `${name}: the uncoupled pull has the same shape`, off.toFixed(3) + ' m');
     const w = await world([...u.pieces.map(([p, props]) => ({ ...p, props })), { ...u.field, id: 'f' }], spawn([S])), p = w.player; let low = 1, o = 0; steer(w, new V(1, 0, 0.4).normalize()); run(w, 12, (i) => { if (i < 90) return; low = Math.min(low, upOf(p).y); if (p.grounded) { const q = p.pos.clone().sub(new V(...L.pos)).applyAxisAngle(UP, -ent(w, L.id).yaw); o = Math.max(o, Math.abs(S.shape.gap(q))); } }); ok(w.gravity.fields.length === 1 && low < -0.6 && o < 0.12, `${name}: he runs round it as before`, `${w.gravity.fields.length} pull, lowest up ${low.toFixed(2)}, ${o.toFixed(3)} m off`); w.dispose?.(); }
 }

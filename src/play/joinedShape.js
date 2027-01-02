@@ -40,7 +40,7 @@ export function edgeOf(shape){
 export function joinedShape(list){
  const members=list.map(m=>{
   const [w,h,d]=m.box.size,[ax,az]=m.box.at||[0,0],c=Math.cos(m.turn),s=Math.sin(m.turn);
-  return {...m,c,s,hx:w/2,hy:h/2,hz:d/2,ax,az,edge:edgeOf(m.shape),block:m.shape.kind==='block',give:GIVE[m.shape.kind]||.07};
+  return {...m,c,s,hx:w/2,hy:h/2,hz:d/2,ax,az,edge:edgeOf(m.whole||m.shape),block:m.shape.kind==='block',give:GIVE[m.shape.kind]||.07};
  });
  const N=members.length,lo=new V(1e9,1e9,1e9),hi=lo.clone().negate(),local=new V(),core=new V(),tell=new V();
  for(const m of members)for(let i=0;i<8;i++){
@@ -187,4 +187,13 @@ export function joinedShape(list){
   into:(i,v,out)=>out.copy(into(members[i],v.x,v.y,v.z)),
   get kept(){return levels.reduce((n,L)=>n+(L?L.soft.size:0),0)}
  };
+}
+
+// A hill or a slope ends in a thin foot. By itself, as a planet, it is swollen so that there is an edge to walk round. With its whole foot on
+// another piece it has no such edge: there it is an ordinary hill, that runs out into the ground. A hill with its foot in the air stays swollen
+export function settled(list) {
+  if (!list.some((m) => m.shape.kind === 'hill' || m.shape.kind === 'slope')) return list; const J = joinedShape(list), v = new V();
+  return list.map((m, i) => { if (m.shape.kind !== 'hill' && m.shape.kind !== 'slope') return m; const [w, , d] = m.box.size, [x, z] = m.box.at, c = Math.cos(m.turn), s = Math.sin(m.turn); let on = true;
+    for (let k = 0; on && k < 24; k++) { const a = k / 24 * Math.PI * 2, r = m.shape.kind === 'hill' ? 1 : 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), X = x + Math.cos(a) * r * w / 2, Z = z + Math.sin(a) * r * d / 2; v.set(m.pos[0] + X * c + Z * s, m.pos[1] - 0.02, m.pos[2] - X * s + Z * c); on = list.some((_, o) => o !== i && J.plain(o, v) < 0.03); }
+    return on ? { ...m, shape: m.sharp, whole: m.shape, bare: true } : m.shape.kind === 'hill' ? { ...m, sharp: m.shape } : m; });
 }

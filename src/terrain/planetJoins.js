@@ -7,7 +7,7 @@
 //   planetOn(set) -> what planetAt() says of a single planet (play/planetUp.js)
 import { Vector3 as V } from 'three';
 import { partYaw } from '../core/math.js';
-import { joinedShape } from '../play/joinedShape.js';
+import { joinedShape, settled } from '../play/joinedShape.js';
 import { planetShape } from '../play/planetShapes.js';
 import { planetOf, planetSize, turnsEnemies, uncoupled } from '../play/surfaceMoon.js';
 import { PULL } from '../play/pull.js';
@@ -57,7 +57,7 @@ export function planetSets(parts, defOf, { skip, fate } = {}) {
     for (const set of sets.values()) { if (set.length < 2) continue;
       const L = set.reduce((m, x) => (x.pos[1] < m.pos[1] - 1e-6 ? x : m)), c = Math.cos(L.turn), s = Math.sin(L.turn), volume = (m) => m.box.size[0] * m.box.size[1] * m.box.size[2], most = set.reduce((m, x) => (volume(x) > volume(m) * 1.0001 ? x : m));
       const places = set.map((m) => { const x = m.pos[0] - L.pos[0], z = m.pos[2] - L.pos[2]; return { pos: [x * c - z * s, m.pos[1] - L.pos[1], x * s + z * c].map(r5), turn: r5(m.turn - L.turn) }; });
-      const body = JSON.stringify(set.map((m, i) => [m.key, places[i]])); let shape = KEPT.get(body); if (!shape) { if (KEPT.size > 60) KEPT.delete(KEPT.keys().next().value); KEPT.set(body, shape = joinedShape(set.map((m, i) => ({ ...m, ...places[i] })))); }
+      const body = JSON.stringify(set.map((m, i) => [m.key, places[i]])); let shape = KEPT.get(body); if (!shape) { if (KEPT.size > 60) KEPT.delete(KEPT.keys().next().value); KEPT.set(body, shape = joinedShape(settled(set.map((m, i) => ({ ...m, ...places[i] }))))); }
       const settings = Object.fromEntries(PULL.map((k) => [k, most.p.props?.[k]]).filter(([, v]) => v !== undefined)); settings.enemies = turnsEnemies(most.p.props, most.p);
       out.push({ planet: true, lead: L.p, members: set.map((m) => m.p), shape, places, most: most.p, settings, loose: uncoupled(L.p), rigid: !!JSON.parse(key)[0][0], sig: JSON.stringify(['planet', L.p.id, L.p.scale, key, set.map((m) => [m.p.id, m.p.props.$look]), body]) });
     }

@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { terrainGrass } from './terrainBlock.js';
 import { geometry, grassSkin, scaleOf } from './planetMesh.js';
 
+// The piece whose model is wanted: one that has settled looks as it does when it is no planet
+const modelPart = (set, part) => (set.shape.members[set.members.indexOf(part)]?.bare ? { ...part, props: { ...part.props, planet: false } } : part);
 const V = THREE.Vector3, LAP = 0.14, MOST = 45000; // LAP: how far a piece's own skin runs on under the new one, times the radius there
 const mixed = (a, b, t) => { const v = {}; for (const k in a) v[k] = a[k].map((x, i) => x + (b[k][i] - x) * t); return v; };
 // A polygon cut down to where f is at least 0. f: one value for every corner
@@ -84,7 +86,7 @@ export function joinedPlanet(set, model) {
   const J = set.shape, root = new THREE.Group(), scale = scaleOf(set.lead), lawns = new Map(), rest = new Map(), kinds = [];
   const into = (o, mat, tri) => { const names = Object.keys(tri[0]).filter((k) => k !== 'alone' && k !== 'near' && k !== 'own').sort(), key = mat.uuid + names.join() + o.castShadow + o.receiveShadow + o.renderOrder; let b = rest.get(key); if (!b) rest.set(key, b = { mat, like: o, names, tris: [] }); b.tris.push(tri); };
   set.members.forEach((part, i) => {
-    const m = model(part), palette = part.props?.$look?.palette, grass = terrainGrass(palette), all = []; triangles(m, part, set.places[i], (at, o, mat) => all.push({ at, o, mat }));
+    const m = model(modelPart(set, part)), palette = part.props?.$look?.palette, grass = terrainGrass(palette), all = []; triangles(m, part, set.places[i], (at, o, mat) => all.push({ at, o, mat }));
     if (all.length && all.every((t) => t.mat === grass.wrapped() || t.mat === grass.ball())) { // one lawn with the others of its colour
       const key = palette?.grass ? JSON.stringify(palette.grass) : ''; let L = lawns.get(key); if (!L) lawns.set(key, L = { kind: kinds.length, palette, tris: [] }), kinds.push({ lawn: L, of: [] }); kinds[L.kind].of.push(i);
       for (const t of all) ownPart(J, i, t.at.map(({ position, normal }) => ({ position, normal })), (q) => L.tris.push(q));
