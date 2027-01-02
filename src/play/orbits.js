@@ -42,53 +42,32 @@ export function sampleOrbit(field,pos,old,out,probe){
   if(own?past>(held?.5:0):d>reach+held||length<1e-6||over>(held?.4:0))continue; // over: past the open ends of a loop
   if(lost)normal.copy(Y).applyQuaternion(old?.q||identity);else normal.divideScalar(length);
   const force=(p.strength||1)*(own?1:1-fade*smooth(d/reach));
-  // A narrow retention band prevents capture events chattering at a saddle.
-  const weight=force*(own?1:1-smooth(d/reach))/((d+.45)**2);
-  const score=weight*(old?.field===field&&!field._surface?.neighbors?.length&&!field._surface?.joined?1.12:1);
-  out.push({field,ground:probe?.ground,tight:!!probe?.ground||!!field._surface?.tight,center,r,normal,d,weight,score,force,tileGap});
+  // Galaxy's rule for planets that pull equally hard: each counts by the inverse square of how far off its surface is
+  const pull=force*(own?1:1-smooth(d/reach))/Math.max(d,.01)**2;
+  // Whose ground it is goes by nearness too. Whoever has him keeps him a little longer, so that nobody flickers between two halfway
+  const score=pull*(old?.field===field&&!field._surface?.neighbors?.length&&!field._surface?.joined?1.12:1);
+  out.push({field,ground:probe?.ground,tight:!!probe?.ground||!!field._surface?.tight,center,r,normal,d,pull,score,force,tileGap});
  }
 }
-// mixed (levels from legacy): every pull in reach turns him, however much they disagree. Otherwise only those that agree with the nearest do:
-// between two planets that face one another he belongs to one of them, and does not hang there on his side
-export function orbitFrame(samples,old,body,mixed=false){
+// Which way is down, as in Galaxy. The pulls of all planets in reach are added up, the nearer ones counting for far more, and down is where
+// that points. It holds at once and at full strength, wherever he is between them. His body and the view turn after it at speeds of their
+// own (gravityView.js): nothing here waits for them.
+export function orbitFrame(samples,old,body){
  samples.sort((a,b)=>b.score-a.score||a.tileGap-b.tileGap||a.center.x-b.center.x||a.center.y-b.center.y||a.center.z-b.center.z);
- const first=samples[0],prev=old?.q||identity,prior=Y.clone().applyQuaternion(prev);
- let n=first.normal.clone(),strength=first.force;
+ const first=samples[0],prev=old?.q||identity,n=first.normal.clone();
  if(samples.length>1&&first.field.part.props?.blend!==false){
-  const v=new V(),up=new V();let sum=0,g=0;
-  for(const a of samples){
-   if(a.field.part.props?.blend===false)continue;
-   v.addScaledVector(a.normal,a.weight);sum+=a.weight;g+=a.weight*a.force;
-   up.addScaledVector(a.normal,a===first||mixed?a.weight:a.weight*smooth((a.normal.dot(first.normal)-.1)/.6));
-  }
-  if(sum>1e-9){
-   const influence=smooth(first.d/1.3),relative=v.length()/sum;
-   if(!mixed||relative>.025)n.lerp(up.normalize(),influence);else n.copy(prior);
-   strength+=(g/sum*Math.max(.12,relative)-strength)*influence;
-  }
+  n.set(0,0,0);for(const a of samples)if(a.field.part.props?.blend!==false)n.addScaledVector(a.normal,a.pull);
+  if(n.lengthSq()<1e-8)n.copy(first.normal);n.normalize();
  }
- if(n.lengthSq()<1e-8)n.copy(prior);
- n.normalize();
- // Parallel transport preserves heading over the poles. Limit a reversal in
- // open space; near the landing surface collision needs the exact normal.
- const step=new Q().setFromUnitVectors(prior,n);let pace=0,over=false;
- if(old?.orbit&&!body.isProjectile&&(first.d>.18||first.tight)){
-  const limit=first.tight?(body.mounted?.body?.grounded ? .22 : .115):.075+.48*(1-smooth(first.d/1.1));
-  const far=step.angleTo(identity);pace=Math.min(far,limit);
-  // A jump out in the open comes into the other planet's pull all at once: that turn starts and ends gently, so that the view can follow
-  over=!mixed&&!first.tight&&first.d>1.1&&far>.1&&body.state!=='launched'&&(old.orbit.over||old.orbit.field!==first.field);
-  if(over)pace=Math.min(pace,(old.orbit.pace||0)+.02,.02+.035*far);
-  if(far>pace)step.rotateTowards(identity,far-pace);
- }
+ const step=new Q().setFromUnitVectors(Y.clone().applyQuaternion(prev),n);let angleError=0; // (the shortest turn: his heading is kept over the poles)
+ // Something thin has edges sharper than a stride. The turn over one takes a few steps, and the ground turns along under his feet
+ if(first.tight&&old?.orbit&&!body.isProjectile){const far=step.angleTo(identity),limit=body.mounted?.body?.grounded?.22:.115;if(far>limit)step.rotateTowards(identity,far-limit)}
  const q=step.multiply(prev).normalize();
- // A body tracks the transported tangent, even when the target normal
- // rotates faster than the permitted turn rate at a sharp corner.
- if(first.tight&&first.d<.55){
-  const feet=body.mounted?.pos||body.pos;
-  const distance=first.center.distanceTo(feet);
-  first.center.copy(feet).addScaledVector(Y.clone().applyQuaternion(q),-distance);
+ if(first.tight){
+  const up=Y.clone().applyQuaternion(q);angleError=up.angleTo(first.normal);
+  if(first.d<.55){const feet=body.mounted?.pos||body.pos,far=first.center.distanceTo(feet);first.center.copy(feet).addScaledVector(up,-far)}
  }
- return {q,strength,pace,over,angleError:first.tight?Y.clone().applyQuaternion(q).angleTo(first.normal):0,ground:first.ground,field:first.field,center:first.center,r:first.r,d:first.d};
+ return {q,strength:first.force,angleError,ground:first.ground,field:first.field,center:first.center,r:first.r,d:first.d};
 }
 
 // A spherical shock front is a small circle. Render and test the same angular

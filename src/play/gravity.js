@@ -348,7 +348,7 @@ export class Gravity{
    }
    f=field;priority=rank;
   }
-  const orbit=samples.length?orbitFrame(samples,old,e,madeInLegacy(this.w.ctx.level)):null;
+  const orbit=samples.length?orbitFrame(samples,old,e):null;
   if(orbit&&this.ground(e).keep(e,orbit.field))return {field:null,q:id,orbit:null}; // on or nearer to the ordinary ground it stands on
   if(orbit){f=orbit.field;orbit.kart=inKart(e)}
   let q=orbit?.q||(f?qByDir[this.direction(f)]||id:id);
@@ -482,7 +482,7 @@ export class Gravity{
    // Over a crease the view follows along with him. Until it has caught up, looking on the old way would turn him back into it
    if(this.along&&this.visual.angleTo(q)<.9)this.along=false;
    const by=flip>(this.along?.35:.01)?this.lookOn(q,old?.q||id):0;
-   if(flip>.35||by)this.turn.flip(old?.q||id,by?q.clone().multiply(new Q().setFromAxisAngle(up,by)):q);
+   if(flip>(e.grounded?.35:.1)||by)this.turn.flip(old?.q||id,by?q.clone().multiply(new Q().setFromAxisAngle(up,by)):q);
   }
   if(changed){
    // Rotate about the body centre, not the feet. This also puts the new
@@ -509,7 +509,11 @@ export class Gravity{
      if(clear!=null){keepFeet=false;pos.addScaledVector(up.clone().applyQuaternion(old?.q||id),clear)}
     }
    }
-   if(!keepFeet)pivot(pos);
+   if(!keepFeet){
+    pivot(pos);
+    // Turned right beside the ground that now pulls him, he comes to stand on it, not with his feet in it
+    if(orbit?.ground||orbit?.field._surface){const to=up.clone().applyQuaternion(q),deep=orbit.r-pos.clone().sub(orbit.center).dot(to);if(deep>0&&deep<offset)pos.addScaledVector(to,deep)}
+   }
    e.grounded=false;e.groundCollider=null;
    if(ride?.pos){
     const k=e.mounted,b=k.kb?.body||k.body,r=(b?.height||1)*.5;

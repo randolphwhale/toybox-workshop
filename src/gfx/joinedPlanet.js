@@ -10,9 +10,9 @@ import { geometry, scaleOf, wholeSkin } from './planetMesh.js';
 const V = THREE.Vector3, MOST = 45000;
 const mixed = (a, b, t) => { const v = {}; for (const k in a) if (b[k] && k !== 'rim') v[k] = a[k].map((x, i) => x + (b[k][i] - x) * t); return v; };
 // A polygon cut down to where f is at least 0. f: one value for every corner. It is cut exactly where f is 0, not only where a straight guess puts it: both sides of the cut then end on one line.
-// of(corner): f measured at its place. Such a corner is marked as lying on the rim
+// of(corner): f measured at its place. Such a corner, and one that lay there already, is marked as lying on the rim
 const _v = new THREE.Vector3();
-function cutOn(poly, f, of) { const at = poly.map(f); if (at.every((x) => x >= 0)) return poly; const out = [];
+function cutOn(poly, f, of) { const at = poly.map(f); poly = poly.map((q, i) => Math.abs(at[i]) < 2e-3 && !q.rim ? { ...q, rim: [1] } : q); if (at.every((x) => x >= 0)) return poly; const out = [];
   poly.forEach((a, i) => { const j = (i + 1) % poly.length; let b = poly[j], p = at[i], q = at[j]; if (p >= 0) out.push(a); if (p >= 0 === q >= 0) return; if (p < 0) { [a, b] = [b, a]; [p, q] = [q, p]; }
     let lo = 0, hi = 1, t = p / (p - q); for (let k = 0; k < 4; k++) { _v.set(a.position[0] + (b.position[0] - a.position[0]) * t, a.position[1] + (b.position[1] - a.position[1]) * t, a.position[2] + (b.position[2] - a.position[2]) * t); const g = of(_v); if (Math.abs(g) < 1e-3) break; if (g > 0) { lo = t; p = g; } else { hi = t; q = g; } t = lo + (hi - lo) * Math.max(0.1, Math.min(0.9, p / (p - q))); }
     const c = mixed(a, b, t); c.rim = [1]; out.push(c); }); return out.length > 2 ? out : []; }

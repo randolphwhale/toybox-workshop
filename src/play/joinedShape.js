@@ -19,10 +19,10 @@ import {shapeGap} from './planetShapes.js';
 const SIDE=8,CELLS=SIDE**3,REACH=3,WIDE=SIDE+2*REACH,[K0,K1,K2,K3]=[1,6,15,20].map(v=>v/64); // (the brush, from its rim to its middle)
 const SPREAD=Math.sqrt(1.5+.25+1/12); // how far the brush reaches (its standard deviation), in cells of the grid
 const ROUND=.537; // the brush that rounds a square edge as far as a ball of 1 m does
-const CAP=2,ALONE=2.2,SHARED=1.6; // (times the radius: where a neighbour begins to count, and where it counts in full)
+const CAP=2,ALONE=3.2,SHARED=1.2; // (times the radius: where a neighbour begins to count, and where it counts in full)
 // How far into a joint a piece's true shape still tells. The brush takes a little off anything curved, so what is round has to let go of its
 // own shape gently, or there is a ridge. What is flat must do so at once, or flush faces get a groove
-const GIVE={ball:.7,hill:.5,disc:.3};
+const GIVE={ball:2.5,hill:1.8,disc:1};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 
 // How many standard deviations below the middle a share lies, by table
@@ -156,13 +156,15 @@ export function joinedShape(list){
   looks++;
   const first=look(x,y,z),d1=G[first],rho=found.round,air=Math.max(0,d1),share=reach(d1,rho);if(!(share>0))return d1;
   const s=.8*(rho+air);let all=0,alone=0;for(const i of seen){const w=Math.max(0,1-(G[i]-d1)/s);W[i]=w*w;all+=w*w;alone+=w*w*G[i]}alone/=all;
-  const sd=ROUND*rho,near=1-smooth((Math.abs(d1)-.9*sd)/(.7*sd)); /* (deep inside, as out in the air, nobody needs it exactly) */let gap=alone;
-  if(near>0){
+  const sd=ROUND*rho,close=d1>0?d1<2.8*sd:-d1<1.6*sd;let gap=alone;
+  if(close){
    // the soft surface, and where it is as good as one piece's alone, that piece's true one
    const l=Math.max(0,Math.log2(rho*ROUND/SPREAD/H)),a=Math.floor(l),t=l-a;let soft=0;each.fill(0);
    for(let q=0;q<2;q++){const k=q?t:1-t;if(k<1e-6)continue;const L=level(a+q);place(L,x,y,z);soft+=k*read(L,-1);for(const i of seen)if(W[i]>0)each[i]+=k*read(L,i)}
    let true_=soft;for(const i of seen)if(W[i]>0)true_+=W[i]/all*(G[i]-each[i])*(1-smooth(Math.abs(soft-each[i])/(members[i].give*sd)));
-   gap+=(true_-alone)*near;
+   // Well off the soft surface nobody needs it exactly, and it is not exact there: the pieces themselves tell better how far it is. But what
+   // is deep in them all, or well out of them all, stays so (between two flush faces each piece by itself ends, and the planet does not)
+   const k=smooth((Math.abs(soft)-.3*sd)/(1.5*sd));gap=true_+((soft<0?Math.min(alone,soft):alone)-true_)*k;
   }
   return d1+(gap-d1)*share;
  }
