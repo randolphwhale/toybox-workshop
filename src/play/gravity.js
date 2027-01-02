@@ -124,6 +124,7 @@ function isHollow(d){
 }
 class Space{
  constructor(w){
+  this.rewindSkip=true; // made anew from the real pieces at every use. Going back in time, half of it came back and a piece was left standing in it
   this.halves=new WeakMap();
   this.w=w;this.col=new CollisionWorld();this.entries=new Map();
   this.col.onMoveBody=b=>w._onMoveBody(b);

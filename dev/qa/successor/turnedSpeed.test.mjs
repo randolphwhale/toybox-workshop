@@ -28,7 +28,8 @@ slow.sort((a, b) => b[0] - a[0]);
 console.log(`${n} pieces that are not plain boxes or balls; a hill takes ${one.toFixed(1)} microseconds a spot. Slowest: ${slow.slice(0, 5).map(([k, id]) => `${id} ${k.toFixed(1)}`).join(', ')} times that`);
 // And the drive that crawled: a kart in the crease between the ground and the side of a hollow piece, in a ball of gravity
 const part = (id, type, pos, props = {}, scale = [1, 1, 1]) => ({ id, type, pos, props, scale, yaw: 0, rot: 0 }), V = THREE.Vector3, FRAME = 9, // thousand spots of a hill in one frame of 1/20 s
-  STILL_SLOW = { kt_bowl_turn: 80, terrain_ribbon: 24 }; // built of many overlapping discs; about 500 and 100 before. Better is welcome, worse is not
+  STILL_SLOW = { kt_bowl_turn: 80, terrain_ribbon: 24, land_hill: 12 }; // (the hill: a frame costs what it did, 8 to 9, but since the pull between planets follows one rule the kart stays pressed against it for more of the drive)
+  // built of many overlapping discs; about 500 and 100 before. Better is welcome, worse is not
 for (const type of only ? [] : ['land_tunnel', 'land_arch', 'land_half_pipe', 'land_pipe', 'land_slope', 'land_hill', 'land_ring', 'land_loop', 'shape_loop', 'kt_bowl_turn', 'terrain_ribbon']) {
   if (!registry.getDef(type)) continue;
   const [W, H, D] = registry.getDef(type).size, m = Math.max(W, H, D) + 1;
