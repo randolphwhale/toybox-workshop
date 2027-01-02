@@ -186,6 +186,8 @@ export function createRules(ctx) {
     if (!list.length) list = (C.entities || []).filter((e) => e.alive !== false && str(e.part?.props?.name) === s);
     if (!list.length) return null;
     const e = list.find((x) => /entry|entrance|spawn_point|warp|teleport|pad/.test(x.part?.type || '') && !x.inactive) || list.find((x) => !x.inactive) || list[0];
+    // a Map Marker is the spot it stands on; where its pin or a Waypost's post is in the way, just in front of it
+    if (e.isMapMarker || e.isWaypost) { const y = e.yaw || 0, d = e.isWaypost ? 1.8 : e.part?.props?.flag === false ? 0 : 0.7; return { pos: new THREE.Vector3(e.pos.x + Math.sin(y) * d, e.pos.y, e.pos.z + Math.cos(y) * d), yaw: y }; }
     return { pos: topOf(e, new THREE.Vector3()), yaw: e.yaw || 0 };
   }
   function itemMatches(e, name) {

@@ -23,7 +23,7 @@ export const mapMarker = (Base) => {
     dispose() { this.cloth?.dispose(); super.dispose(); }
   }
   return {
-    ...common, id: 'map_marker', category: 'logic', label: 'Map Marker', size: marker.size, scaleMode: 'uniform', palette: marker.palette, inside: false,
+    ...common, id: 'map_marker', category: 'logic', label: 'Map Marker', size: marker.size, scaleMode: 'uniform', nameIsGroup: true, palette: marker.palette, inside: false,
     tags: ['map marker', 'marker', 'pin', 'place', 'spot', 'flag', 'quest', 'goal', 'map'],
     description: 'A place with a name, for goals and quests: go there, lead someone there or use something there. It has a pin on the map',
     props: {

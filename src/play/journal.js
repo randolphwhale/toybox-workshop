@@ -10,10 +10,10 @@ export function createJournal(ctx) {
   const all = new Map(); let shown = null, last = null;
   const J = {
     rewindSkip: true, get at() { return shown ? shown.page?.() || last : null; }, has: (id) => !!all.get(id)?.when(), update() {}, page(id, p) { all.set(id, { id, ...p }); return () => all.delete(id); }, pages: () => [...all.values()].filter((p) => p.when()), get any() { return J.pages().length > 0; },
-    open(id) {
+    open(id, { only } = {}) { // only: that page alone, under this name (a Waypost opens the map and nothing else)
       if (shown || !J.any || typeof document === 'undefined' || !document.body || document.__qaStub) return shown; const was = ctx.paused, pages = J.pages(), at = pages.find((p) => p.id === id) || pages.find((p) => p.badge?.() > 0) || pages.find((p) => p.id === last) || pages[0];
       ctx.paused = true; const done = () => { shown = null; ctx.paused = was; }, mine = shown = { close: done };
-      import('../ui/hud/journal.js').then((m) => { if (shown === mine) shown = m.openJournal({ ctx, journal: J, page: at.id, onPage: (p) => { last = p; }, onClose: done }) || (done(), null); }).catch((e) => { console.error('[journal]', e); done(); }); return shown;
+      import('../ui/hud/journal.js').then((m) => { if (shown === mine) shown = m.openJournal({ ctx, journal: J, page: at.id, only: at.id === id ? only : null, onPage: (p) => { if (!only) last = p; }, onClose: done }) || (done(), null); }).catch((e) => { console.error('[journal]', e); done(); }); return shown;
     },
     close() { shown?.close(true); shown = null; },
     dispose() { if (typeof removeEventListener === 'function') globalThis.removeEventListener('keydown', key); try { J.close(); } catch (e) { /* gone */ } },

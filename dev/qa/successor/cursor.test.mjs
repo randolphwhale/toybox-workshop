@@ -80,6 +80,11 @@ try {
   await keeps('the workshop: turning the model, a button, Done', async () => {
     await use('costume_workshop'); await until(() => !!document.querySelector('.w7ws')); await sleep(400); const [x, y] = await spot('.w7ws canvas:not(.hh-pane)'); await aim(pg, x, y); assert.equal((await cursor()).kind, 'grab'); await pg.mouse.down(); await pg.mouse.move(x + 90, y, { steps: 3 }); assert.equal((await cursor()).kind, 'hold'); await pg.mouse.up(); await shot('workshop'); await click('.w7ws button', '^\\s*Done\\s*$');
   });
+  await keeps('dragging where the browser hides the position of a captured mouse, as Firefox does', async () => {
+    await ev(() => { window.__get = {}; for (const k of ['clientX', 'clientY']) { const d = Object.getOwnPropertyDescriptor(MouseEvent.prototype, k); __get[k] = d; Object.defineProperty(MouseEvent.prototype, k, { ...d, get() { return document.pointerLockElement ? 77 : d.get.call(this); } }); } app.world.ctx.wardrobe.open(); });
+    try { await until(() => window.__tbUi.list().length && !!document.querySelector('.wd canvas')); await sleep(400); const [x, y] = await spot('.wd canvas:not(.hh-pane)'); await ev(() => { window.__at = []; document.querySelector('.wd canvas:not(.hh-pane)').addEventListener('pointermove', (e) => __at.push(e.clientX)); }); await aim(pg, x, y); await pg.mouse.down(); await pg.mouse.move(x + 60, y, { steps: 3 }); await pg.mouse.up(); const at = await ev(() => __at); assert.ok(at.at(-1) - at[0] >= 30, 'the drag moves: ' + at.join()); }
+    finally { await ev(() => { for (const k in __get) Object.defineProperty(MouseEvent.prototype, k, __get[k]); }); await click('.wd-go'); await sleep(300); }
+  });
   await keeps('the wardrobe', async () => { await ev(() => app.world.ctx.wardrobe.open()); await until(() => window.__tbUi.list().length); await aim(pg, 640, 300); await sleep(400); await shot('wardrobe'); await click('.wd-go'); });
   await keeps('the crate machine: its close button', async () => { await use('boxgen_machine'); await until(() => !!document.querySelector('.tb-boxgen')); await sleep(400); await shot('boxgen'); await click('.tb-boxgen .x'); });
   await test('Esc (the browser takes the mouse away) closes the window on top and nothing else', async () => {

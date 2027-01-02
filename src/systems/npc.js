@@ -35,7 +35,7 @@ import { intoBody } from '../play/actorFrame.js';
 import { Actor } from '../play/Actor.js';
 import { bounceOn } from '../play/bouncy.js';
 import { fkit } from '../franchises/_shared/fkit.js';
-import { compactLookTokens, glyphText } from '../input/glyphs.js';
+import { compactLookTokens, glyphSegs, glyphText } from '../input/glyphs.js';
 import { haveItem } from '../logic/actions.js';
 
 export const NPCS = new Map();
@@ -154,7 +154,7 @@ export function formatLine(text, env = {}) {
     if ((sp[0] || '').toLowerCase() === 'var' && sp[1]) { let v = 0; try { v = env.getVar ? env.getVar(sp.slice(1).join(' ')) : 0; } catch (e) {} push(String(Math.round((+v || 0) * 100) / 100)); continue; }
     if ((sp[0] || '').toLowerCase() === 'have' && sp[1]) { let v = 0; try { v = env.have ? env.have(sp.slice(1).join(' ')) : 0; } catch (e) {} push(String(v | 0)); continue; }
     let g = m[0]; try { g = glyphText(m[0], { html: false }); } catch (e) {}
-    if (g !== m[0] && /^\[.*\]$/.test(g)) { segs.push({ t: g, fx: 'key', color: '', key: true }); continue; } // fx_signs: a keycap segment (dialogue.js draws <kbd>)
+    if (g !== m[0] && /^\[.*\]$/.test(g)) { let key = null; try { key = glyphSegs(m[0]).find((s) => s.key)?.key || null; } catch (e) {} segs.push({ t: g, fx: 'key', color: '', key }); continue; } // fx_signs: a keycap segment (dialogue.js draws <kbd>)
     push(g);
   }
   push(src.slice(i));

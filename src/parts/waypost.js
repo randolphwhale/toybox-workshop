@@ -17,10 +17,11 @@ export const waypost = (Base) => {
     activate() { const was = this.ctx.map?.lit(this); super.activate(); if (!was && this.ctx.map?.lit(this)) this.found = 0; }
   }
   return {
-    id: 'waypost', kit: 'rpg', category: 'items', tier: 0, diesAs: 'props', inside: { when: ['hit'] }, label: 'Waypost', size: model.size, scaleMode: 'uniform',
+    id: 'waypost', kit: 'rpg', category: 'items', tier: 0, diesAs: 'props', inside: { when: ['hit'] }, label: 'Waypost', size: model.size, scaleMode: 'uniform', nameIsGroup: true,
     tags: ['waypost', 'way post', 'signpost', 'waypoint', 'fast travel', 'teleport', 'map', 'lantern'],
     description: 'Its lantern lights when the hero comes by. From then on the map can take them there',
-    props: { name: { type: 'text', label: 'Name', default: 'Village Square', tip: 'Shown on the map' } },
+    props: { name: { type: 'text', label: 'Name', default: 'Village Square', tip: 'Shown on the map' },
+      network: { type: 'text', label: 'Network', default: '', tip: 'Wayposts with the same network name lead only to each other. Empty: the common network' } },
     palette: model.palette, hideWash: true,
     buildMesh: (part) => { const colors = coloursOf(part); return template('waypost' + JSON.stringify(colors), () => model.build({ state: 'lit', colors })).clone(); },
     colliders: () => fromHitbox(model.hitbox), create: (part, ctx) => new Waypost(part, ctx),

@@ -16,8 +16,8 @@ const CSS = `
 .jr { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: auto; --hh: veil #2a2140 .45; } .jr * { box-sizing: border-box; } .jr button { border: 0; background: none; padding: 0; cursor: pointer; }
 .jr-card { width: min(624u, calc(100vw - 10u)); height: min(338u, calc(100vh - 16u)); display: grid; grid-template-columns: 4fr 10fr; gap: 12u; padding: 13u 14u 15u; --hh: cloth main; }
 .jr-lad { position: relative; min-width: 0; min-height: 0; overflow: hidden; --hh: sunk #bfe8f7 10; } .jr-lad canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-.jr-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; } .jr-top { flex: none; display: flex; align-items: flex-end; height: 31u; margin-bottom: 7u; --hh: line; } .jr-tabs { flex: 1; min-width: 0; display: flex; gap: 4u; height: 31u; } .jr-tip { flex: none; padding: 0 3u 8u 6u; font-size: 14u; white-space: nowrap; } .jr-tabs button { position: relative; padding: 4u 15u 0; font-size: 17u; font-weight: 800; color: #5b3a2b; --hh: tab creamDark; } .jr-top.tight .jr-tabs { gap: 2u; } .jr-top.tight .jr-tabs button { padding: 4u 8u 0; font-size: 15u; } .jr-top.full .jr-tip { display: none; } .jr-tabs button.on { color: #fff; --hh: tab teal on; } .jr-tabs button.nav-focus { color: #5b3a2b; --hh: tab gold on; }
-.jr-n { display: inline-block; min-width: 16u; margin-left: 5u; padding: 1u 4u 3u; color: #fff; font-size: 13u; text-align: center; --hh: btn red 7; }
+.jr-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; } .jr-top { flex: none; display: flex; align-items: flex-end; height: 31u; margin-bottom: 7u; --hh: line; } .jr-tabs { flex: 1; min-width: 0; display: flex; gap: 4u; height: 31u; } .jr-tip { flex: none; padding: 0 3u 8u 6u; font-size: 14u; white-space: nowrap; } .jr-tabs button { position: relative; display: flex; align-items: center; white-space: nowrap; padding: 4u 15u 0; font-size: 17u; font-weight: 800; color: #5b3a2b; --hh: tab creamDark; } .jr-top.tight .jr-tabs { gap: 2u; } .jr-top.tight .jr-tabs button { padding: 4u 8u 0; font-size: 15u; } .jr-top.full .jr-tip { display: none; } .jr-tabs button.on { color: #fff; --hh: tab teal on; } .jr-tabs button.nav-focus { color: #5b3a2b; --hh: tab gold on; }
+.jr-n { flex: none; min-width: 16u; margin-left: 5u; padding: 1u 4u 3u; color: #fff; font-size: 13u; text-align: center; --hh: btn red 7; }
 .jr-page { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5u; padding: 2u 14u 6u 3u; margin-right: -9u; }
 .jr-lv { flex: none; display: flex; align-items: center; gap: 9u; height: 32u; font-size: 15u; } .jr-lv b { font-size: 21u; font-weight: 800; } .jr-lv span { flex: 1; height: 13u; --hh: bar gold; }
 .jr-st { flex: none; display: grid; grid-template-columns: 22u 80u 32u 1fr 30u; align-items: center; gap: 7u; min-height: 34u; padding: 3u 7u 6u 8u; font-size: 14u; line-height: 1.05; color: #5b3a2b; --hh: card #fffaf0 paper 7; }
@@ -104,17 +104,18 @@ PAGES.party = (box, T) => {
   T.tip('');
 };
 
-export function openJournal({ ctx, journal, page, onPage, onClose }) {
+export function openJournal({ ctx, journal, page, only, onPage, onClose }) {
+  const pagesNow = () => { const all = journal.pages(); return only ? all.filter((p) => p.id === page).map((p) => ({ ...p, label: only, badge: null })) : all; };
   if (typeof document === 'undefined') return null;
   if (!cssDone) { cssDone = true; document.head.append(el('style', '', units(CSS + MAP_CSS))); }
   const root = el('div', 'jr'), card = el('div', 'jr-card'), stage = el('div', 'jr-lad'), cv = el('canvas'), main = el('div', 'jr-main'), top = el('div', 'jr-top'), tabs = el('div', 'jr-tabs'), box = el('div', 'jr-page'), info = el('div', 'jr-info'), foot = el('div', 'jr-foot'), hint = el('span'), tip = el('span'), go = el('button', 'jr-go at', 'Done');
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Journal'); tip.className = 'jr-tip';
   stage.append(cv); foot.append(hint, go); top.append(tabs, tip); main.append(top, box, info, foot); card.append(stage, main); root.append(card); const drawn = mirror(root); (document.getElementById('ui') || document.body).append(root);
   const E = ctx.equipment; let view; const look = () => { let c = cv; if (view) { view.stop(); c = el('canvas'); stage.replaceChildren(c); } view = ladView(c, { from: ctx.player?.model }); view.wear(ctx.wardrobe?.worn || {}, [E?.active, E?.back].filter(Boolean)); }; look(); let nav = null, shut = false, at = page, undo = null;
-  const T = { ctx, journal, root, wide: (on) => card.classList.toggle('wide', on), again: () => fill(), look, hop: () => view.hop(), tip: (t) => { tip.textContent = t; }, close: () => close(),
+  const T = { ctx, journal, root, only: !!only, wide: (on) => card.classList.toggle('wide', on), again: () => fill(), look, hop: () => view.hop(), tip: (t) => { tip.textContent = t; }, close: () => close(),
     about(name, facts = [], why = null) { info.replaceChildren(el('b', '', name)); for (const f of facts) for (const t of f.split(', ')) info.append(el('i', '', cap(t))); if (why) info.append(el('i', 'why', why)); } };
   function fill(first = false) {
-    const focus = () => [...root.querySelectorAll('.at')], was = focus().findIndex((b) => b.classList.contains('nav-focus')), was0 = box.scrollTop, pages = journal.pages(); if (!pages.some((p) => p.id === at)) at = pages[0]?.id;
+    const focus = () => [...root.querySelectorAll('.at')], was = focus().findIndex((b) => b.classList.contains('nav-focus')), was0 = box.scrollTop, pages = pagesNow(); if (!pages.some((p) => p.id === at)) at = pages[0]?.id;
     if (undo) { try { undo(); } catch (e) { /* its own business */ } undo = null; } tabs.replaceChildren(...pages.map((p) => { const b = el('button', p.id === at ? 'on' : '', p.label), n = p.badge?.() || 0; if (n) b.append(el('span', 'jr-n', String(n))); b.dataset.page = p.id; b.onclick = () => turn(p.id); return b; })); tabs.style.display = pages.length ? '' : 'none';
     box.replaceChildren(); info.replaceChildren(); T.tip(''); try { undo = PAGES[at]?.(box, T) || null; } catch (e) { console.error('[journal ' + at + ']', e); }
     // every page's tab has to fit: first they get smaller, then the note beside them goes (the tab's own badge has the number)
@@ -122,13 +123,13 @@ export function openJournal({ ctx, journal, page, onPage, onClose }) {
     if (!first) box.scrollTop = was0; const all = focus().filter((b) => !b.classList.contains('no')), to = first ? all[0] : focus()[was]; (to || all[0] || go)?._look?.(); nav?.focus(to && !to.classList.contains('no') ? to : all[0] || go);
   }
   function turn(id) { if (id === at) return; at = id; onPage?.(id); ctx.audio?.play('ui', { pitch: 1.1 }); box.scrollTop = 0; fill(true); }
-  const step = (d) => { const p = journal.pages(), i = p.findIndex((x) => x.id === at); if (p.length > 1) turn(p[(i + d + p.length) % p.length].id); };
+  const step = (d) => { const p = pagesNow(), i = p.findIndex((x) => x.id === at); if (p.length > 1) turn(p[(i + d + p.length) % p.length].id); };
   const down = (e) => { if (nav?.onKey(e, true)) e.preventDefault(); e.stopImmediatePropagation(); }, up = (e) => { nav?.onKey(e, false); e.stopImmediatePropagation(); };
   function close(silent) { if (shut) return; shut = true; removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); try { undo?.(); nav?.stop(); } catch (e) { /* closed */ } view.stop(); drawn.stop(); root.remove(); if (!silent) onClose?.(); else onClose?.(); }
   go.onclick = () => close(); root.addEventListener('pointerdown', (e) => { if (e.target === root) close(); }); root.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   addEventListener('keydown', down, true); addEventListener('keyup', up, true); onPage?.(at); fill(true);
   nav = domNav(root, { id: 'journal', pause: true, immediate: true, selector: '.at:not(.no)', onBack: () => close(), onTab: (d) => step(d || 1), onMove: (e) => e?._look?.() }); nav?.focus(root.querySelector('.jr-page .at:not(.no)') || go);
-  hint.innerHTML = hintHTML([...(journal.pages().length > 1 ? [[['tabPrev', 'tabNext'], 'Page']] : []), ['confirm', 'Choose'], ['back', 'Close']]);
+  hint.innerHTML = hintHTML([...(pagesNow().length > 1 ? [[['tabPrev', 'tabNext'], 'Page']] : []), ['confirm', 'Choose'], ['back', 'Close']]);
   return { close, el: root, page: () => at, turn };
 }
 registerPanelOpener('journal', () => globalThis.app?.world?.ctx?.journal?.open());

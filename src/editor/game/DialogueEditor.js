@@ -282,10 +282,11 @@ const ACTION_MENU = [
   ['forget', 'Forget', 'clear a flag'], ['addVar', 'Change a counter', 'add to (or take from) a rule counter'], ['setVar', 'Set a counter', 'to a number'],
   ['quest', 'Start a quest', 'opens a quest from the level goals'], ['shop', 'Open the shop', "the speaker's vendor stall"], ['startBattle', 'Start a battle', 'with the speaker'],
   ['playCutscene', 'Play a cutscene', 'after the talk'], ['setChannel', 'Switch a channel on', 'doors, platforms…'], ['pulse', 'Pulse a channel', 'a short signal'],
-  ['heal', 'Heal the hero', ''], ['win', 'Win the level', 'after the talk'], ['end', 'End the talk', 'right here'],
+  ['teleport', 'Send the hero to\u2026', 'a Map Marker, a Waypost, a group or the start'], ['heal', 'Heal the hero', ''], ['win', 'Win the level', 'after the talk'], ['end', 'End the talk', 'right here'],
 ];
 const COND_MENU = [['item', 'Has an item', 'e.g. 6 acorns'], ['flag', 'Remembers', 'a flag is set'], ['noflag', "Hasn't done", 'a flag is not set'], ['var', 'Counter compare', 'e.g. lanterns ≥ 3'],
   ['first', 'First time talking', ''], ['notfirst', 'Talked before', ''], ['quest', 'Quest state', 'not started / active / done'], ['channel', 'Channel is on', '']];
+const placesOf = (ed) => { const P = ed.store.getLevel().parts || [], n = new Set(); for (const p of P) if (/map_marker|waypost|signpost/.test(p.type) && p.props?.name) n.add(String(p.props.name)); for (const p of P) for (const g of [p.props?.$group].flat()) if (g) n.add(String(g)); return [...n, 'start']; };
 const EMOTES = ['', 'happy', 'worried', 'angry', 'surprised', 'sad', 'love', 'music'];
 const EMO_ICON = { happy: '☺', worried: '?', angry: '#!', surprised: '!', sad: '…', love: '♥', music: '♪' };
 
@@ -299,6 +300,7 @@ function actionForm(ed, verb, a, onDone, el, close) {
     case 'setVar': return popForm(el, 'Set a counter', [{ key: 'var', label: 'Counter', value: v.var ?? '', list: Object.keys(ed.store.getExt().vars || {}) }, { key: 'value', label: 'To', kind: 'number', value: v.value ?? 0 }], (x) => x.var && onDone({ do: 'setVar', var: x.var, value: x.value }), close);
     case 'quest': return popForm(el, 'Start a quest', [quests.length ? { key: 'value', label: 'Quest (from the level goals)', kind: 'select', options: quests.map((q) => [q, q]), value: v.value } : { key: 'value', label: 'Quest name (add goals with this quest name in Level settings)', value: v.value ?? '' }], (x) => x.value && onDone({ do: 'quest', value: x.value }), close);
     case 'playCutscene': return popForm(el, 'Play a cutscene', [cuts.length ? { key: 'value', label: 'Cutscene', kind: 'select', options: cuts.map((c) => [c, c]), value: v.value } : { key: 'value', label: 'Cutscene name', value: v.value ?? '' }], (x) => x.value && onDone({ do: 'playCutscene', value: x.value }), close);
+    case 'teleport': return popForm(el, 'Send the hero to', [{ key: 'to', label: 'Place', value: v.to ?? '', list: placesOf(ed), placeholder: 'e.g. Old Well' }], (x) => x.to.trim() && onDone({ do: 'teleport', who: 'hero', to: x.to.trim() }), close);
     case 'setChannel': case 'pulse': return popForm(el, verb === 'pulse' ? 'Pulse a channel' : 'Switch a channel on', [{ key: 'channel', label: 'Channel', value: v.channel ?? 'A', list: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] }], (x) => x.channel && onDone({ do: verb, channel: x.channel }), close);
     default: close(); onDone({ do: verb }); return null;
   }

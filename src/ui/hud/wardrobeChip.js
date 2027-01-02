@@ -11,6 +11,7 @@ import { slotIcon } from '../../editor/wardrobe/slotIcons.js';
 
 // a key of its own if the player gave it one; otherwise the Change gear key, held (play/Input.js onChangeClothes)
 const codes = () => { try { return getBindings()?.codesFor?.('wardrobe', 'foot') || []; } catch (e) { return []; } };
+const SECS = 7; // it says so when changing clothes becomes possible, and then leaves the corner free (w, 2027-01-02)
 export class WardrobeChip {
   constructor(root) {
     this.sign = new Sign('hx-wardrobe empty', 'button'); this.el = this.sign.el; this.el.title = 'Change clothes'; this.el.onclick = () => this.open(); root.append(this.el);
@@ -19,14 +20,15 @@ export class WardrobeChip {
       if (this.open()) e.preventDefault();
     };
   }
-  attach(ctx) { this.ctx = ctx; this.sig = ''; if (ctx?.input) ctx.input.onChangeClothes = () => !anyOpen() && !this.ctx?.player?.mounted && this.open(); globalThis.addEventListener?.('keydown', this.onKey); }
+  attach(ctx) { this.ctx = ctx; this.sig = ''; this.may = false; if (ctx?.input) ctx.input.onChangeClothes = () => !anyOpen() && !this.ctx?.player?.mounted && this.open(); globalThis.addEventListener?.('keydown', this.onKey); }
   detach() { if (this.ctx?.input) this.ctx.input.onChangeClothes = null; this.ctx = null; this.el.classList.add('empty'); globalThis.removeEventListener?.('keydown', this.onKey); }
   open() {
     const W = this.ctx?.wardrobe; if (!W || this.ctx.paused) return false; if (W.mayChange()) return !!W.open();
     if (W.when === 'rooms' && W.something()) { this.ctx.game?.toast?.('He can change in a changing room'); return true; } return false;
   }
   update() {
-    const W = this.ctx?.wardrobe; if (!W) return; const on = W.mayChange() && !this.ctx.paused, own = codes().length > 0, k = glyphInfo(own ? 'wardrobe' : 'swap'), key = k.unbound || k.kind === 'pad' ? null : k, hold = key && !own ? 'Hold' : '', sig = on + hold + (key?.label || '');
+    const W = this.ctx?.wardrobe; if (!W) return; const may = W.mayChange() && !this.ctx.paused, t = performance.now(); if (may !== this.may) { this.may = may; this.since = t; }
+    const on = may && t - this.since < SECS * 1000, own = codes().length > 0, k = glyphInfo(own ? 'wardrobe' : 'swap'), key = k.unbound || k.kind === 'pad' ? null : k, hold = key && !own ? 'Hold' : '', sig = on + hold + (key?.label || '');
     if (sig === this.sig) return; this.sig = sig; this.el.classList.toggle('empty', !on); const z = chipSize(key, hold), paint = (g) => chip(g, key, (c, x, y) => { const p = pic('slot-top', () => this.sign.pane.again(), C.redDark, slotIcon('top', 68)); if (p) c.drawImage(p, x - 9, y - 9, 18, 18); }, hold); this.sign.draw(z.w, z.h, sig, paint, 'Clothes' + (key ? ' ' + (hold ? 'hold ' : '') + key.label : ''));
   }
 }

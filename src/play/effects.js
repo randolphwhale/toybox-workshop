@@ -31,7 +31,7 @@ export const EFFECT_KINDS = {
   ranged: { label: 'Damage: shots', kind: 'percent', min: -90, max: 500, step: 5, d: 10, say: more('shots do', 'damage') },
   spells: { label: 'Damage: spells', kind: 'percent', min: -90, max: 500, step: 5, d: 10, say: more('spells do', 'damage') },
   stomps: { label: 'Damage: stomps and other moves', kind: 'percent', min: -90, max: 500, step: 5, d: 10, note: 'A stomp finishes an ordinary foe anyway. This is for tougher ones.', say: more('stomps do', 'damage') },
-  friends: { label: 'Damage: his friends', kind: 'percent', min: -90, max: 500, step: 5, d: 20, say: more('friends do', 'damage') },
+  friends: { label: 'Damage: pals and helpers', kind: 'percent', min: -90, max: 500, step: 5, d: 20, say: more('pals and helpers do', 'damage') },
   crit: { label: 'Chance of a double hit (%)', kind: 'amount', min: 1, max: 100, step: 1, d: 5, say: (v) => `${v}% of hits count double` },
   harm: { label: 'What hits take', kind: 'percent', min: -90, max: 300, step: 5, d: -10, note: 'Whole hearts are rounded, so this is felt most where health is a number or a bar.', say: more('hits take', '') },
   dodge: { label: 'Chance to slip a hit (%)', kind: 'amount', min: 1, max: 90, step: 1, d: 5, say: (v) => `slips ${v}% of hits` },

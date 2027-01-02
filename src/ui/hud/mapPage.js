@@ -8,7 +8,7 @@ export const MAP_CSS = `
 .jr-card.wide { grid-template-columns: 1fr; } .jr-card.wide .jr-lad { display: none; } .jr-page.map { display: grid; grid-template-columns: 1fr 176u; gap: 10u; overflow: hidden; margin-right: 0; padding-right: 3u; }
 .jr-map { order: -1; position: relative; min-width: 0; min-height: 0; overflow: hidden; --hh: sunk #f4e3bc 9; cursor: grab; touch-action: none; } .jr-map canvas { position: absolute; inset: 3u; width: calc(100% - 6u); height: calc(100% - 6u); }
 .jr-zoom { position: absolute; right: 7u; bottom: 7u; display: flex; gap: 4u; } .jr-zoom button { width: 27u; height: 26u; padding-bottom: 3u; display: grid; place-items: center; font-size: 19u; font-weight: 800; color: #5b3a2b; --hh: btn cream 7; } .jr-zoom i { width: 17u; height: 17u; } .jr-zoom i svg { width: 17u; height: 17u; display: block; } .jr-zoom button.nav-focus { --hh: btn gold 7; }
-.jr-side { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4u; padding: 0 12u 4u 0; margin-right: -8u; } .jr-side h4 { margin: 4u 0 0; font-size: 14u; font-weight: 800; color: #8a6a55; } .jr-side h4:first-child { margin-top: 0; }
+.jr-side { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4u; padding: 0 12u 4u 5u; margin: 0 -8u 0 -5u; } .jr-side h4 { margin: 4u 0 0; font-size: 14u; font-weight: 800; color: #8a6a55; } .jr-side h4:first-child { margin-top: 0; }
 .jr-side button { flex: none; min-height: 31u; display: grid; grid-template-columns: 20u 1fr; align-items: center; gap: 6u; padding: 3u 8u 6u; text-align: left; font-size: 15u; line-height: 1.05; color: #5b3a2b; --hh: card #fffaf0 paper 7; } .jr-side button small { font-size: 12.5u; color: #8a6a55; display: block; } .jr-side button i { width: 19u; height: 19u; } .jr-side button i svg { width: 19u; height: 19u; display: block; } .jr-side button.nav-focus { --hh: card #fffaf0 paper 7 | chosen gold 7; }
 .jr-side p { margin: 0; font-size: 14u; line-height: 1.15; color: #8a6a55; } .jr-side button.danger { grid-template-columns: 1fr; text-align: center; margin-top: 4u; }
 `;
@@ -22,9 +22,13 @@ export function mapPage(box, T) {
   for (const [txt, label, act] of [['+', 'Closer', () => times(1.4)], ['\u2212', 'Further away', () => times(1 / 1.4)], ['', 'Back to the hero', () => { aim = { x: p.pos.x, z: p.pos.z, k: Math.max(view.k, 5) }; }]]) { const b = el('button', 'at', txt); b.setAttribute('aria-label', label); if (!txt) { const i = el('i'); i.innerHTML = icon('arrow', 26); b.append(i); } b.onclick = () => { act(); ctx.audio?.play('ui', { pitch: 1.2 }); }; b._look = () => T.about(label); b.onmouseenter = b._look; zoom.append(b); }
   const go = (pos) => { aim = { x: pos.x, z: pos.z, k: Math.max(view.k || 0, aim?.k || 0, 3) }; }, line = (pic, text, small, look, click) => { const b = el('button', 'at'), i = el('i'), s = el('span', '', text); i.innerHTML = icon(pic, 26); if (small) s.append(el('small', '', small)); b.append(i, s); b._look = look; b.onmouseenter = look; b.onclick = click || look; side.append(b); return b; };
   const far = (pos) => (p?.pos ? `${Math.round(Math.hypot(pos.x - p.pos.x, pos.z - p.pos.z))} m away` : '');
-  const goals = ctx.quests?.targets?.() || []; if (goals.length) side.append(el('h4', '', 'To do')); for (const g of goals) line('flag', g.label, far(g.pos), () => { focus = g; go(g.pos); T.about(g.label, [far(g.pos)]); });
-  const posts = M.posts(); if (posts.length) side.append(el('h4', '', 'Wayposts'));
-  for (const w of posts) line('signpost', w.label, w.near ? 'You are here' : w.level ? w.name : far(w.pos), () => { focus = w; if (w.pos) go(w.pos); T.about(w.label, w.near ? ['You are here'] : [], w.near ? null : M.mayTravel() || 'Choose it to go there'); }, () => { const why = w.near ? 'You are here' : M.mayTravel(); if (why) { T.about(w.label, [], why); ctx.audio?.play('ui_back'); return; } T.close(); M.travel(w); }).dataset.post = w.key;
+  const goals = ctx.quests?.targets?.() || [], posts = M.posts();
+  const toDo = () => {
+    if (goals.length) side.append(el('h4', '', 'To do')); for (const g of goals) line('flag', g.label, far(g.pos), () => { focus = g; go(g.pos); T.about(g.label, [far(g.pos)]); });
+  }, ways = () => {
+    if (posts.length) side.append(el('h4', '', 'Wayposts'));
+    for (const w of posts) line('signpost', w.label, w.near ? 'You are here' : w.level ? w.name : far(w.pos), () => { focus = w; if (w.pos) go(w.pos); T.about(w.label, w.near ? ['You are here'] : [], w.near ? null : M.mayTravel() || 'Choose it to go there'); }, () => { const why = w.near ? 'You are here' : M.mayTravel(); if (why) { T.about(w.label, [], why); ctx.audio?.play('ui_back'); return; } T.close(); M.travel(w); }).dataset.post = w.key;
+  }; for (const f of T.only ? [ways, toDo] : [toDo, ways]) f();
   if (Q) {
     const had = Q.tally(); side.append(el('h4', '', 'Areas'));
     for (const a of had.areas) line('map', a.name || 'Not found yet', a.text, () => { focus = a.known ? { area: a.id } : null; if (a.known) fit(Q.mapBounds(a.id)); T.about(a.name || 'Not found yet', a.known ? [a.text] : []); });

@@ -8,7 +8,7 @@
 import { POSTS, asksForMap, mapBounds, mapOf } from '../core/map.js';
 import { currentRoom, room as areaOf } from '../game/Areas.js';
 
-const SIGHT = 15;
+const SIGHT = 15, netOf = (part) => String(part?.props?.network || '').trim().toLowerCase();
 const pack = (a) => { let s = ''; for (let i = 0; i < a.length; i += 6) { let v = 0; for (let k = 0; k < 6; k++) if (a[i + k]) v |= 1 << k; s += String.fromCharCode(48 + v); } return s; };
 const unpack = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = ((s.charCodeAt((i / 6) | 0) - 48) >> (i % 6)) & 1; return a; };
 export function createMap(ctx) {
@@ -43,12 +43,14 @@ export function createMap(ctx) {
     },
     // ---- travel
     lit: (e) => postsIn(key).includes(idOf(e)), light(e) { const m = mine(), id = idOf(e); if ((m.p ||= []).includes(id)) return false; m.p.push(id); ctx.save?.touch?.(); touch(); return true; },
-    atPost() { const p = ctx.player?.pos; return !!p && things().some((e) => e.isWaypost && e.pos.distanceTo(p) < 4.5); },
+    postHere() { const p = ctx.player?.pos; let best = null, d = 4.5; if (p) for (const e of things()) if (e.isWaypost && e.alive !== false && e.pos.distanceTo(p) < d) { best = e; d = e.pos.distanceTo(p); } return best; }, atPost: () => !!M.postHere(),
+    // Wayposts with a network's name lead only to each other, and only from one of them. Those without one are the common network
+    get network() { return netOf(M.postHere()?.part); },
     posts() {
-      if (!on || cfg.travel === 'off') return []; const p = ctx.player?.pos, out = things().filter((e) => e.isWaypost && e.alive !== false && M.lit(e)).map((e) => ({ key: idOf(e), label: e.label, pos: e.pos, yaw: e.yaw, near: !!p && e.pos.distanceTo(p) < 4.5 }));
-      const R = ctx.gameInfo?.runner; if (R?.levelFor) for (const k of Object.keys(store())) { // those of the other levels of the game
-        const [id, room] = k.split('/'); if (k === key || !postsIn(k).length || !R.levelExists?.(id) || !R.isUnlocked?.(id)) continue; const l = R.levelFor(id), parts = !room || currentRoom(l) === room ? l?.parts : areaOf(l, room)?.level?.parts;
-        for (const q of parts || []) if (POSTS.includes(q?.type) && postsIn(k).includes(String(q.id))) out.push({ key: k + ':' + q.id, label: q.props?.name || 'Village Square', level: id, area: room || null, name: (room && room !== 'main' && areaOf(l, room)?.label) || R.levelName?.(id) || l.name, at: { pos: q.pos, yaw: ((+q.yaw || 0) * Math.PI) / 180 } });
+      if (!on || cfg.travel === 'off') return []; const at = M.postHere(), net = netOf(at?.part), out = things().filter((e) => e.isWaypost && e.alive !== false && M.lit(e) && netOf(e.part) === net).map((e) => ({ key: idOf(e), label: e.label, pos: e.pos, yaw: e.yaw, near: e === at })).sort((a, b) => a.near - b.near);
+      const R = ctx.gameInfo?.runner; if (R?.levelFor && cfg.reach !== 'area') for (const k of Object.keys(store())) { // those of the other levels of the game
+        const [id, room] = k.split('/'); if (k === key || (cfg.reach === 'level' && id !== key.split('/')[0]) || !postsIn(k).length || !R.levelExists?.(id) || !R.isUnlocked?.(id)) continue; const l = R.levelFor(id), parts = !room || currentRoom(l) === room ? l?.parts : areaOf(l, room)?.level?.parts;
+        for (const q of parts || []) if (POSTS.includes(q?.type) && netOf(q) === net && postsIn(k).includes(String(q.id))) out.push({ key: k + ':' + q.id, label: q.props?.name || 'Village Square', level: id, area: room || null, name: (room && room !== 'main' && areaOf(l, room)?.label) || R.levelName?.(id) || l.name, at: { pos: q.pos, yaw: ((+q.yaw || 0) * Math.PI) / 180 } });
       }
       return out;
     },

@@ -53,7 +53,7 @@ const FOOT_DEFS = [
   ['spin', 'Spin', 'Spin to hit everything around you, with or without gear in hand; in the air, a short hover', 'Combat'],
   ['attack', 'Attack', 'Swing or fire the gear you hold, or cast the spell you picked. Empty-handed: punch, up to three in a row', 'Combat'],
   ['aim', 'Aim', 'Raise your aim for bows, blasters, grapples and throws', 'Combat'],
-  ['cast', 'Quick cast', 'Cast the marked spell card without picking it first. Hold for an overcast', 'Combat'],
+  ['cast', 'Cast spell', 'Cast the marked spell straight away and keep your weapon ready. Hold for an overcast', 'Combat'],
   ['swap', 'Change gear', 'Switch to your next gear. Hold to change clothes, where Lad has clothes to change into', 'Combat'],
   ['drop', 'Drop gear', 'Drop the gear in your hands', 'Combat'],
   ['tiptoe', 'Tiptoe', 'Hold to walk slowly; you never step off a ledge', 'Extras'],

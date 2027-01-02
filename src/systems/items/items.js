@@ -110,7 +110,7 @@ export const GROUP_ICON = { meal: 'meal', tonic: 'potion', brew: 'brew', throw: 
 // what an item does here. W: { health (core/health.js healthOf), stats: [ids], levels, spells, map, friends, helpers }: the parts this level uses
 //   -> { hearts: what it heals, in ordinary hits (Infinity: all), list: effects, secs, meal, random (a stat it picks), text, works }
 const time = (s) => (s >= 90 ? `${Math.round(s / 60)} minutes` : `${s} seconds`), CURES = { fire: 'burning', poison: 'poison', shock: 'shock', ice: 'ice', frost: 'cold', water: 'wetness', slow: 'slowness' };
-const FRIEND = { heal: 'heals his friends', revive: 'wakes and heals his friends' }, HELPER = { bond: 'the companions with him like him more', skill: 'the companions with him use their skills at once' };
+const FRIEND = { heal: 'heals his pals', revive: 'wakes and heals his pals' }, HELPER = { bond: 'the companions with him like him more', skill: 'the companions with him use their skills at once' };
 export function itemDoes(info, W = {}, text = (list) => list.map((e) => e.id).join(', ')) {
   const u = info?.use || {}, buff = u.buff || (u.meal ? { stats: u.stats, mods: u.mods, t: u.t } : null), h = W.health || { max: 3, hit: 1, points: false }, stats = W.stats || [];
   const share = u.heal === 'full' ? Infinity : +u.heal || 0, amount = (share / 100) * h.max, hearts = !share ? 0 : share === Infinity ? Infinity : h.points ? Math.max(1, Math.round(amount)) / h.hit : Math.max(1, Math.round(amount));

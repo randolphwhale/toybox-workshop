@@ -99,7 +99,15 @@ function send(el, type, e, o = {}) {
   if (!el) return true;
   const p = init(e, o), E = type.startsWith('pointer') || type === 'click' || type === 'auxclick' || type === 'contextmenu' || type === 'lostpointercapture' ? PointerEvent : MouseEvent;
   if (E === PointerEvent) Object.assign(p, { pointerId: ID, pointerType: 'mouse', isPrimary: true, width: 1, height: 1, pressure: p.buttons ? 0.5 : 0 });
-  return el.dispatchEvent(new E(type, p));
+  return el.dispatchEvent(placed(new E(type, p)));
+}
+// Firefox, while the mouse is captured, answers every event's position with the spot where it was captured, also for events made here: nothing
+// that is dragged would move. The position is written on the event itself.
+function placed(ev) {
+  if (ev.clientX === S.x && ev.clientY === S.y) return ev;
+  for (const [k, v] of [['clientX', S.x], ['clientY', S.y], ['x', S.x], ['y', S.y], ['screenX', S.x], ['screenY', S.y], ['pageX', S.x + scrollX], ['pageY', S.y + scrollY]]) Object.defineProperty(ev, k, { value: v, configurable: true });
+  const el = under(), r = el?.getBoundingClientRect?.(); if (r) { Object.defineProperty(ev, 'offsetX', { value: S.x - r.left, configurable: true }); Object.defineProperty(ev, 'offsetY', { value: S.y - r.top, configurable: true }); }
+  return ev;
 }
 function uncatch(e) { const c = S.caught; S.caught = null; if (c?.isConnected) send(c, 'lostpointercapture', e, { cancelable: false }); }
 function hoverOn(el, e) {
@@ -199,7 +207,7 @@ function onWheel(e) {
   if (!S.on) return;
   stop(e);
   const el = under(); if (!el) return;
-  if (!el.dispatchEvent(new WheelEvent('wheel', init(e, { deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode })))) return;
+  if (!el.dispatchEvent(placed(new WheelEvent('wheel', init(e, { deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode }))))) return;
   const k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight * 0.8 : 1, dx = e.deltaX * k, dy = e.deltaY * k;
   for (let x = el; x; x = x.parentElement) {
     const s = getComputedStyle(x), y = /auto|scroll/.test(s.overflowY) && x.scrollHeight > x.clientHeight, across = /auto|scroll/.test(s.overflowX) && x.scrollWidth > x.clientWidth;

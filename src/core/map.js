@@ -1,17 +1,19 @@
 // The map's settings, and what a level looks like from above.
-//   settings.map = { on?, fog?, marks?, travel? }   on: true | false, nothing = when something here needs a map
+//   settings.map = { on?, fog?, marks?, travel?, reach? }   on: true | false, nothing = when something here needs a map
 //     fog: false = the whole level is there from the start    marks: false = no pins    travel: '' anywhere | 'post' at a Waypost | 'off'
+//     reach: how far Wayposts lead: '' every level of the game | 'level' this one with its areas | 'area' only here
 // The one map in play: play/map.js. How it is drawn: ui/hud/mapDraw.js. The small map in the corner is a display (game/systemsList.js, "map").
 import { oldRpg } from './oldRpg.js';
 export const POSTS = ['waypost', 'rpg_signpost']; // the Waypost, and the one from the legacy library
 export const TRAVEL = [['', 'From anywhere'], ['post', 'From one Waypost to another'], ['off', 'Off']];
+export const REACH = [['', 'Every level of the game'], ['level', 'This level and its areas'], ['area', 'Only here']];
 export function cleanMap(m) {
   if (!m || typeof m !== 'object') return null; const o = {};
-  for (const k of ['on', 'fog', 'marks']) if (typeof m[k] === 'boolean') o[k] = m[k]; if (TRAVEL.some(([k]) => k === m.travel)) o.travel = m.travel;
+  for (const k of ['on', 'fog', 'marks']) if (typeof m[k] === 'boolean') o[k] = m[k]; if (TRAVEL.some(([k]) => k === m.travel)) o.travel = m.travel; if (REACH.some(([k]) => k === m.reach)) o.reach = m.reach;
   return Object.keys(o).length ? o : null;
 }
 // what this level says, for a level whose settings are already merged. An older RPG level had these in ext.rpg
-export function mapOf(settings, level) { const x = level?.ext?.rpg, old = x ? cleanMap({ on: x.map === false ? false : undefined, fog: x.fog }) : null, m = { ...old, ...cleanMap(settings?.map) }; return { on: m.on, fog: m.fog !== false, marks: m.marks !== false, travel: m.travel || '' }; }
+export function mapOf(settings, level) { const x = level?.ext?.rpg, old = x ? cleanMap({ on: x.map === false ? false : undefined, fog: x.fog }) : null, m = { ...old, ...cleanMap(settings?.map) }; return { on: m.on, fog: m.fog !== false, marks: m.marks !== false, travel: m.travel || '', reach: m.reach || '' }; }
 // what here asks for a map, in words, or false
 export function asksForMap(level) {
   const P = level?.parts || []; if (P.some((p) => POSTS.includes(p?.type))) return 'a Waypost is placed'; if (P.some((p) => /^(rpg_)?map_marker$/.test(p?.type) && p.props?.pin !== false)) return 'a Map Marker is placed';

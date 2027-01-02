@@ -31,7 +31,7 @@ import { MOUSE, MOUSE_W, SHIFT_ROOM } from '../input/mouseShape.js';
 const MUTATORS = [['lowGrav', 'Low gravity'], ['bigHeads', 'Big heads'], ['bouncy', 'Bouncy'], ['oneHit', 'One hit'], ['mirror', 'Mirror'], ['coinsplosion', 'Coinsplosion'], ['giantEnemies', 'Giant enemies'], ['tinyPlayer', 'Tiny hero']];
 // key list rows: [label, actions[], joiner?] ('/' = alternatives, '' = one cluster)
 const FOOT_KEYS = [['Move', ['up', 'left', 'down', 'right'], ''], ['Run', ['run']], ['Jump', ['jump']], ['Crouch / pound', ['crouch']], ['Interact', ['action']], ['Dive / roll', ['dive']], ['Spin', ['spin']], ['Attack / cast', ['attack']], ['Hold/throw', ['action'], '', '', 'grabFoe'], ['Put down', ['attack'], '', '', 'grabFoe'], ['Aim', ['aim']],
-  ['Quick cast', ['cast']], ['Choose spell', ['spell1', 'spell6'], '–'], ['Change gear', ['swap']], ['Drop gear', ['drop']], ['Call mount', ['whistle']], ['Change clothes (hold)', ['swap']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
+  ['Cast spell', ['cast']], ['Choose spell', ['spell1', 'spell6'], '–'], ['Change gear', ['swap']], ['Drop gear', ['drop']], ['Call mount', ['whistle']], ['Change clothes (hold)', ['swap']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
   ['Camera behind', ['recentre']], ['Zoom', ['zoomIn', 'zoomOut'], '/'], ['Retry (hold)', ['respawn'], '', 'global'], ['Editor', ['backToEditor'], '', 'global']];
 const VEHICLE_KEYS = [['Throttle / brake', ['up', 'down'], '/'], ['Steer', ['left', 'right'], '/'], ['Hop / rise', ['jump']], ['Special / descend', ['crouch']], ['Use / fire', ['attack']],
   ['Trick', ['trick']], ['Horn', ['whistle']], ['Look back', ['lookBack']], ['Get out', ['action']], ['Look', ['lookLeft', 'lookUp', 'lookDown', 'lookRight'], ''],
@@ -197,6 +197,7 @@ export class PauseOverlay {
     // only this try: the level in the editor keeps the mutators its maker set in Level settings
     if (a.restartPlay) a.restartPlay(); else { this.hide(); a.exitPlay?.(); a.enterPlay?.(); }
   }
+  spells() { const w = this.app()?.world; return !w || !!w.ctx?.spells?.deck?.length; } // spell keys are listed only where there are spells to cast
   // the key list for the active family and what Lad is doing, straight from the action map
   renderKeys() {
     const app = this.app(), player = app?.world?.player;
@@ -204,7 +205,7 @@ export class PauseOverlay {
     const kart = !guide && !!player?.mounted?.kb?.drive, ctx = kart ? 'kart' : guide?.context || (player?.mounted || (!player && app?.world?.input?.context==='vehicle') ? 'vehicle' : 'foot');
     const fam = getFamily(); const inEditor = !app?.trip && !app?.runner;
     const rows = guide ? [...guide.rows,...FOOT_KEYS.filter(row=>['lookLeft','recentre','zoomIn','respawn','backToEditor'].includes(row[1][0]))]
-      : kart ? KART_KEYS : ctx === 'vehicle' ? VEHICLE_KEYS : FOOT_KEYS;
+      : kart ? KART_KEYS : ctx === 'vehicle' ? VEHICLE_KEYS : this.spells() ? FOOT_KEYS : FOOT_KEYS.filter((r) => !/^(Cast|Choose) spell$/.test(r[0]));
     // with nothing in his hands there is no gear to drop, and with one thing none to change to (a power suit in reserve swaps on the same key)
     const gear = player?.loadout?.eq?.list?.length || 0, none = ([label]) => label === 'Drop gear' && !gear && !player?.loadout?.carry?.item || label === 'Change gear' && gear < 2 && !player?.suitReserve;
     this.moves = rows.filter((r) => (r[0] !== 'Editor' || inEditor) && !(player && ctx === 'foot' && none(r))).map(([label, acts, join = '', cx, pic]) => {

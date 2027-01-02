@@ -393,7 +393,7 @@ class Waypost extends Mech {
     if (!on) { const p = this.player; if (p && p.pos.distanceTo(this.pos) < 3.2) this.activate(); }
   }
   activate() { if (this.ctx.map?.light(this)) { this.burst('sparkle', this.world(...(this.lamp || [-0.45, 2.3, 0])), { count: 20, color: this.glow ?? 0x8fd8ff }); this.sfx('chime'); say(this, `${this.label} found!`, 2.5); } }
-  interact() { this.activate(); this.ctx.journal?.open('map'); }
+  interact() { this.activate(); this.ctx.journal?.open('map', { only: this.label }); }
   dispose() { try { this.hub.remove(this); } catch (e) {} super.dispose?.(); }
 }
 
