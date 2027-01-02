@@ -33,14 +33,14 @@ const _o = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quatern
 export function upAt(ctx, pos) { try { const f = ctx.worldRef?.gravity?.sample?.({ pos, height: 1 }); if (f?.field) return _u.set(0, 1, 0).applyQuaternion(f.q); } catch (e) { /* none there */ } return _u.set(0, 1, 0); }
 export default [{
   id: 'fish', category: 'water', label: 'Fish', description: 'Fish that swim round this spot, in any water: a lake, a river, the sea, a floating ball or a tube. They dart away from a swimmer.', tags: ['fishing', 'animal', 'shoal', 'sea', 'pond'],
-  size: [1.6, 0.9, 1.6], scaleMode: 'uniform', fixedSizes: true, noBatch: true, inside: { when: ['caught'] },
+  size: [1.6, 0.9, 1.6], sizeFor: (part) => { const w = Math.max(1.6, 1.2 + 1.1 * Math.sqrt(countOf(part) - 1)); return [w, 0.9, w]; }, scaleMode: 'uniform', fixedSizes: true, noBatch: true, inside: { when: ['caught'] },
   appearanceOptions: [{ key: 'build', label: 'Shape', options: [['round', 'Round'], ['long', 'Long'], ['flat', 'Flat']] }],
   palette: [{ key: 'back', label: 'Back', design: COLOURS.back }, { key: 'belly', label: 'Belly', design: COLOURS.belly }],
   props: {
     build: { type: 'select', hidden: true, options: ['round', 'long', 'flat'], default: 'round' },
     count: { type: 'number', label: 'How many', default: 3, min: 1, max: 12, step: 1, tip: 'How many fish swim here' },
     reach: { type: 'number', label: 'Swim within (m)', default: 6, min: 1, max: 60, step: 1, tip: 'How far from this spot they swim. They never leave the water' },
-    fight: { type: 'select', label: 'On the line', options: [['steady', 'Pulls now and then'], ['runs', 'Runs sideways'], ['leaps', 'Leaps out'], ['heavy', 'Pulls long and hard']], default: 'steady', tip: 'How it fights when it is caught with a Fishing Rod' },
+    fight: { type: 'select', label: 'On the line', options: [{ value: 'steady', label: 'Pulls now and then' }, { value: 'runs', label: 'Runs sideways' }, { value: 'leaps', label: 'Leaps out' }, { value: 'heavy', label: 'Pulls long and hard' }], default: 'steady', tip: 'How it fights when it is caught with a Fishing Rod' },
     called: { type: 'text', label: 'Name', default: '', tip: 'What is shown when one is caught. Empty: named after its shape' },
     kept: { type: 'bool', label: 'Gone once caught', default: false, tip: 'Off: it is let go and swims on, so there are always fish here' },
     shy: { type: 'bool', label: 'Shy', default: true, tip: 'They dart away when someone swims close' },

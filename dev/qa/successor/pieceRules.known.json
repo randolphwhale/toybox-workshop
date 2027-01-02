@@ -76,6 +76,7 @@
    "updraft_fan": "a column of air, not something bouncy"
   },
   "sizes": {
+   "fish": "a creature listed under Water, so it has the four sizes",
    "vendor_stall": "a stall, machine or item, not a creature",
    "stable_stall": "a stall, machine or item, not a creature",
    "stable_apple": "a stall, machine or item, not a creature",
@@ -142,6 +143,7 @@
    "land_hill": "ground that fills the screen, in the terrain block's own grass and earth",
    "land_pipe": "ground that fills the screen, like the Arch, Tunnel and Half-pipe it replaced",
    "land_loop": "ground that fills the screen, approved by w",
+   "gear_fishing_rod": "the model itself is under the limit; 408 of its triangles are the glowing ring under every weapon",
    "gear_slingshot": "the model itself is under the limit and approved by w; 408 of its triangles are the glowing ring under every weapon",
    "gear_squeaky_mallet": "the model itself is under the limit and approved by w; 408 of its triangles are the glowing ring under every weapon",
    "gear_toy_blaster": "the model itself is under the limit and approved by w; 408 of its triangles are the glowing ring under every weapon",

@@ -102,6 +102,9 @@ const DRAW = {
   discAim(g) { cross(g); flatDisc(g, 17, 17, 6, 3); },
   discAround(g) { round(g, 15, 14, 9); fill(g, DARK, disc(17, 11, 4)); flatDisc(g, 6, 25, 6, 3.4); },
   discRing(g) { ground(g); round(g, 12, 14, 7); rim(g, 17, 20, 7); },
+  // the Fishing Rod (systems/fishing.js): out over the water, and a fish on its way in
+  rodCast(g) { waves(g, 29, 1, 4); line(g, 3, DARK, (q) => { q.moveTo(2, 22); q.lineTo(10, 7); }); go(g, [13, 5], [27, 0], [28, 21]); },
+  rodReel(g) { waves(g, 5, 1, 4); fill(g, DARK, (q) => q.ellipse(23, 24, 7, 4.5, 0, 0, 7)); fill(g, DARK, poly([27, 24], [33.5, 19], [33.5, 29])); go(g, [13, 21], [8, 18], [4, 10]); },
   // any other weapon
   ...swings('', blade), ...swings('Club', club), ...swings('Fist', fist),
   guard(g) { fill(g, DARK, (q) => { q.moveTo(9, 4); q.lineTo(25, 4); q.lineTo(25, 17); q.quadraticCurveTo(25, 26, 17, 31); q.quadraticCurveTo(9, 26, 9, 17); q.closePath(); }); line(g, 3.2, RED, (q) => { q.moveTo(31, 7); q.lineTo(31, 22); }); line(g, 3.2, RED, (q) => { q.moveTo(3, 7); q.lineTo(3, 22); }); },

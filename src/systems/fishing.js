@@ -43,7 +43,8 @@ export class Rod {
       this.line = null; if (!k.pressed || this.wait > 0 || !p.grounded || p.mounted || BUSY.has(p.state)) return;
       k.pressed = false; this.line = new Line(this, lo.ctx, p);
     }
-    const L = this.line, w = p._wish?.(input) || { x: 0, z: 0, mag: 0 }; L.seen = 0; L.held = !!k.held; if (k.pressed) { L.pressed = true; k.pressed = false; }
+    const L = this.line, w = p._wish?.(input) || { x: 0, z: 0, mag: 0 }, o = input.spin || {}; L.seen = 0; // with a line out, Spin does what Attack does: on the mouse it is the other button
+    if (L.mode !== 'aim') L.pressed ||= !!(k.pressed || o.pressed); L.held = !!(k.held || L.mode !== 'aim' && o.held); k.pressed = false; if (L.mode !== 'aim') o.pressed = o.held = false;
     L.stick.set(w.x, 0, w.z).multiplyScalar(w.mag); const still = L.mode !== 'wait' && L.mode !== 'nibble' && L.mode !== 'fly';
     if (BUSY.has(p.state) || L.mode === 'aim' && !p.grounded) { L.end(); return; }
     if (L.mode === 'aim' && w.mag > 0.15) turn(p, Math.atan2(w.x, w.z), dt * 4);
@@ -87,11 +88,18 @@ export class Line {
     spot(1.9, this.to); this.normal.copy(this.up); return this.good = false;
   }
   go(mode) { this.mode = mode; this.t = 0; }
+  // right behind him, his own back hides the float: as he takes aim the camera swings a little to the side and up, once. It is the player's again at once
+  glimpse(dt) {
+    const c = this.ctx.camera, T = 0.7; if (!c || this.ctx.cutscene || (this.seenT = this.seenT || 0) >= T || !Number.isFinite(c.yaw)) return;
+    if (!this.seenT) { const off = Math.atan2(Math.sin(c.yaw - this.p.yaw), Math.cos(c.yaw - this.p.yaw)), want = Math.abs(off) > 0.5 ? off : (off > 0.25 ? 1 : -1) * 0.6; this.nudge = [want - off, Math.max(0, 0.5 - c.pitch)]; }
+    const e = (t) => { const q = Math.min(1, t / T); return q * q * (3 - 2 * q); }, k = e(this.seenT + dt) - e(this.seenT); this.seenT += dt; c.yaw += this.nudge[0] * k; c.pitch += this.nudge[1] * k;
+  }
 
   update(dt) {
     if (!this.live) return; const { ctx, p } = this; this.t += dt; this.seen += dt; const press = this.pressed; this.pressed = false;
     if (this.seen > 0.3 || p.dead) { this.end(); return; } // he is riding, hurt, or has something else in his hand
     this.tipAt(this.tip); this.group.visible = true;
+    this.glimpse(dt);
     if (this.mode === 'aim') {
       if ((this.again = (this.again || 0) - dt) <= 0) { this.again = 0.4; this.look(); }
       const k = this.t / F.sweep % 2, s = k > 1 ? 2 - k : k; this.throwTo(lerp(F.near, F.far, s * s * (3 - 2 * s)));
@@ -158,14 +166,14 @@ export class Line {
     if (this.got >= 1) this.landed();
   }
   landed() {
-    const { f, e } = this.fish, ctx = this.ctx, p = this.p; this.go('land'); this.from.copy(f.pos); this.end_.copy(p.pos).addScaledVector(this.up, 1.15).addScaledVector(this.dir(_a), 0.95); this.strain = 0; f.hop = 0; this.splash(1.1, 0.95, f.pos); play(ctx, 'rod_land', { pos: p.pos });
+    const { f, e } = this.fish, ctx = this.ctx, p = this.p; this.go('land'); this.from.copy(f.pos); this.end_.copy(p.pos).addScaledVector(this.up, 2.6 * (p.scale || 1)).addScaledVector(this.dir(_a), 0.25); this.strain = 0; f.hop = 0; this.splash(1.1, 0.95, f.pos); play(ctx, 'rod_land', { pos: p.pos });
     const c = e.caught?.(f, this.rand) || {}; this.told = c; try { ctx.events?.emit?.('fishCaught', { entity: e, name: c.name, cm: c.cm }); ctx.rules?.fire?.('fishCaught', { entity: e }); } catch (err) { console.error('[fishing]', err); }
   }
   leap(f, a, b, k) { f.pos.lerpVectors(a, b, k).addScaledVector(this.up, Math.sin(k * Math.PI) * 1.3); _a.subVectors(b, a); _a.addScaledVector(this.up, -_a.dot(this.up)).normalize().addScaledVector(this.up, Math.cos(k * Math.PI) * 1.2).normalize(); f.dir.copy(_a); f.up.copy(this.up); f.go = 1; f.phase += 0.3; }
   landing() {
     const { f, e } = this.fish, ctx = this.ctx, k = this.t / F.land; if (k < 1) { this.leap(f, this.from, this.end_, k); return; }
     if (!this.shown) { this.shown = true; const c = this.told || {}; say(ctx, c.cm ? `${c.name}, ${c.cm} cm` : 'Caught a fish'); fx(ctx, 'sparkle', this.end_.clone(), { count: 8, size: 0.6 }); ctx.inside?.fire?.(e, 'caught', this.p.pos.clone().addScaledVector(this.dir(_a), 1.3)); }
-    f.pos.copy(this.end_).addScaledVector(this.up, Math.abs(Math.sin(this.t * 9)) * 0.05); f.dir.copy(this.dir(_a).cross(this.up)); f.up.copy(this.up); f.go = 0.5; f.phase += 0.16; // held up in front of him, seen from the side
+    f.pos.copy(this.end_).addScaledVector(this.up, Math.abs(Math.sin(this.t * 9)) * 0.05); f.dir.copy(this.dir(_a).cross(this.up)); f.up.copy(this.up); f.go = 0.5; f.phase += 0.16; // over his head, seen from the side
     if (this.t < F.land + F.show) return;
     if (e.part?.props?.kept) { f.gone = true; f.held = false; fx(ctx, 'sparkle', f.pos.clone(), { count: 8, size: 0.6 }); this.fish = null; this.end(); return; }
     this.from.copy(f.pos); this.end_.copy(this.b); this.go('back');
@@ -180,18 +188,18 @@ export class Line {
   // ---- what is seen
   build() {
     const g = this.group = new THREE.Group(); g.name = 'fishingLine'; const geo = new THREE.BufferGeometry(), idx = []; geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BITS * 6), 3)); for (let i = 1; i < BITS; i++) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); } geo.setIndex(idx);
-    this.ribbon = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); this.bob = float({ palette: this.p.model?.heldRec ? this.rod.lo.eq?.lookOf?.('fishing_rod')?.palette : null }); this.bob.traverse((o) => { if (o.isMesh) o.material = gameMaterial(o.material); });
+    this.ribbon = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); this.bob = float({ palette: this.p.model?.heldRec ? this.rod.lo.eq?.lookOf?.('fishing_rod')?.palette : null }); this.bob.scale.setScalar(1.5); this.bob.traverse((o) => { if (o.isMesh) o.material = gameMaterial(o.material); });
     ringGeo ||= new THREE.TorusGeometry(0.42, 0.05, 5, 28).rotateX(Math.PI / 2); ringMat ||= [0xffffff, 0xff7a5c].map((c) => new THREE.MeshBasicMaterial({ color: c })); this.ring = new THREE.Mesh(ringGeo, ringMat[0]);
     for (const o of [this.ribbon, this.bob, this.ring]) { o.traverse((q) => { q.frustumCulled = false; q.userData.noBatch = true; }); g.add(o); } this.ribbon.castShadow = this.ring.castShadow = false; (this.ctx.root || this.ctx.scene)?.add?.(g);
   }
   place() {
     const aim = this.mode === 'aim', f = this.fish?.f, on = f?.held && ['fight', 'land'].includes(this.mode); this.ring.visible = aim; this.ribbon.visible = !aim && this.mode !== 'back'; this.bob.visible = this.ribbon.visible && !on;
     if (aim) { this.ring.material = ringMat[this.good ? 0 : 1]; this.ring.position.copy(this.to).addScaledVector(this.normal, 0.07); this.ring.quaternion.setFromUnitVectors(UP, this.normal); this.ring.scale.setScalar(1 + Math.sin(this.t * 7) * 0.05); this.bent(-0.25); return; }
-    const a = this.tip, b = on ? _b.copy(f.pos).addScaledVector(f.dir, 0.42 * (this.fish.e.size || 1)) : _b.copy(this.at).addScaledVector(this.normal, 0.25 - this.dark * 0.3), L = a.distanceTo(b), taut = on ? 1 : 0;
-    if (!on) { const w = this.mode === 'wait' || this.mode === 'nibble' ? Math.sin(this.t * 2.2) * 0.025 : 0; this.bob.position.copy(this.at).addScaledVector(this.normal, w - this.dark * 0.34); this.bob.quaternion.setFromUnitVectors(UP, this.normal.dot(this.up) > 0.3 ? this.up : this.normal); }
-    const sag = taut ? 0 : Math.min(0.9, L * 0.1), eye = this.ctx.camera?.camera?.position || this.ctx.camera?.position || _c.copy(a).addScaledVector(this.up, 5), P = this.ribbon.geometry.attributes.position, hum = taut && this.held ? this.strain * 0.03 : 0;
+    const a = this.tip, b = on ? _b.copy(f.pos).addScaledVector(f.dir, 0.42 * (this.fish.e.size || 1)) : _b.copy(this.at).addScaledVector(this.normal, 0.38 - this.dark * 0.45), L = a.distanceTo(b), taut = on ? 1 : 0;
+    if (!on) { const w = this.mode === 'wait' || this.mode === 'nibble' ? Math.sin(this.t * 2.2) * 0.025 : 0; this.bob.position.copy(this.at).addScaledVector(this.normal, w - this.dark * 0.5); this.bob.quaternion.setFromUnitVectors(UP, this.normal.dot(this.up) > 0.3 ? this.up : this.normal); }
+    const sag = taut ? 0 : Math.min(0.35, L * 0.05), eye = this.ctx.camera?.camera?.position || this.ctx.camera?.position || _c.copy(a).addScaledVector(this.up, 5), P = this.ribbon.geometry.attributes.position, hum = taut && this.held ? this.strain * 0.03 : 0;
     for (let i = 0; i < BITS; i++) {
-      const u = i / (BITS - 1); _a.lerpVectors(a, b, u).addScaledVector(this.up, -Math.sin(u * Math.PI) * sag + Math.sin(u * 19 + this.t * 60) * hum); _d.subVectors(b, a).cross(_e.subVectors(eye, _a)); const w = Math.max(0.011, _e.length() * 0.0013); if (_d.lengthSq() < 1e-9) _d.copy(this.up); _d.setLength(w);
+      const u = i / (BITS - 1); _a.lerpVectors(a, b, u).addScaledVector(this.up, -Math.sin(u * Math.PI) * sag + Math.sin(u * 19 + this.t * 60) * hum); _d.subVectors(b, a).cross(_e.subVectors(eye, _a)); const w = Math.max(0.012, _e.length() * 0.0019); if (_d.lengthSq() < 1e-9) _d.copy(this.up); _d.setLength(w);
       P.setXYZ(i * 2, _a.x - _d.x, _a.y - _d.y, _a.z - _d.z); P.setXYZ(i * 2 + 1, _a.x + _d.x, _a.y + _d.y, _a.z + _d.z);
     }
     P.needsUpdate = true; const red = clamp((this.strain - 0.12) / 0.6, 0, 1); this.ribbon.material.color.setRGB(1, 1 - red * 0.9, 1 - red * 0.93); this.bent(on && this.mode === 'fight' ? 0.4 + (this.held ? 0.25 : 0) + this.strain * 0.45 : this.mode === 'bite' ? 0.35 : 0.05, b);
