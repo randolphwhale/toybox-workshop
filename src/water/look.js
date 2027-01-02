@@ -133,7 +133,7 @@ const FRAG = /* glsl */`
   high /= dot(W, step(vec3(0.02), W)); tilt.xz = unturned(tilt.xz); tilt -= N * dot(tilt, N);
   float facing = dot(N, V);
   if (facing > 0.0 && BACK < 0.5) {
-    float nv = clamp(facing, 0.0, 1.0), held = 0.0, reach_, up = 0.0, low = 0.0; vec3 spot = vW; vec2 uv = gl_FragCoord.xy / uView.xy;
+    float nv = clamp(facing, 0.0, 1.0), own_ = 0.0, held = 0.0, reach_, up = 0.0, low = 0.0; vec3 spot = vW; vec2 uv = gl_FragCoord.xy / uView.xy;
     // ---- what is seen through it, shaken a little by the ripples
     if (uGrabOn > 0.5) {
       float m = mineAt(), out_ = uExitOn > 0.5 ? textureLod(uExit, uv, 0.0).r : 0.0, z = farAt(uv);
@@ -148,11 +148,12 @@ const FRAG = /* glsl */`
       else { off *= clamp((min(zz, ends) - m) / max(room, 0.05), 0.0, 1.0); zz = farAt(clamp(uv + off, 0.002, 0.998)); if (zz < m) { off = vec2(0.0); zz = z; } }
       reach_ = max(min(zz, ends) - m, 0.0) * dist / m; spot = vW - V * reach_; if (zz < ends) { up = flatAt(uv, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); low = reach_ * max(V.y, 0.25); }
       vec3 h = vW - V * ((zz - m) * dist / m) - uHero.xyz; float tall = dot(h, uHeroUp); h -= uHeroUp * tall; /* (the thing that is really seen there: measured to the far side of the water instead, the whole stretch of it beside him lost its colour, like a door) */ held = (1.0 - smoothstep(0.5, 1.6, zz - ends)) * (1.0 - smoothstep(0.7, 1.1, length(h) / uHero.w)) * smoothstep(0.02, 0.12, tall) * (1.0 - smoothstep(2.5, 2.9, tall / uHero.w)); // Lad himself
+      if (abs(textureLod(uGrab, clamp(uv + off, 0.002, 0.998), 0.0).a - 0.5) < 0.04) { own_ = (1.0 - smoothstep(0.5, 1.6, zz - ends)) * exp(-reach_ * 0.07); held = max(held, own_); } // what swims here keeps its colours too, paler the deeper it is (livesInWater, below)
     } else { reach_ = max(bed.g, 0.0) / max(V.y, 0.3); if (vOpen.x > 0.5) reach_ = min(reach_, uThick); }
     if (uFree > 0.5) reach_ = 2.6; // one even colour, edge to edge
     float murk = 1.0 - exp(-(reach_ * 0.20 + 0.20) * uClear); col = mix(mix(uShal, uMid, smoothstep(0.05, 0.5, murk)), uDeep, smoothstep(0.45, 1.0, murk)); al = murk * 0.94; if (uFree > 0.5) { col = uMid; al = 0.62; }
     dye = exp(-reach_ * vec3(0.30, 0.07, 0.03) * uClear) * (1.0 + dapple(ride(spot.xz)) * up * near * 0.34 * exp(-low * 0.06) * smoothstep(0.0, 0.8, low)); stain = uFree > 0.5 ? 0.12 : 0.2 + smoothstep(0.1, 2.6, reach_) * 0.55;
-    al *= 1.0 - held * 0.42; stain *= 1.0 - held; dye = mix(dye, vec3(0.86, 0.97, 1.0), held);
+    al *= 1.0 - max(held * 0.42, own_ * 0.8); stain *= 1.0 - held; dye = mix(dye, vec3(0.86, 0.97, 1.0), held);
     if (uGrade.w > 0.25) col *= 0.62;
     // ---- broad, barely there: lighter and darker water
     float wind = texture2D(uPic, (Q.xz + Q.y * vec2(0.7, -0.6)) / 37.0 + uTime * vec2(0.009, 0.005), 1.0).b; col *= 1.0 + (wind - 0.5) * 0.12;
@@ -239,11 +240,16 @@ function surface(kind, U, back) {
         gl_FragColor.rgb = mix(gl_FragColor.rgb, max(mir, 0.0), mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
         if (failed(mir)) mir = uTop; if (failed(gl_FragColor.rgb) || max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) > 1e3) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
   };
-  mat.customProgramCacheKey = () => 'tbSea6' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = mat.userData.ownColours = true; return mat;
+  mat.customProgramCacheKey = () => 'tbSea7' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = mat.userData.ownColours = true; return mat;
 }
 // how far away the far side of the body is, for beforeFrame()
 function exitMaterial(kind, U) {
   return new THREE.ShaderMaterial({ uniforms: { ...U, ...waterUniforms() }, side: THREE.BackSide, vertexShader: ATTR[kind] + HEAD + `varying float vFar; void main() { ${VERT[kind]} vec4 mvPosition; ${PLACE} vFar = -mvPosition.z; }`, fragmentShader: HEAD + 'varying float vFar; void main() { if (vOpen.x < 0.02 && abs(vN.y) < 0.9) discard; gl_FragColor = vec4(vFar, uId, 0.0, 1.0); }', toneMapped: false });
+}
+// A material of a creature that lives in water: it marks its pixels (half opaque in the picture, which nothing else is and nobody sees), so that the water leaves it its colours
+export function livesInWater(m) {
+  const c = m.clone(), was = c.onBeforeCompile, key = c.customProgramCacheKey;
+  c.onBeforeCompile = function (sh, r) { was.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = 0.5;'); }; c.customProgramCacheKey = function () { return key.call(this) + 'swims'; }; c.userData.noBatch = true; return c;
 }
 export function bodyMaterials(kind, o = {}) { const U = own(o, kind === 'sea'), front = surface(kind, U, false); if (kind === 'sea') return { front }; front.userData.exit = exitMaterial(kind, U); return { front, back: surface(kind, U, true) }; }
 
