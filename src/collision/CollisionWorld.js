@@ -357,7 +357,7 @@ export class CollisionWorld {
       c.outwardNormal(x, yc, z, _n2); o.exitNormal.x = _n2.x; o.exitNormal.y = _n2.y; o.exitNormal.z = _n2.z;
     }
     c.velocityAt(x, z, _n2); o.vel.x = _n2.x; o.vel.y = _n2.y; o.vel.z = _n2.z;
-    c.currentWorld(_n2); o.current.x = _n2.x; o.current.y = _n2.y; o.current.z = _n2.z;
+    c.currentWorld(_n2, x, z); o.current.x = _n2.x; o.current.y = _n2.y; o.current.z = _n2.z;
     return o;
   }
   // body.climb record: {collider, kind, normal (Vector3, horizontal, out of the climbable toward the body), vel (surface velocity)}

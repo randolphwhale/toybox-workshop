@@ -6,6 +6,7 @@
 //   4 Blob       click (and drag outward for the radius) above the ground      -> water_blob floating 1 m above what you clicked;
 //                new blobs can get a motion right away (Bob / Drift / Orbit / Rise and fall) and selected ones in one click
 //   5 Tube       click path points, Enter                                      -> water_tube along the path (free swim)
+//   0 River      click points along the ground, Enter                          -> water_river on that line, its current running from the first point to the last
 //   6 Sea        one click                                                     -> water_sea at that height (moves the existing sea)
 //   7 Current    drag an arrow inside water                                    -> current, as wide as a third of its length
 //   8 Waterfall  drag from a top edge downward                                 -> waterfall down to the ground below
@@ -16,6 +17,7 @@
 import * as THREE from 'three';
 import { cleanPoly, centrePoly, polyBounds, isSimple, insetPoly } from '../../terrain/index.js';
 import { parseMarks } from '../../water/body.js';
+import { riverOf } from '../../water/shapes.js';
 import { PatchParts, xform } from '../History.js';
 import {
   surfaceAt, snapPt, worldPx, nearestScreen, rayAxisT, groundBelow, uniqueName, toWorldPt, toLocalPt, partYawR,
@@ -30,8 +32,8 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // the tool knows each water by its first id; what it places is the piece of the level's own time (systems/pieceEra.js)
 const kindOf = (p) => oldestId(p.type), pieceOf = (ed, kind) => idFor(kind, ed.store.getLevel());
-const WATER_TYPES = new Set(['water', 'water_round', 'water_poly', 'water_blob', 'water_tube', 'water_sea']);
-const POOLISH = { water: 1, water_round: 1, water_poly: 2 }; // unscaled surface height of pool-style bodies
+const WATER_TYPES = new Set(['water', 'water_round', 'water_poly', 'water_blob', 'water_tube', 'water_sea', 'water_slope', 'water_hill', 'water_ring', 'water_river']);
+const POOLISH = { water: 1, water_round: 1, water_poly: 2, water_slope: 3, water_hill: 3, water_ring: 2 }; // unscaled surface height of pool-style bodies
 const SVG = (d) => `<svg viewBox="0 0 32 22" width="30" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 export const WATER_MODES = [
   { id: 'pool', label: 'Pool', key: '1', tip: 'Click an outline, Enter, drag the depth: a lake of any shape', glyph: SVG('<path d="M4 11 C4 4 14 3 18 6 S29 6 28 12 S18 20 12 18 S4 16 4 11Z"/><path d="M9 11 q2 -2 4 0 t4 0" stroke-width="1.6"/>') },
@@ -43,6 +45,7 @@ export const WATER_MODES = [
   { id: 'current', label: 'Current', key: '7', tip: 'Drag an arrow inside water: pushes swimmers along it', glyph: SVG('<path d="M3 11 H26 M20 5 L27 11 L20 17"/>') },
   { id: 'fall', label: 'Waterfall', key: '8', tip: 'Drag down from a top edge: a falling sheet with foam and mist', glyph: SVG('<path d="M4 4 H14 M14 4 C14 10 15 14 15 18 M19 4 C19 10 20 14 20 18 M14 4 H28"/><path d="M11 19 q4 -3 12 0" stroke-width="1.6"/>') },
   { id: 'extra', label: 'Extras', key: '9', tip: 'Whirlpool or bubble stream: click to place', glyph: SVG('<path d="M16 11 m-2 0 a2 2 0 1 1 4 0 a4 4 0 1 1 -8 0 a6 6 0 1 1 12 0 a8 8 0 1 1 -16 0"/>') },
+  { id: 'river', label: 'River', key: '0', tip: 'Click points along the ground, Enter: water that follows that line, with a current', glyph: SVG('<path d="M9 2 C9 8 22 7 21 12 S6 14 8 20"/><path d="M17 2 C17 6 30 7 29 12 S15 15 17 20"/>') },
 ];
 const BLOB_MOTIONS = [
   { id: 'none', label: 'Still', tip: 'Floats in place' },
@@ -63,7 +66,7 @@ export function blobMotion(kind) {
 const EXTRAS = [{ id: 'whirl', label: 'Whirlpool' }, { id: 'bubble_stream', label: 'Bubble stream' }];
 
 const W = { mode: null, flow: null, drawer: null, g: null, drag: null, widget: null, widgetFor: null, before: null, markDrag: null, hotMark: -1 };
-function prefs(ed) { return { mode: 'pool', blobMotion: 'none', tubeR: 2, extra: 'whirl', ...(ed.prefs.water || {}) }; }
+function prefs(ed) { return { mode: 'pool', blobMotion: 'none', tubeR: 2, riverW: 4, riverD: 1.5, extra: 'whirl', ...(ed.prefs.water || {}) }; }
 function savePref(ed, k, v) { ed.prefs.water = { ...prefs(ed), [k]: v }; ed.savePrefs(); }
 const selWater = (ed) => { const s = ed.selectedParts(); return s.length === 1 && WATER_TYPES.has(kindOf(s[0])) ? s[0] : null; };
 function place(ed, part, label, toastMsg) {
@@ -96,6 +99,11 @@ function makeTube(ed, pts, closed) {
   const loc = pts.map((p) => [r3(p[0] - pos[0]), r3(p[1] - pos[1]), r3(p[2] - pos[2])]);
   return place(ed, { type: pieceOf(ed, 'water_tube'), pos, rot: 0, yaw: 0, scale: [1, 1, 1], props: { ...defaults(ed, pieceOf(ed, 'water_tube')), preset: 'custom', pts: loc, closed: !!closed, radius: R } }, 'Water tube', 'Water tube: drag its points to reshape, add a flow in the panel');
 }
+function makeRiver(ed, pts, closed) {
+  const { riverW: width, riverD: depth } = prefs(ed), at = (k) => pts.map((p) => p[k]), mid = (k) => (Math.min(...at(k)) + Math.max(...at(k))) / 2, pos = [r3(mid(0)), r3(Math.min(...at(1))), r3(mid(2))];
+  return place(ed, { type: 'water_river', pos, rot: 0, yaw: 0, scale: [1, 1, 1], props: { ...defaults(ed, 'water_river'), preset: 'custom', pts: pts.map((p) => p.map((v, k) => r3(v - pos[k]))), closed: !!closed, width, depth } }, 'River', 'River: drag its points to reshape it, and set its flow in the panel');
+}
+const makeLine = (ed, pts, closed) => (W.mode === 'river' ? makeRiver : makeTube)(ed, pts, closed);
 function makeSea(ed, y) {
   const sea = ed.store.parts.find((p) => kindOf(p) === 'water_sea');
   if (sea) { ed.setSelection([sea.id]); ed.editSelected(() => ({ pos: [sea.pos[0], r3(y), sea.pos[2]] }), 'Move sea'); ed.ui.toast(`Sea level moved to ${y.toFixed(1)} m`, 'good', 1500); return sea; }
@@ -225,7 +233,7 @@ function doFill(ed, seed, level = null, refit = null) {
   return p;
 }
 // world surface height of a pool-style body (null for blobs / tubes)
-function surfaceY(p) { if (kindOf(p) === 'water_sea') return p.pos[1]; const f = POOLISH[kindOf(p)]; return f ? p.pos[1] + f * (p.scale?.[1] || 1) : null; }
+function surfaceY(p) { if (kindOf(p) === 'water_sea') return p.pos[1]; const f = kindOf(p) === 'water_river' ? riverOf(p.props).size[1] : POOLISH[kindOf(p)]; return f ? p.pos[1] + f * (p.scale?.[1] || 1) : null; }
 function footprint(ed, p) {
   if (kindOf(p) === 'water_sea') { const c = [ed.cam.target.x, ed.cam.target.z]; const r = 14; return [[c[0] - r, c[1] - r], [c[0] + r, c[1] - r], [c[0] + r, c[1] + r], [c[0] - r, c[1] + r]]; }
   if (kindOf(p) === 'water_poly' && p.props?.preset === 'custom' && Array.isArray(p.props.poly)) return p.props.poly.map(([x, z]) => { const w = toWorldPt(p, [x, 0, z]); return [w[0], w[2]]; });
@@ -275,30 +283,32 @@ function drawMarks(ed, g) {
 // ------------------------------------------------------------------ per-mode gestures
 function pointerPoint(ed, e, water = false) { const s = surfaceAt(ed, { water }); return s ? { ...s, point: snapPt(ed, s.point, e) } : null; }
 function ensureMode(ed, id) {
-  if (W.mode === id && (W.flow || W.drawer || !['pool', 'box', 'tube'].includes(id))) return;
+  if (W.mode === id && (W.flow || W.drawer || !['pool', 'box', 'tube', 'river'].includes(id))) return;
   W.flow?.dispose(); W.flow = null; W.drawer?.dispose(); W.drawer = null; W.drag = null;
   W.mode = id;
   if (id === 'pool') W.flow = createOutlineFlow(ed, { color: ovColors().water, defaultH: 3, down: true, minH: 0.25, maxH: 400, label: (h) => `${h.toFixed(2).replace(/\.?0+$/, '')} m deep`, onCommit: (poly, y0, h) => makeLake(ed, poly, y0 + 0.03, h) });
   if (id === 'box') W.flow = createOutlineFlow(ed, { color: ovColors().water, defaultH: 2, minH: 0.25, maxH: 400, label: (h) => `${h.toFixed(2).replace(/\.?0+$/, '')} m deep water`, onCommit: (poly, y0, h) => { const b = polyBounds(poly); const rect = poly.length === 4 && poly.every(([x, z]) => (Math.abs(x - b.minX) < 1e-3 || Math.abs(x - b.maxX) < 1e-3) && (Math.abs(z - b.minZ) < 1e-3 || Math.abs(z - b.maxZ) < 1e-3)); if (rect) makeBox(ed, poly, y0, h); else makeLake(ed, poly, y0 + h, h); } });
   if (id === 'tube') W.drawer = pointDrawer(ed, { closed: false, allowClose: true, minPts: 2, color: ovColors().water, pointAt: (e) => { const s = surfaceAt(ed); return s ? snapPt(ed, [s.point[0], +(s.point[1] + prefs(ed).tubeR + 0.2).toFixed(3), s.point[2]], e) : null; } });
+  if (id === 'river') W.drawer = pointDrawer(ed, { closed: false, allowClose: true, minPts: 2, color: ovColors().water, pointAt: (e) => { const s = surfaceAt(ed); return s ? snapPt(ed, s.point, e) : null; } });
   ed.ui.refreshStatus(); W.panelDirty = true;
 }
 // tube editing through the shared path widget (selected custom water_tube)
-function selTube(ed) { const p = selWater(ed); return p && kindOf(p) === 'water_tube' && p.props?.preset === 'custom' && Array.isArray(p.props.pts) ? p : null; }
-function tubeWorld(p) { const r = +p.props.radius || 1.6; let minY = Infinity; for (const q of p.props.pts) minY = Math.min(minY, q[1]); return p.props.pts.map((q) => toWorldPt(p, [q[0], q[1] - minY + r, q[2]])); }
+function selTube(ed) { const p = selWater(ed); return p && kindOf(p) === (W.mode === 'river' ? 'water_river' : 'water_tube') && p.props?.preset === 'custom' && Array.isArray(p.props.pts) ? p : null; }
+const restsOn = (p) => (kindOf(p) === 'water_river' ? 0 : +p.props.radius || 1.6); // how far its line lies above its foot
+function tubeWorld(p) { const r = restsOn(p); let minY = Infinity; for (const q of p.props.pts) minY = Math.min(minY, q[1]); return p.props.pts.map((q) => toWorldPt(p, [q[0], q[1] - minY + r, q[2]])); }
 function syncTube(ed) {
-  const p = W.mode === 'tube' && !W.drawer?.count ? selTube(ed) : null;
+  const p = (W.mode === 'tube' || W.mode === 'river') && !W.drawer?.count ? selTube(ed) : null;
   if (!p) { if (W.widget) { W.widget.dispose(); W.widget = null; W.widgetFor = null; } return; }
   const key = JSON.stringify([p.id, p.pos, p.rot, p.yaw, p.scale, p.props.pts, p.props.closed, p.props.radius]);
   if (W.widget && (W.widgetFor === key || W.widget.dragging)) return;
   const pts = tubeWorld(p);
   if (W.widget) W.widget.set(pts, !!p.props.closed);
-  else W.widget = pathWidgetFor(ed, { kind: 'path', pts, closed: !!p.props.closed, color: ovColors().water, minPts: 2, label: 'Water tube', onChange: (w, c) => writeTube(ed, w, c, false), onCommit: (w, c, label) => writeTube(ed, w, c, true, label) });
+  else W.widget = pathWidgetFor(ed, { kind: 'path', pts, closed: !!p.props.closed, color: ovColors().water, minPts: 2, label: kindOf(p) === 'water_river' ? 'River' : 'Water tube', onChange: (w, c) => writeTube(ed, w, c, false), onCommit: (w, c, label) => writeTube(ed, w, c, true, label) });
   W.widgetFor = key;
 }
 function writeTube(ed, wpts, closed, commit, label = 'Edit water tube') {
   const p = selTube(ed); if (!p) return; if (!W.before) W.before = { id: p.id, patch: xform(p) };
-  const r = +p.props.radius || 1.6; const sy = p.scale?.[1] || 1; let minY = Infinity; for (const w of wpts) minY = Math.min(minY, w[1]);
+  const r = restsOn(p); const sy = p.scale?.[1] || 1; let minY = Infinity; for (const w of wpts) minY = Math.min(minY, w[1]);
   const pos = [p.pos[0], r3(minY - r * sy), p.pos[2]]; const tmp = { ...p, pos };
   const loc = wpts.map((w) => toLocalPt(tmp, w).map(r3));
   ed.store.patchParts([{ id: p.id, patch: { pos, props: { pts: loc, closed: !!closed } } }]);
@@ -315,10 +325,10 @@ export const waterTool = {
     if (W.markDrag) return 'Drag the mark up or down';
     const base = {
       pool: 'Click points for the lake outline (or drag a rectangle)', fill: filledLake(ed) ? 'Drag the arrow to change the water line, or click inside another basin' : 'Click inside a pit, bowl, trench or valley to fill it',
-      box: 'Drag a footprint, then drag the arrow up', blob: 'Click above the ground for a floating blob; drag outward for its size', tube: selTube(ed) ? 'Drag the points to reshape the tube, click empty ground to start a new one' : 'Click points through the air (raise the build layer with [ ] to go higher), Enter to finish',
+      box: 'Drag a footprint, then drag the arrow up', blob: 'Click above the ground for a floating blob; drag outward for its size', tube: selTube(ed) ? 'Drag the points to reshape the tube, click empty ground to start a new one' : 'Click points through the air (raise the build layer with [ ] to go higher), Enter to finish', river: selTube(ed) ? 'Drag the points to reshape the river, click empty ground to start a new one' : 'Click points along the ground, Enter to finish',
       sea: 'Click at the height the sea surface should be', current: 'Drag an arrow inside water', fall: 'Press on a top edge and drag down', extra: 'Click to place a ' + (EXTRAS.find((x) => x.id === prefs(ed).extra)?.label.toLowerCase() || 'whirlpool'),
     }[m] || '';
-    return `<b>${WATER_MODES.find((x) => x.id === m)?.label}</b>: ${base} ${S} ${k('1')}–${k('9')} mode`;
+    return `<b>${WATER_MODES.find((x) => x.id === m)?.label}</b>: ${base} ${S} ${k('1')}–${k('9')}, ${k('0')} mode`;
   },
   activate(ed) { W.g = ovGroup(ed, 'tb-water'); ensureMode(ed, prefs(ed).mode); },
   deactivate(ed) { W.flow?.dispose(); W.flow = null; W.drawer?.dispose(); W.drawer = null; W.widget?.dispose(); W.widget = null; W.widgetFor = null; ovDispose(W.g); W.g = null; W.drag = null; W.markDrag = null; W.mode = null; ed.canvas.style.cursor = ''; },
@@ -364,7 +374,7 @@ export const waterTool = {
     if (W.flow) { W.flow.up(e); return; }
     if (W.drawer) {
       if (selTube(ed) && !W.drawer.count) ed.clearSelection();
-      const r = W.drawer.click(e); if (r === 'finished' || r === 'closed') { const pts = W.drawer.pts.map((p) => [...p]); W.drawer.reset(); makeTube(ed, pts, r === 'closed'); }
+      const r = W.drawer.click(e); if (r === 'finished' || r === 'closed') { const pts = W.drawer.pts.map((p) => [...p]); W.drawer.reset(); makeLine(ed, pts, r === 'closed'); }
       ed.ui.refreshStatus(); return;
     }
     const d = W.drag; W.drag = null; if (!d) return;
@@ -384,12 +394,12 @@ export const waterTool = {
     const c = e.code;
     if (W.flow && W.flow.key(e)) return true;
     if (W.drawer?.count) {
-      if (c === 'Enter' || c === 'NumpadEnter') { if (W.drawer.canFinish()) { const pts = W.drawer.pts.map((p) => [...p]); W.drawer.reset(); makeTube(ed, pts, false); } else ed.ui.toast('Click at least 2 points', 'info', 1200); return true; }
+      if (c === 'Enter' || c === 'NumpadEnter') { if (W.drawer.canFinish()) { const pts = W.drawer.pts.map((p) => [...p]); W.drawer.reset(); makeLine(ed, pts, false); } else ed.ui.toast('Click at least 2 points', 'info', 1200); return true; }
       if (c === 'Backspace' || c === 'Delete') { W.drawer.undo(); return true; }
       if (c === 'Escape') { W.drawer.reset(); return true; }
     }
     if (c === 'Escape' && (W.drag || W.markDrag)) { W.drag = null; W.markDrag = null; draw(ed); return true; }
-    const dg = /^Digit([1-9])$/.exec(c); if (dg && !e.repeat) { const m = WATER_MODES[+dg[1] - 1]; savePref(ed, 'mode', m.id); ensureMode(ed, m.id); ed.ui.toast?.(m.label, '', 700); draw(ed); return true; }
+    const dg = /^Digit([0-9])$/.exec(c); if (dg && !e.repeat) { const m = WATER_MODES[(+dg[1] + 9) % 10]; savePref(ed, 'mode', m.id); ensureMode(ed, m.id); ed.ui.toast?.(m.label, '', 700); draw(ed); return true; }
     if (W.widget && W.widget.key(e)) return true;
     return false;
   },
@@ -400,6 +410,7 @@ export const waterTool = {
     const pr = prefs(ed); const kids = [];
     kids.push(uiSec('Water brush', uiCards(WATER_MODES, W.mode || pr.mode, (id) => { savePref(ed, 'mode', id); ensureMode(ed, id); rerender(); }, 'tbt-wmodes')));
     if ((W.mode || pr.mode) === 'blob') kids.push(uiSec('New blobs', uiChips(BLOB_MOTIONS, pr.blobMotion, (id) => { savePref(ed, 'blobMotion', id); rerender(); }, { label: 'Motion' })));
+    if ((W.mode || pr.mode) === 'river') kids.push(uiSec('New rivers', uiSlider('Width', pr.riverW, { soft: [1, 16], hard: [0.5, 200], step: 0.5, unit: 'm', tip: 'How wide new rivers are', onCommit: (v) => { savePref(ed, 'riverW', v); } }), uiSlider('Depth', pr.riverD, { soft: [0.2, 6], hard: [0.1, 100], step: 0.1, unit: 'm', tip: 'How deep new rivers are', onCommit: (v) => { savePref(ed, 'riverD', v); } })));
     if ((W.mode || pr.mode) === 'tube') kids.push(uiSec('New tubes', uiSlider('Thickness', pr.tubeR, { soft: [0.5, 6], hard: [0.3, 20], step: 0.1, unit: 'm', tip: 'Radius of new water tubes', onCommit: (v) => { savePref(ed, 'tubeR', v); } })));
     if ((W.mode || pr.mode) === 'extra') kids.push(uiSec('Place', uiChips(EXTRAS, pr.extra, (id) => { savePref(ed, 'extra', id); rerender(); })));
     const p = selWater(ed);
@@ -425,6 +436,7 @@ export const waterTool = {
       if (surfaceY(p) !== null || kindOf(p) === 'water_blob' || kindOf(p) === 'water_tube') kids.push(uiSec('Level marks', nameRow, ...markRows, addMark, markRows.length ? hint('Rules: "set water ' + (named || 'this') + ' to ' + marks[marks.length - 1].name + '". Drag the blue arrows in the view to move a mark.') : hint('Marks are named heights (metres from where it was placed) that rules can send the water to.')));
     }
     kids.push(uiTip({
+      river: 'A river lies on the ground you click: in a bed dug for it, or right on top of the land. Where it touches other water, the two run into each other. Click the first point again for a moat.',
       pool: 'Click the outline of a lake, press <kbd>Enter</kbd>, drag the arrow down for depth. Drag for a rectangle.', fill: 'Dig a pit with Sculpt or build walls around a floor, then click inside: the water fills to just below the lowest rim.',
       box: 'Drag a footprint, then drag the arrow up. Any size: there is no cap.', blob: 'Blobs float where you click. Pick a motion first to make them drift, or use the Motion tool (<kbd>M</kbd>) for any route.',
       tube: 'Raise the slice (<kbd>]</kbd>) to click points high in the air. <kbd>Shift</kbd>-drag a point afterwards to lift it.', sea: 'One sea per level: clicking again moves it. Turn on the air meter in Level settings for a full underwater level.',

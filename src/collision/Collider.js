@@ -540,6 +540,7 @@ export class Collider {
       else { c = Math.max(0, Math.abs(c) - this.hl); }
       return Math.sqrt(a * a + b * b + c * c) - this.r;
     }
+    if (this.flags.form) return this._formSD(l[0], y, l[1]);
     const sd = this.footprintSD(l[0], l[1], _q2);
     if (sd > 0) {
       const top = this.topLocal(_q2[0], _q2[1]), bot = this.bottomLocal(_q2[0], _q2[1]);
@@ -551,6 +552,13 @@ export class Collider {
     if (dt > 0) { if (!this.topFn) return dt; const e = 0.04; const gx = (this.topLocal(l[0] + e, l[1]) - this.topLocal(l[0] - e, l[1])) / (2 * e), gz = (this.topLocal(l[0], l[1] + e) - this.topLocal(l[0], l[1] - e)) / (2 * e); return dt / Math.sqrt(1 + gx * gx + gz * gz); }
     if (db > 0) return db;
     return Math.max(sd, dt, db);
+  }
+  // A height field that knows its own outline (flags.form: plan(x, z) metres outside it, top and low as shares of its height; water/shapes.js)
+  _formSD(x, y, z) {
+    const F = this.flags.form, e = 0.03, sd = F.plan(x, z), h = this.h, y0 = this.y0;
+    if (sd > -e) { const gx = F.plan(x + e, z) - F.plan(x - e, z), gz = F.plan(x, z + e) - F.plan(x, z - e), l = Math.hypot(gx, gz) || 1, k = sd + e; x -= gx / l * k; z -= gz / l * k; } // measured just inside its edge
+    const T = y0 + h * F.top(x, z), L = y0 + h * F.low(x, z), tx = h * (F.top(x + e, z) - F.top(x - e, z)) / (2 * e), tz = h * (F.top(x, z + e) - F.top(x, z - e)) / (2 * e), bx = h * (F.low(x + e, z) - F.low(x - e, z)) / (2 * e), bz = h * (F.low(x, z + e) - F.low(x, z - e)) / (2 * e);
+    const d = Math.max((y - T) / Math.sqrt(1 + tx * tx + tz * tz), (L - y) / Math.sqrt(1 + bx * bx + bz * bz)); return sd > 0 && d > 0 ? Math.hypot(sd, d) : Math.max(sd, d);
   }
   // outward unit normal of the nearest surface at a world point (gradient of sdf); writes {x,y,z} into out
   outwardNormal(x, y, z, out = new THREE.Vector3()) {
@@ -577,8 +585,8 @@ export class Collider {
     return out;
   }
   // flags.current (local [vx,vy,vz] m/s) in world space
-  currentWorld(out = new THREE.Vector3()) {
-    const cv = this.flags.current;
+  currentWorld(out = new THREE.Vector3(), x = NaN, z = NaN) { // x, z: where, for water whose current turns with its bed (flags.currentAt)
+    let cv = this.flags.current; if (this.flags.currentAt && x === x) { const l = this.toLocal(x, z, _l2); cv = this.flags.currentAt(l[0], l[1], Array.isArray(cv) ? [...cv] : [0, 0, 0]); }
     if (!Array.isArray(cv)) { out.x = 0; out.y = 0; out.z = 0; return out; }
     const vx = fin(cv[0], 0), vz = fin(cv[2], 0);
     out.x = vx * this.cos + vz * this.sin; out.y = fin(cv[1], 0); out.z = -vx * this.sin + vz * this.cos; return out;

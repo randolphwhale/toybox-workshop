@@ -38,6 +38,7 @@ import { createDive } from './dive.js';
 import { LOOK, dip } from './look.js';
 import { liquidOf } from './render.js';
 import { createEdges } from './edge.js';
+import { itemOf, meetWaters } from './meet.js';
 
 const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFinite(+v) ? +v : d);
 const V3 = () => ({ x: 0, y: 0, z: 0 });
@@ -142,7 +143,7 @@ function sampleImpl(ctx, pos, out, opts, col = ctx?.world?.collision) {
   const bw = o.body?.velW; if (bw && bw.lengthSq() > 1e-8) { if (best.vel) _v.sub(best.vel); _v.add(bw); } // measured over whole frames: the collider's own is doubled in one substep and 0 in the next
   o.vel.x = _v.x; o.vel.y = _v.y; o.vel.z = _v.z;
   const cc = o.mode === 'blob' && deep ? deep : best;
-  if (typeof cc.currentWorld === 'function') cc.currentWorld(_v); else _v.set(0, 0, 0);
+  if (typeof cc.currentWorld === 'function') cc.currentWorld(_v, pos.x, pos.z); else _v.set(0, 0, 0);
   o.current.x = _v.x; o.current.y = _v.y; o.current.z = _v.z;
   o.air = false;
   const W = ctx?.water;
@@ -184,6 +185,15 @@ export function createWater(ctx) {
     return pool?.mode==='blob'?null:pool;
   }
 
+  // waters that touch are drawn as one, and the shapes that go by what stands round them
+  const items = new Map(), meeting = []; let meet = null;
+  function drawTogether(dt) {
+    meeting.length = 0;
+    for (const b of W.bodies) { if (!b.def?.meets || !b.object3D || b.alive === false) continue; let i = items.get(b);
+      if (!i) { items.set(b, i = itemOf(b.part, b.def, b.object3D, { owner: b, at: { pos: [0, 0, 0], turn: 0, scale: [1, 1, 1] } })); if (b.part.props?.$motion || b.part.props?.$look?.invisible || b.part.props?.$look?.channel) i.shape = null; }
+      if (!i.shape) continue; i.at.pos[0] = b.pos.x; i.at.pos[1] = b.pos.y; i.at.pos[2] = b.pos.z; i.at.turn = b.yaw; i.at.scale[0] = b.scale.x; i.at.scale[1] = b.scale.y; i.at.scale[2] = b.scale.z; i.on = !b.inactive && !b.isEmpty; i.fill = b.level / (b.full || 1); meeting.push(i); }
+    if (!meeting.length && !meet) return; meet ||= meetWaters({ list: () => meeting, all: () => col?.all || [] }); W.meet = meet; meet.update(dt);
+  }
   // enrich body.water after the collision move: zone currents, air, liquid info (Collision fills the rest)
   // (CollisionWorld.onWater runs after each moveBody that reported body.water, before onMoveBody)
   const hook = (b) => { try { enrich(b); } catch (e) { /* never break movement */ } };
@@ -224,7 +234,7 @@ export function createWater(ctx) {
     name: 'water', bodies: [], zones: [], fx, tint: 0,
     sample, edges: createEdges(col, () => ctx.worldRef?.gravity?.inFrame || null),
     add(b) { if (b && !W.bodies.includes(b)) W.bodies.push(b); ctx.audio?.fetchFor?.('splash'); return b; },
-    remove(b) { const i = W.bodies.indexOf(b); if (i >= 0) W.bodies.splice(i, 1); track.delete(b); },
+    remove(b) { const i = W.bodies.indexOf(b); if (i >= 0) W.bodies.splice(i, 1); track.delete(b); items.delete(b); },
     addZone(z) { if (z && !W.zones.includes(z)) W.zones.push(z); return () => { const i = W.zones.indexOf(z); if (i >= 0) W.zones.splice(i, 1); }; },
     find(name) {
       const alive = W.bodies.filter((b) => b.alive !== false);
@@ -313,6 +323,7 @@ export function createWater(ctx) {
     afterCamera(dt) {
       const cam = deps.camera;
       for (const b of W.bodies) { try { b.frameUpdate?.(dt, cam); } catch (e) { /* */ } }
+      try { drawTogether(dt); } catch (e) { console.error('[water]', e); }
       if (!cam || !deps.scene) return;
       if (!uw) uw = createUnderwater({ scene: deps.scene, camera: cam, env: deps.env });
       cam.updateMatrixWorld?.();
@@ -333,7 +344,8 @@ export function createWater(ctx) {
       S.surf = surf; W.tint = S.k;
       const fresh = !!s?.body?.cfg?.fresh, hero = ctx.player;
       // the insides of water are only drawn for an eye inside: of that one hanging body, or of every pool, for they can lie side by side
-      for (const b of W.bodies) { const q = b.object3D?.userData?.water; if (!q?.fresh) continue; if (!dive) dive = createDive({ scene: deps.scene, camera: cam }); if (q.inner) q.inner.visible = fresh && want > 0 && (b === s.body || (s.mode !== 'blob' && b.water?.mode !== 'blob')); }
+      for (const b of W.bodies) { const q = b.object3D?.userData?.water; if (!q?.fresh) continue; if (!dive) dive = createDive({ scene: deps.scene, camera: cam }); if (q.inner) q.inner.visible = false; }
+      if (fresh && want > 0) for (const b of W.bodies) { const q = b.object3D?.userData?.water; if (q?.inner && (b === s.body || (s.mode !== 'blob' && b.water?.mode !== 'blob'))) q.inner.visible = true; } // (waters drawn as one share theirs)
       if (hero?.pos) { LOOK.hero.value.set(hero.pos.x, hero.pos.y, hero.pos.z, hero.scale || 1); LOOK.heroUp.value.set(0, 1, 0); if (hero.gravityFrame?.q) LOOK.heroUp.value.applyQuaternion(hero.gravityFrame.q); } // he keeps his own colours under water
       if (fresh && !dive) dive = createDive({ scene: deps.scene, camera: cam });
       LOOK.lens.value.z = fresh && want > 0 ? 1 : 0; if (dive) { dive.update(fresh ? { on: want > 0, surfaceY: s.mode === 'blob' ? null : s.surfaceY } : { on: false }); if (fresh) S.k = 0; }
@@ -342,7 +354,7 @@ export function createWater(ctx) {
     dispose() {
       if (col && col.onWater === hook) col.onWater = null;
       for (const off of W._offs || []) { try { off?.(); } catch (e) { /* */ } }
-      fx.dispose(); uw?.dispose(); uw = null; dive?.dispose(); dive = null;
+      fx.dispose(); meet?.dispose(); meet = null; items.clear(); uw?.dispose(); uw = null; dive?.dispose(); dive = null;
       W.bodies.length = 0; W.zones.length = 0; track.clear();
     },
   };

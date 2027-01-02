@@ -1,6 +1,7 @@
 // How the successor's water looks: one material for every body of water, whatever its shape, the same on its top, its sides and round its corners.
 //
-//   bodyMaterials(kind, { tones, swell, flow, thick, clear }) -> { front, back }     kind: 'solid' (solid.js) | 'skin' (balls, tubes) | 'sea' (a top without an end)
+//   bodyMaterials(kind, { tones, swell, flow, thick, clear }) -> { front, back }     kind: 'solid' (solid.js) | 'skin' (balls, tubes) | 'sea' (a top without an end) |
+//                                     'field' (any shape, field.js) | 'stream' (the same where it flows, each place its own way)
 //   setBed(material, bedMap)          what lies under and around it (bed.js). Without one it stands free in the air
 //   waterMesh(geometry, material)
 //   beforeFrame(renderer, camera)     App calls this just before the picture is drawn: how far it is through each body in sight
@@ -56,6 +57,9 @@ const NOBED = plain([8, 6, -9, 0]), NOSHORE = plain([8, 6, 8, 0]); // in the air
 const HEAD = /* glsl */`
 uniform float uTime, uSwell, uClear, uThick, uFree, uGrabOn, uExitOn; uniform vec3 uShal, uMid, uDeep, uSky, uTop, uLow; uniform vec2 uFlow; uniform sampler2D uPic, uBed, uGrab, uDepth, uExit; uniform vec4 uBedAt, uView, uRide, uTurn, uGrade, uLens, uHero; uniform vec3 uHeroUp;
 varying vec3 vW, vN; varying vec2 vOpen;
+#ifdef STREAM
+  varying vec2 vRun;
+#endif
 float swellAt(vec2 p) { return sin(dot(p, vec2(0.52, 0.23)) + uTime * 1.05) * 0.5 + sin(dot(p, vec2(-0.31, 0.68)) + uTime * 1.3) * 0.35 + sin(dot(p, vec2(0.95, -1.02)) - uTime * 1.6) * 0.15; }
 vec2 slopeAt(vec2 p) { return vec2(0.52, 0.23) * cos(dot(p, vec2(0.52, 0.23)) + uTime * 1.05) * 0.5 + vec2(-0.31, 0.68) * cos(dot(p, vec2(-0.31, 0.68)) + uTime * 1.3) * 0.35 + vec2(0.95, -1.02) * cos(dot(p, vec2(0.95, -1.02)) - uTime * 1.6) * 0.15; }
 // where a place on water that moves was when its map was made: its pattern travels with it
@@ -80,12 +84,23 @@ const VERT = {
   sea: `vN = vec3(0.0, 1.0, 0.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; vOpen = vec2(0.0); { vec4 h = bedAt(vW.xz); vW.y += swellAt(ride(vW.xz)) * uSwell * smoothstep(0.0, 1.6, h.r) * (1.0 - smoothstep(50.0, 110.0, distance(vW, cameraPosition))); }`,
   skin: `${mapped} vN = normalize(mat3(modelMatrix) * (normal / inv)); vW = (modelMatrix * vec4(position, 1.0)).xyz; vOpen = vec2(1.0, 0.0); vW += vN * heave(vec3(ride(vW.xz), vW.y - uTurn.z).xzy) * uSwell * 0.7;`,
 };
-const ATTR = { solid: 'attribute vec3 aSoft, aRound, aBend, aTurned; attribute vec2 aRim; attribute vec4 aOut;\n', sea: '', skin: '' };
+// its top heaves as a pool's does, the rest of it as a body in the air
+VERT.field = `${mapped} vN = normalize(mat3(modelMatrix) * (normal / inv)); vW = (modelMatrix * vec4(position, 1.0)).xyz; vOpen = vec2(1.0, aTop);
+    { vec4 h = bedAt(vW.xz); float calm = smoothstep(0.0, 1.6, h.r), far = 1.0 - smoothstep(50.0, 110.0, distance(vW, cameraPosition)); vec3 q = vec3(ride(vW.xz), vW.y - uTurn.z).xzy; vW += vN * mix(heave(q) * 0.018, swellAt(q.xz) * uSwell * calm, smoothstep(0.6, 1.0, max(vN.y, aTop))) * far; }`;
+VERT.stream = VERT.field + ' vRun = aRun;';
+const ATTR = { field: 'attribute float aTop;\n', stream: '#define STREAM\nattribute float aTop; attribute vec2 aRun;\n', solid: 'attribute vec3 aSoft, aRound, aBend, aTurned; attribute vec2 aRim; attribute vec4 aOut;\n', sea: '', skin: '' };
 
 export const NET = `
 const mat2 TILT = mat2(0.6, 0.8, -0.8, 0.6);
 // ripples of two sizes crossing each other. xy: slope, z: height 0..1
 vec3 ripples(vec2 p, float fine) { vec4 a = texture2D(uPic, p / 13.0 + uTime * vec2(0.034, 0.021)), b = texture2D(uPic, TILT * p / 8.3 + uTime * vec2(0.040, -0.047)), c = texture2D(uPic, p.yx / 3.7 + uTime * vec2(-0.071, 0.058)); vec2 s = b.rg * 2.0 - 1.0; return vec3(a.rg * 2.0 - 1.0 + vec2(0.6 * s.x + 0.8 * s.y, -0.8 * s.x + 0.6 * s.y) + (c.gr * 2.0 - 1.0) * 0.55 * fine, (a.a + b.a) * 0.5); }
+// where every place flows its own way: the pattern runs along for a while, twice, and each hides the other's start
+#ifdef STREAM
+  vec3 streaming(vec2 p, float fine) { float T = 3.2, a = fract(uTime / T), b = fract(uTime / T + 0.5), w = 1.0 - abs(2.0 * a - 1.0), v = 1.0 - w; vec3 s = ripples(p - vRun * (a - 0.5) * T, fine) * w + ripples(p - vRun * (b - 0.5) * T + 5.3 * step(0.05, dot(vRun, vRun)), fine) * v; s.xy *= mix(1.0, 1.0 / sqrt(w * w + v * v), smoothstep(0.1, 0.6, length(vRun))); return s; }
+  #define RIPPLES(p, f) streaming(p, f)
+#else
+  #define RIPPLES(p, f) ripples((p) - run, f)
+#endif
 // light that came down through the waves, around 0: a few broad, soft patches
 float dapple(vec2 p) { return (texture2D(uPic, p / 27.0 + uTime * vec2(0.007, 0.004), 2.0).b + texture2D(uPic, TILT * p / 19.0 + uTime * vec2(-0.006, 0.006), 2.0).b) - 1.0; }
 // metres from the camera's plane to whatever was drawn at a place on the screen
@@ -100,7 +115,7 @@ vec3 skyAt(float h) { return mix(mix(uLow, uSky, smoothstep(0.0, 0.35, h)), uTop
 `;
 
 const FRAG = /* glsl */`
-  vec4 bed = bedAt(vW.xz); vec3 N = normalize(vN); float dist = max(length(cameraPosition - vW), 0.01), near = 1.0 - smoothstep(30.0, 110.0, dist); bool flatTop = N.y > 0.9;
+  vec4 bed = bedAt(vW.xz); vec3 N = normalize(vN); float dist = max(length(cameraPosition - vW), 0.01), near = 1.0 - smoothstep(30.0, 110.0, dist); bool flatTop = N.y > 0.9 || vOpen.y > 0.6;
   #ifdef SEA
     if (bed.b < -0.03) discard; // the sea does not run through a pool that reaches below it
   #else
@@ -110,7 +125,7 @@ const FRAG = /* glsl */`
   // ---- the ripples: three flat projections, blended by the way it faces. z: where flecks of light can stand
   vec3 Q = vec3(ride(vW.xz), vW.y - uTurn.z).xzy, Nq = vec3(turned(N.xz), N.y).xzy, W = pow(abs(Nq) + 1e-4, vec3(4.0)); W /= W.x + W.y + W.z; vec3 tilt = vec3(0.0); float high = 0.0;
   vec2 run = uFlow * uTime; float fine = 1.0 - smoothstep(8.0, 30.0, dist);
-  if (W.y > 0.02) { vec3 s = ripples(Q.xz - run, fine); tilt += vec3(s.x, 0.0, s.y) * W.y; high += s.z * W.y; } if (W.x > 0.02) { vec3 s = ripples(Q.zy + vec2(3.7, 0.0), fine); tilt += vec3(0.0, s.y, s.x) * W.x; high += s.z * W.x; } if (W.z > 0.02) { vec3 s = ripples(Q.xy + vec2(8.1, 0.0), fine); tilt += vec3(s.x, s.y, 0.0) * W.z; high += s.z * W.z; }
+  if (W.y > 0.02) { vec3 s = RIPPLES(Q.xz, fine); tilt += vec3(s.x, 0.0, s.y) * W.y; high += s.z * W.y; } if (W.x > 0.02) { vec3 s = ripples(Q.zy + vec2(3.7, 0.0), fine); tilt += vec3(0.0, s.y, s.x) * W.x; high += s.z * W.x; } if (W.z > 0.02) { vec3 s = ripples(Q.xy + vec2(8.1, 0.0), fine); tilt += vec3(s.x, s.y, 0.0) * W.z; high += s.z * W.z; }
   high /= dot(W, step(vec3(0.02), W)); tilt.xz = unturned(tilt.xz); tilt -= N * dot(tilt, N);
   float facing = dot(N, V);
   if (facing > 0.0 && BACK < 0.5) {
@@ -189,7 +204,7 @@ function own(o, sea) {
 function surface(kind, U, back) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, premultipliedAlpha: true, depthWrite: false, side: kind === 'sea' ? THREE.DoubleSide : back ? THREE.BackSide : THREE.FrontSide, forceSinglePass: true });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U, waterUniforms()); const def = (kind === 'sea' ? '#define SEA\n' : '') + `#define BACK ${back ? '1.0' : '0.0'}\n#define TB_OWN uMid\n`;
+    Object.assign(sh.uniforms, U, waterUniforms()); const def = (kind === 'sea' ? '#define SEA\n' : kind === 'stream' ? '#define STREAM\n' : '') + `#define BACK ${back ? '1.0' : '0.0'}\n#define TB_OWN uMid\n`;
     sh.vertexShader = ATTR[kind] + HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT[kind]).replace('#include <project_vertex>', 'vec4 ' + PLACE).replace('#include <worldpos_vertex>', '#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nvec4 worldPosition = vec4(vW, 1.0);\n#endif');
     sh.fragmentShader = def + HEAD + `uniform vec4 uRings[${RINGS}]; uniform float uPower[${RINGS}];\n` + NET + sh.fragmentShader
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
@@ -219,7 +234,7 @@ function surface(kind, U, back) {
         gl_FragColor.rgb = mix(gl_FragColor.rgb, max(mir, 0.0), mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
         if (failed(mir)) mir = uTop; if (failed(gl_FragColor.rgb) || max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) > 1e3) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
   };
-  mat.customProgramCacheKey = () => 'tbSea5' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = mat.userData.ownColours = true; return mat;
+  mat.customProgramCacheKey = () => 'tbSea6' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = mat.userData.ownColours = true; return mat;
 }
 // how far away the far side of the body is, for beforeFrame()
 function exitMaterial(kind, U) {

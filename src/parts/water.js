@@ -137,7 +137,7 @@ const waterBlob = {
 waterBlob.sizeFor = (part) => (blobShape(part) === 'pill' ? [8, 4, 4] : [4, 4, 4]);
 
 // tube along a path: axis points rest the tube on the part's base
-function tubeSpec(part) {
+export function tubeSpec(part) {
   const p = P(part), r = Math.max(0.3, fin(p.radius, 1.6));
   const raw = tubePoints(p); let minY = Infinity; for (const q of raw) minY = Math.min(minY, q[1]);
   const pts = raw.map((q) => [q[0], q[1] - minY + r, q[2]]);

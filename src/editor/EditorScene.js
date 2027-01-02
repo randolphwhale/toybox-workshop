@@ -103,6 +103,7 @@ export function footprint(def, part, w, d) {
 }
 const _box = new THREE.Box3();
 import { joinClusters } from '../terrain/joins.js';
+import { itemOf as meetItem, meetWaters } from '../water/meet.js';
 import { fatesOf, showsGroups } from '../terrain/fates.js';
 import { placeOf, isStill, ROAD, dressRoad, homeOf, isGround, isRoad, layAll, mow, planetsOf, roadSig, unmow } from '../terrain/roads.js';
 import { isCarpet, layDrawn } from '../terrain/laid.js';
@@ -527,6 +528,7 @@ export class EditorScene {
   // The joined model hangs in its lead's model, whose own meshes (like every member's) are only hidden (userData.inJoin): picking, frames and boxes still
   // see each block. A block being moved or resized leaves its shape at once and joins again when it has been still for a moment.
   unjoin(id, joins) {
+    this.meet?.part(id);
     this.roadsChanged(this.defOf(this.entries.get(id)?.part || {}));
     if (showsGroups(this.entries.get(id)?.part)) this.joinDirty = true; // which group it shows or hides may have changed
     if (!joins) return; (this.joinHot ||= new Map()).set(id, performance.now()); this.joinDirty = true;
@@ -565,12 +567,15 @@ export class EditorScene {
   // Water whose look goes by what lies under and around it (def.lieOn, parts/newWater.js) is told about the land again once an edit has settled.
   syncBeds() {
     if (!this.landAt || performance.now() - this.landAt < 220 || this.anims?.length) return; this.landAt = 0;
-    const wet = [...this.entries.values()].filter((e) => this.defOf(e.part)?.lieOn); if (!wet.length) return; const all = [];
+    const wet = [...this.entries.values()].filter((e) => { const d = this.defOf(e.part); return d?.lieOn || d?.meets; }); if (!wet.length) { this.meet?.dispose(); this.meet = null; return; } const all = [];
     for (const e of this.entries.values()) {
       if (e.hidden || e.part.props?.$hidden) continue; const def = this.defOf(e.part), p = e.part; if (!def?.colliders) continue; let list; try { list = [].concat(def.colliders(p) || []); } catch { continue; }
-      const owner = { part: p, def, pos: e.holder.position, yaw: partYaw(p), scale: e.holder.scale, isWater: !!def.lieOn }; e.owner = owner; for (const d of list) if (d && (d.flags?.solid !== false || d.flags?.water)) all.push(new Collider(d, owner));
+      const owner = { part: p, def, pos: e.holder.position, yaw: partYaw(p), scale: e.holder.scale, isWater: !!(def.lieOn || def.meets) }; e.owner = owner; for (const d of list) if (d && (d.flags?.solid !== false || d.flags?.water)) all.push(new Collider(d, owner));
     }
-    for (const e of wet) if (e.owner) try { this.defOf(e.part).lieOn(e.model, e.owner, all); } catch (err) { console.warn('[editor] water bed', err); }
+    for (const e of wet) if (e.owner) try { this.defOf(e.part).lieOn?.(e.model, e.owner, all); } catch (err) { console.warn('[editor] water bed', err); }
+    // and waters that touch are drawn as one (water/meet.js)
+    const together = wet.filter((e) => e.owner && this.defOf(e.part).meets).map((e) => { const p = e.part, o = e.owner, i = meetItem(p, this.defOf(p), e.model, { owner: o, at: { pos: [o.pos.x, o.pos.y, o.pos.z], turn: o.yaw, scale: [o.scale.x, o.scale.y, o.scale.z] } }); if (p.props?.$motion || p.props?.$look?.invisible) i.shape = null; return i; }).filter((i) => i.shape);
+    if (together.length || this.meet) try { (this.meet ||= meetWaters({ list: () => this.wetItems, all: () => this.wetLand })); this.wetItems = together; this.wetLand = all; this.meet.update(0, true); this.wetLand = null; } catch (err) { console.warn('[editor] waters that touch', err); }
   }
   // ---------- roads laid together (terrain/roads.js): junctions, carpets on the land ----------
   // Again whenever a road, or land that a road lies on, has changed and come to rest. Their own models are only hidden meanwhile
