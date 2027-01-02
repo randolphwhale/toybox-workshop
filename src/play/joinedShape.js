@@ -16,7 +16,7 @@
 import {Vector3 as V} from 'three';
 import {shapeGap} from './planetShapes.js';
 
-const SIDE=8,CELLS=SIDE**3,REACH=3,WIDE=SIDE+2*REACH,KERNEL=[1,6,15,20,15,6,1].map(v=>v/64);
+const SIDE=8,CELLS=SIDE**3,REACH=3,WIDE=SIDE+2*REACH,[K0,K1,K2,K3]=[1,6,15,20].map(v=>v/64); // (the brush, from its rim to its middle)
 const SPREAD=Math.sqrt(1.5+.25+1/12); // how far the brush reaches (its standard deviation), in cells of the grid
 const ROUND=.537; // the brush that rounds a square edge as far as a ball of 1 m does
 const CAP=2,ALONE=2.2,SHARED=1.6; // (times the radius: where a neighbour begins to count, and where it counts in full)
@@ -104,10 +104,10 @@ export function joinedShape(list){
    const v=vals[bi+3*bj+9*bk],from=b=>b===0?SIDE-REACH:0,to=b=>b===2?REACH:SIDE,at=b=>b===0?REACH-SIDE:b===1?REACH:REACH+SIDE;
    for(let z=from(bk);z<to(bk);z++)for(let y=from(bj);y<to(bj);y++)for(let x=from(bi);x<to(bi);x++)wide[x+at(bi)+WIDE*(y+at(bj)+WIDE*(z+at(bk)))]=typeof v==='number'?v:v[x+SIDE*(y+SIDE*z)];
   }
-  for(let z=0;z<WIDE;z++)for(let y=0;y<WIDE;y++)for(let x=0;x<SIDE;x++){let s=0;for(let k=0;k<7;k++)s+=KERNEL[k]*wide[x+k+WIDE*(y+WIDE*z)];pass1[x+SIDE*(y+WIDE*z)]=s}
-  for(let z=0;z<WIDE;z++)for(let y=0;y<SIDE;y++)for(let x=0;x<SIDE;x++){let s=0;for(let k=0;k<7;k++)s+=KERNEL[k]*pass1[x+SIDE*(y+k+WIDE*z)];pass2[x+SIDE*(y+SIDE*z)]=s}
+  for(let z=0;z<WIDE;z++)for(let y=0;y<WIDE;y++)for(let x=0,i=WIDE*(y+WIDE*z),o=SIDE*(y+WIDE*z);x<SIDE;x++,i++,o++)pass1[o]=K0*(wide[i]+wide[i+6])+K1*(wide[i+1]+wide[i+5])+K2*(wide[i+2]+wide[i+4])+K3*wide[i+3];
+  for(let z=0;z<WIDE;z++)for(let y=0;y<SIDE;y++)for(let x=0,i=SIDE*(y+WIDE*z),o=SIDE*(y+SIDE*z);x<SIDE;x++,i++,o++)pass2[o]=K0*(pass1[i]+pass1[i+6*SIDE])+K1*(pass1[i+1*SIDE]+pass1[i+5*SIDE])+K2*(pass1[i+2*SIDE]+pass1[i+4*SIDE])+K3*pass1[i+3*SIDE];
   const out=new Float32Array(CELLS);
-  for(let z=0;z<SIDE;z++)for(let y=0;y<SIDE;y++)for(let x=0;x<SIDE;x++){let s=0;for(let k=0;k<7;k++)s+=KERNEL[k]*pass2[x+SIDE*(y+SIDE*(z+k))];out[x+SIDE*(y+SIDE*z)]=s}
+  for(let z=0;z<SIDE;z++)for(let y=0;y<SIDE;y++)for(let x=0,i=SIDE*(y+SIDE*z);x<SIDE;x++,i++)out[i]=K0*(pass2[i]+pass2[i+6*SIDE*SIDE])+K1*(pass2[i+1*SIDE*SIDE]+pass2[i+5*SIDE*SIDE])+K2*(pass2[i+2*SIDE*SIDE]+pass2[i+4*SIDE*SIDE])+K3*pass2[i+3*SIDE*SIDE];
   return out;
  }
  function soft(L,bi,bj,bk){
@@ -117,9 +117,9 @@ export function joinedShape(list){
   L.soft.set(key,b={u:brush(blocks,q=>q.u),of});return b;
  }
  const wx=new Float64Array(3),wy=new Float64Array(3),wz=new Float64Array(3),spline=(t,w)=>{w[0]=.5*(.5-t)**2;w[1]=.75-t*t;w[2]=.5*(.5+t)**2};
- const cubes=[],pages=new Array(8);
+ const cubes=[0,0,0],pages=new Array(8),from=new Uint8Array(27),cell=new Uint16Array(27),share=new Float64Array(27);let spread=false; // (the 27 places round a point)
  function place(L,x,y,z){
-  const h=L.h,i=Math.round(x/h),j=Math.round(y/h),k=Math.round(z/h);spline(x/h-i,wx);spline(y/h-j,wy);spline(z/h-k,wz);
+  spread=false;const h=L.h,i=Math.round(x/h),j=Math.round(y/h),k=Math.round(z/h);spline(x/h-i,wx);spline(y/h-j,wy);spline(z/h-k,wz);
   const a=Math.floor((i-1)/SIDE),b=Math.floor((j-1)/SIDE),c=Math.floor((k-1)/SIDE);cubes[0]=i-1-a*SIDE;cubes[1]=j-1-b*SIDE;cubes[2]=k-1-c*SIDE;
   for(let q=0;q<8;q++){const A=q&1,B=q>>1&1,C=q>>2;pages[q]=A&&cubes[0]+2<SIDE||B&&cubes[1]+2<SIDE||C&&cubes[2]+2<SIDE?null:soft(L,a+A,b+B,c+C)}
  }
@@ -129,9 +129,10 @@ export function joinedShape(list){
   let u=0,same=true,first=null;
   for(let q=0;q<8;q++){const page=pages[q];if(!page)continue;const v=part[q]=which<0?page.u:page.of.get(which)??0;if(typeof v!=='number'||first!==null&&v!==first)same=false;first=v}
   if(same)u=first;
-  else for(let c=0;c<3;c++){const Z=cubes[2]+c,C=Z>=SIDE?4:0;for(let b=0;b<3;b++){const Y=cubes[1]+b,B=C|(Y>=SIDE?2:0),k=wy[b]*wz[c],row=SIDE*((Y&7)+SIDE*(Z&7));for(let a=0;a<3;a++){
-   const X=cubes[0]+a,v=part[X>=SIDE?B|1:B];u+=(typeof v==='number'?v:v[(X&7)+row])*wx[a]*k;
-  }}}
+  else{
+   if(!spread){spread=true;let n=0;for(let c=0;c<3;c++){const Z=cubes[2]+c,C=Z>=SIDE?4:0;for(let b=0;b<3;b++){const Y=cubes[1]+b,B=C|(Y>=SIDE?2:0),k=wy[b]*wz[c],row=SIDE*((Y&7)+SIDE*(Z&7));for(let a=0;a<3;a++,n++){const X=cubes[0]+a;from[n]=X>=SIDE?B|1:B;cell[n]=(X&7)+row;share[n]=wx[a]*k}}}}
+   for(let n=0;n<27;n++){const v=part[from[n]];u+=(typeof v==='number'?v:v[cell[n]])*share[n]}
+  }
   return -SPREAD*L.h*clamp(quantile(u),-CAP,CAP);
  }
 
@@ -173,14 +174,14 @@ export function joinedShape(list){
   }
   last.x=x;last.y=y;last.z=z;last.gap=gap;last.r=rho;last.n.copy(grad);n?.copy(grad);return gap;
  }
- const up=new V();
+ const up=new V(),met={owner:-1,round:0};
  return {
   kind:'joined',size:[hi.x-lo.x,hi.y,hi.z-lo.z],low:lo.y,at:[(lo.x+hi.x)/2,(lo.z+hi.z)/2],r:least,members,
   core(v,out=new V()){const g=at(v,up),r=Math.max(.3,last.r);return out.copy(v).addScaledVector(up,-Math.max(.02,g+r))},
   rad(v){at(v);return Math.max(.3,last.r)},
-  gap:at,round(v){at(v);return last.r},
+  gap:at,round(v){look(v.x,v.y,v.z);return found.round},met, // met: whose surface was nearest at the last near(), and how round it is there
   // drawn: v is a corner of a piece's model, which may lie a little off the surface (bark, icing). The spot on the surface itself is what counts
-  near(v,drawn=false){let f=look(v.x,v.y,v.z);if(drawn&&Math.abs(G[f])>.004){const d=G[f],n=norm[f];f=look(v.x-n.x*d,v.y-n.y*d,v.z-n.z*d)}const d=G[f];let other=found.second;if(seen.length<N)for(let i=0;i<N;i++)if(W[i]<other&&!seen.includes(i))other=Math.max(W[i],far(d,found.round)); /* (those not looked at closely are at least so far off) */return Math.min(1e3,other)-d-.8*Math.max(0,d)-ALONE*found.round},
+  near(v,drawn=false){let f=look(v.x,v.y,v.z);if(drawn&&Math.abs(G[f])>.004){const d=G[f],n=norm[f];f=look(v.x-n.x*d,v.y-n.y*d,v.z-n.z*d)}met.owner=f;met.round=found.round;const d=G[f];let other=found.second;if(seen.length<N)for(let i=0;i<N;i++)if(W[i]<other&&!seen.includes(i))other=Math.max(W[i],far(d,found.round)); /* (those not looked at closely are at least so far off) */return Math.min(1e3,other)-d-.8*Math.max(0,d)-ALONE*found.round},
   sum:v=>sum(v.x,v.y,v.z),
   gaps(v,out=[]){for(let i=0;i<N;i++)out[i]=own(members[i],v.x,v.y,v.z,n1);return out},
   plain:(i,v)=>plain(members[i],v.x,v.y,v.z,n1),owner(v){return look(v.x,v.y,v.z)},

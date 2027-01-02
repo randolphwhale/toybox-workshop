@@ -151,7 +151,7 @@ export function joinTerrain(world) {
   // Pieces that are one planet together: one model, one shape to stand on, one pull (play/gravity.js)
   function planet(c) {
     const lead = byPart.get(c.lead), members = c.members.map((p) => byPart.get(p)); let model;
-    try { model = joinedPlanet(c, (p) => { const m = defOf(p).buildMesh(p, world.ctx.kit); if (p.props?.$look) dress(m, p.props.$look, true, defOf(p), p); return m; }); } catch (err) { console.error('[joined planet]', err); model = null; }
+    try { model = joinedPlanet(c, (p) => { const m = defOf(p).buildMesh(p, world.ctx.kit); if (p.props?.$look) dress(m, p.props.$look, true, defOf(p), p); return m; }, 'play'); } catch (err) { console.error('[joined planet]', err); model = null; }
     const release = model && obstruct(world, model, c.lead.props?.$look); if (model) { for (const e of members) { unbatch(e); single(e, false); } box(lead).add(model); model.updateMatrixWorld(true); if (!lead._static) pinGround(model); } else model = new Group();
     const solids = []; members.forEach((e, i) => { const own = [...(e.colliders || [])], d = own.length && joinedSolid(c.shape, i, e.scale.toArray(), { ...own[0].desc.flags }); if (!d) return; for (const o of own) e.removeCollider(o); solids.push([e, put(e, d), own.map((o) => o.desc)]); });
     const s = { sig: c.sig, set: c, lead, members, model, release, rigid: c.rigid, solids }; if (!s.rigid) s.at = members.map((e) => pose(e, lead)); for (const e of members) memberOf.set(e, s); shapes.push(s);

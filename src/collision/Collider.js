@@ -36,7 +36,7 @@ function reachOf(desc, u, v) {
   _reach[0] = g[k]; _reach[1] = g[k + 1]; return _reach;
 }
 const _reach = [0, 0];
-const _along = []; // (the stretches found by _alongCol)
+const _rn = { x: 0, y: 1, z: 0 }; const _along = []; // (the stretches found by _alongCol)
 const LAYER_SPAN = 4, LAYER_STEP = 0.2; // metres above and below him that a hollow on its side is looked at, see setLayer
 const ZERO3 = [0, 0, 0];
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
@@ -615,6 +615,9 @@ export class Collider {
       if (ax === 0) setLocalN(sgn, 0, 0); else if (ax === 2) setLocalN(0, 0, sgn); else if (ax === 1) setLocalN(0, sgn, 0);
       else { const px = lox + ldx * t0, pz = loz + ldz * t0; const l = Math.hypot(px, pz) || 1; setLocalN(px / l, 0, pz / l); }
     };
+    if (this.desc.ray && !this._tb) { // (a shape that can tell where a line meets it: play/joinedSolids.js)
+      const t = this.desc.ray(lox / this.hx, (oy - this.y0) / this.h, loz / this.hz, ldx / this.hx, dy / this.h, ldz / this.hz, t0, Math.min(t1, max), _rn); if (t >= 0) setLocalN(_rn.x, _rn.y, _rn.z); return t;
+    }
     if (!this.curvedTop && !this.curvedBot) {
       if (t0 < 0) return -1; // origin inside
       faceNormal(); return t0;

@@ -563,8 +563,9 @@ export class EditorScene {
     const want = new Map([...land.length > 1 ? joinClusters(land, defOf, ask) : [], ...planetSets(parts, defOf, ask)].map((c) => [c.sig, c])); this.joined ||= new Map();
     for (const s of new Set(this.joined.values())) { if (want.has(s.sig)) want.delete(s.sig); else this.dropJoin(s); }
     for (const c of want.values()) {
+      if (!force && c.planet && performance.now() - now > 60) { this.joinDirty = true; break; } // (the next one in the next frame: a level full of them opens without standing still)
       const lead = this.entries.get(c.lead.id), ids = c.members.map((p) => p.id); let model;
-      try { model = c.planet ? joinedPlanet(c, (p) => dressed(p, this.defOf(p), this.kit)) : this.defOf(c.lead).buildMesh(c.lead, this.kit, c.blocks); } catch (err) { console.warn('[editor] terrain joins', err); continue; }
+      try { model = c.planet ? joinedPlanet(c, (p) => dressed(p, this.defOf(p), this.kit), 'editor') : this.defOf(c.lead).buildMesh(c.lead, this.kit, c.blocks); } catch (err) { console.warn('[editor] terrain joins', err); continue; }
       if (!c.planet) dress(model, c.lead.props?.$look, false, this.defOf(c.lead), c.lead); model.name = 'joined'; model.userData.partId = c.lead.id;
       model.traverse((o) => { o.raycast = () => {}; o.userData.partId = c.lead.id; if (o.geometry) o.geometry.boundingBox = new THREE.Box3(); }); // an empty box: the lead still measures as itself
       const s = { sig: c.sig, ids, model };

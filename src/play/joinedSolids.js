@@ -33,5 +33,20 @@ export function joinedSolid(J,i,scale,flags={}){
  };
  const [a,b,c]=scale,col=surface(W/a,H/b,D/c,read(0),[ax/a,-pad/b,az/c],flags,read(1)),q=new V(),r=new V();
  col.along=(ox,oy,oz,dx,dy,dz,list)=>{q.copy(out(ax+ox*W/2,-pad+oy*H,az+oz*D/2));r.set(dx*W/2*m.c+dz*D/2*m.s,dy*H,-dx*W/2*m.s+dz*D/2*m.c);return through(q.x,q.y,q.z,r.x,r.y,r.z,list)};
+ // where a line goes in, between t0 and t1 along it (-1: it does not, or it starts inside), and n the way up there. Several pieces of
+ // one planet are asked about the same line: how far it was seen to be clear is kept
+ const u=new V();
+ col.ray=(ox,oy,oz,dx,dy,dz,t0,t1,n)=>{
+  q.copy(out(ax+ox*W/2,-pad+oy*H,az+oz*D/2));r.set(dx*W/2*m.c+dz*D/2*m.s,dy*H,-dx*W/2*m.s+dz*D/2*m.c);const len=r.length()||1,at=t=>J.sum(p.copy(q).addScaledVector(r,t));
+  const L=J.line||={q:new V(1e9),r:new V(),a:0,b:-1,hit:false};if(L.q.distanceToSquared(q)+L.r.distanceToSquared(r)>1e-16){L.q.copy(q);L.r.copy(r);L.a=0;L.b=-1;L.hit=false}
+  let t=Math.max(0,t0),last=t,found=-1;if(t>t1)return -1;const from=t;
+  if(L.b>=L.a&&t>=L.a&&t<=L.b){if(L.hit||L.b>=t1){if(L.b>t1||!L.hit)return -1;found=L.b}else t=last=L.b}
+  if(found<0){
+   let g=at(t);if(g<=0){if(t0<0)return -1;found=t}
+   else{for(let i=0;i<600;i++){if(g<.0015){found=t;break}last=t;t+=Math.max(.008,g*.7)/len;if(t>=t1)t=t1;g=at(t);if(g<0){let a=last,b=t;for(let k=0;k<12;k++){const c=(a+b)/2;if(at(c)<0)b=c;else a=c}found=b;break}if(t>=t1)break}
+    L.a=from;L.b=found<0?t:found;L.hit=found>=0;if(found<0)return -1}
+  }
+  J.gap(p.copy(q).addScaledVector(r,found),u);n.x=u.x*m.c-u.z*m.s;n.y=u.y;n.z=u.x*m.s+u.z*m.c;return found;
+ };
  col.gap=(x,y,z)=>J.gap(out(x,y,z))*.7-.05;return col;
 }

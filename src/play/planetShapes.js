@@ -172,7 +172,7 @@ export function onSkin(s,dip=null){
 // -> (p, v, out): fills out with [in, out, in, out, ...] as parts of v, in order, and returns how many stretches there are.
 export function throughShape(s){
  const at=new V(),mid=new V(s.at?.[0]||0,s.size[1]/2,s.at?.[1]||0),R=Math.hypot(...s.size)/2+.1,sure=s.kind==='acorn'||s.kind==='joined'?.7:1; // (an acorn's radius varies: no telling exactly how far)
- const cut=s.foot?v=>Math.max(shapeGap(s,v),-v.y):v=>shapeGap(s,v);
+ const cut=s.kind==='joined'?s.sum:s.foot?v=>Math.max(shapeGap(s,v),-v.y):v=>shapeGap(s,v);
  return (px,py,pz,vx,vy,vz,out)=>{
   const len=Math.hypot(vx,vy,vz);if(!(len>1e-9))return 0;const x=vx/len,y=vy/len,z=vz/len;
   const b=(px-mid.x)*x+(py-mid.y)*y+(pz-mid.z)*z,c=(px-mid.x)**2+(py-mid.y)**2+(pz-mid.z)**2-R*R,h=b*b-c;if(h<=0)return 0;
