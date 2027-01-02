@@ -39,6 +39,12 @@ const SHAPES = {
   'pool in the air': { parts: () => [P('water', [0, 0, 0], [2, 4, 2])], c: at(0, 2, 0), r: 2 },
   'two blocks touching': { parts: () => [P('water', [-2, 0, 0], [2, 4, 2]), P('water', [2, 0, 0], [2, 4, 2])], c: at(0, 2, 0), r: 1.9 },
   tube: { parts: () => [P('water_tube', [0, 4, 0])], tube: true },
+  slope: { parts: () => [P('water_slope', [0, 0, 0], [1, 2, 1])], c: at(0, 1.5, 0), r: 1.3 },
+  hill: { parts: () => [P('water_hill', [0, 0, 0], [1, 2, 1], { dome: 100 })], c: at(0, 2.5, 0), r: 2.3 },
+  ring: { parts: () => [P('water_ring', [-6, 0, 0], [1, 2, 1], { band: 4 })], c: at(0, 2, 0), r: 1.9 },
+  'round ring': { parts: () => [P('water_ring', [-6, 0, 0], [1, 2, 1], { band: 4, round: 100 })], c: at(0, 2, 0), r: 1.9 },
+  river: { parts: () => [P('water_river', [0, 0, 0], [1, 1, 1], { width: 4, depth: 4, span: 20, preset: 'straight', flowAlong: 0 })], c: at(0, 2, 0), r: 1.9 },
+  'climbing river': { parts: () => [P('water_river', [0, 0, 0], [1, 1, 1], { width: 4, depth: 4, span: 20, rise: 8, preset: 'straight', flowAlong: 0 })], c: at(0, 6, 0), r: 1.7 },
   'moving ball': { parts: () => [P('water_blob', [0, 0, 0], [1.25, 1.25, 1.25])], c: at(0, 2.5, 0), r: 2.5, move: (t) => V(Math.sin(t * 1.5) * 3, Math.sin(t * 2) * 1.5, 0) },
 };
 const body = (s) => s.w.ctx.water.bodies[0];

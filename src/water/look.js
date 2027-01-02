@@ -55,7 +55,7 @@ const plain = (v) => { const t = new THREE.DataTexture(new Float32Array(v), 1, 1
 const NOBED = plain([8, 6, -9, 0]), NOSHORE = plain([8, 6, 8, 0]); // in the air on all sides; without an end
 
 const HEAD = /* glsl */`
-uniform float uTime, uSwell, uClear, uThick, uFree, uGrabOn, uExitOn; uniform vec3 uShal, uMid, uDeep, uSky, uTop, uLow; uniform vec2 uFlow; uniform sampler2D uPic, uBed, uGrab, uDepth, uExit; uniform vec4 uBedAt, uView, uRide, uTurn, uGrade, uLens, uHero; uniform vec3 uHeroUp;
+uniform float uTime, uId, uSwell, uClear, uThick, uFree, uGrabOn, uExitOn; uniform vec3 uShal, uMid, uDeep, uSky, uTop, uLow; uniform vec2 uFlow; uniform sampler2D uPic, uBed, uGrab, uDepth, uExit; uniform vec4 uBedAt, uView, uRide, uTurn, uGrade, uLens, uHero; uniform vec3 uHeroUp;
 varying vec3 vW, vN; varying vec2 vOpen;
 #ifdef STREAM
   varying vec2 vRun;
@@ -121,6 +121,10 @@ const FRAG = /* glsl */`
   #else
     if (abs(N.y) < 0.9 && vOpen.x < 0.02) discard; // against land, or against more water
     if (N.y < -0.9 ? bed.a > 0.5 : flatTop && bed.a < -0.5) discard; // lies on the ground, or against a ceiling (for whoever falls up, that is the ground)
+  #endif
+  #ifdef WINDS
+    // a body that bends round in front of itself shows only what comes first, or its colour would lie there twice
+    if (BACK < 0.5 && uExitOn > 0.5 && uGrabOn > 0.5 && uLens.z < 0.5) { vec2 e = textureLod(uExit, gl_FragCoord.xy / uView.xy, 0.0).rg; if (e.r > 0.0 && abs(e.g - uId) < 0.5 && -(viewMatrix * vec4(vW, 1.0)).z > e.r + 0.06) discard; }
   #endif
   // ---- the ripples: three flat projections, blended by the way it faces. z: where flecks of light can stand
   vec3 Q = vec3(ride(vW.xz), vW.y - uTurn.z).xzy, Nq = vec3(turned(N.xz), N.y).xzy, W = pow(abs(Nq) + 1e-4, vec3(4.0)); W /= W.x + W.y + W.z; vec3 tilt = vec3(0.0); float high = 0.0;
@@ -197,14 +201,15 @@ const FRAG = /* glsl */`
 
 const waterUniforms = () => ({ uTime: shared.time, uGrade: shared.grade, uSky: LOOK.sky, uTop: LOOK.top, uLow: LOOK.low, uPic: { value: waves() }, uGrab: LOOK.grab, uDepth: LOOK.depth, uGrabOn: LOOK.grabOn, uView: LOOK.view, uExit: LOOK.exit, uExitOn: LOOK.exitOn, uLens: LOOK.lens, uRings: LOOK.rings, uPower: LOOK.power, uHero: LOOK.hero, uHeroUp: LOOK.heroUp });
 const PLACE = 'mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;';
+let lastId = 0; // every body has a number, by which it knows its own far side
 function own(o, sea) {
   const [s, m, d] = o.tones || TONES.water;
-  return { uShal: { value: srgb(s) }, uMid: { value: srgb(m) }, uDeep: { value: srgb(d) }, uSwell: { value: o.swell ?? 0.05 }, uClear: { value: o.clear ?? 1 }, uFlow: { value: new THREE.Vector2(...(o.flow || [0, 0])) }, uThick: { value: o.thick ?? 3 }, uFree: { value: sea ? 0 : 1 }, uBed: { value: sea ? NOSHORE : NOBED }, uBedAt: { value: new THREE.Vector4(-1e4, -1e4, 2e4, 2e4) }, uRide: { value: V4() }, uTurn: { value: new THREE.Vector4(1, 0, 0, 0) } };
+  return { uId: { value: lastId = lastId % 1000 + 1 }, uShal: { value: srgb(s) }, uMid: { value: srgb(m) }, uDeep: { value: srgb(d) }, uSwell: { value: o.swell ?? 0.05 }, uClear: { value: o.clear ?? 1 }, uFlow: { value: new THREE.Vector2(...(o.flow || [0, 0])) }, uThick: { value: o.thick ?? 3 }, uFree: { value: sea ? 0 : 1 }, uBed: { value: sea ? NOSHORE : NOBED }, uBedAt: { value: new THREE.Vector4(-1e4, -1e4, 2e4, 2e4) }, uRide: { value: V4() }, uTurn: { value: new THREE.Vector4(1, 0, 0, 0) } };
 }
 function surface(kind, U, back) {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, premultipliedAlpha: true, depthWrite: false, side: kind === 'sea' ? THREE.DoubleSide : back ? THREE.BackSide : THREE.FrontSide, forceSinglePass: true });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U, waterUniforms()); const def = (kind === 'sea' ? '#define SEA\n' : kind === 'stream' ? '#define STREAM\n' : '') + `#define BACK ${back ? '1.0' : '0.0'}\n#define TB_OWN uMid\n`;
+    Object.assign(sh.uniforms, U, waterUniforms()); const def = (kind === 'sea' ? '#define SEA\n' : kind === 'stream' ? '#define STREAM\n' : '') + (kind === 'stream' || kind === 'field' ? '#define WINDS\n' : '') + `#define BACK ${back ? '1.0' : '0.0'}\n#define TB_OWN uMid\n`;
     sh.vertexShader = ATTR[kind] + HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT[kind]).replace('#include <project_vertex>', 'vec4 ' + PLACE).replace('#include <worldpos_vertex>', '#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nvec4 worldPosition = vec4(vW, 1.0);\n#endif');
     sh.fragmentShader = def + HEAD + `uniform vec4 uRings[${RINGS}]; uniform float uPower[${RINGS}];\n` + NET + sh.fragmentShader
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
@@ -238,7 +243,7 @@ function surface(kind, U, back) {
 }
 // how far away the far side of the body is, for beforeFrame()
 function exitMaterial(kind, U) {
-  return new THREE.ShaderMaterial({ uniforms: { ...U, ...waterUniforms() }, side: THREE.BackSide, vertexShader: ATTR[kind] + HEAD + `varying float vFar; void main() { ${VERT[kind]} vec4 mvPosition; ${PLACE} vFar = -mvPosition.z; }`, fragmentShader: HEAD + 'varying float vFar; void main() { if (vOpen.x < 0.02 && abs(vN.y) < 0.9) discard; gl_FragColor = vec4(vFar, 0.0, 0.0, 1.0); }', toneMapped: false });
+  return new THREE.ShaderMaterial({ uniforms: { ...U, ...waterUniforms() }, side: THREE.BackSide, vertexShader: ATTR[kind] + HEAD + `varying float vFar; void main() { ${VERT[kind]} vec4 mvPosition; ${PLACE} vFar = -mvPosition.z; }`, fragmentShader: HEAD + 'varying float vFar; void main() { if (vOpen.x < 0.02 && abs(vN.y) < 0.9) discard; gl_FragColor = vec4(vFar, uId, 0.0, 1.0); }', toneMapped: false });
 }
 export function bodyMaterials(kind, o = {}) { const U = own(o, kind === 'sea'), front = surface(kind, U, false); if (kind === 'sea') return { front }; front.userData.exit = exitMaterial(kind, U); return { front, back: surface(kind, U, true) }; }
 
@@ -262,7 +267,7 @@ let exitRT = null; const seenBodies = new Map(), exits = new THREE.Scene(), spar
 export function beforeFrame(renderer, camera, w, h) {
   LOOK.exitOn.value = 0; LOOK.lens.value.x = camera.projectionMatrix.elements[0]; LOOK.lens.value.y = camera.projectionMatrix.elements[5]; exits.children.length = 0; let n = 0;
   for (const [m, at] of seenBodies) { if (frames - at > 3 || !m.parent) { seenBodies.delete(m); continue; } const x = spare[n] ||= Object.assign(new THREE.Mesh(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, frustumCulled: false }); n++; x.geometry = m.geometry; x.material = m.material.userData.exit; m.updateWorldMatrix(true, false); x.matrixWorld.copy(m.matrixWorld); exits.children.push(x); }
-  if (!n) return; exitRT ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); if (exitRT.width !== w || exitRT.height !== h) exitRT.setSize(w, h);
+  if (!n) return; exitRT ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); if (exitRT.width !== w || exitRT.height !== h) exitRT.setSize(w, h);
   const rt = renderer.getRenderTarget(), a = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate; renderer.getClearColor(wasClear); renderer.shadowMap.autoUpdate = false; renderer.setClearColor(none, 0); renderer.setRenderTarget(exitRT); renderer.clear(); renderer.render(exits, camera); renderer.setRenderTarget(rt); renderer.setClearColor(wasClear, a); renderer.shadowMap.autoUpdate = auto;
   LOOK.exit.value = exitRT.texture; LOOK.exitOn.value = 1;
 }

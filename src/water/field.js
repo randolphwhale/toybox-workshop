@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), PAD = 3, REACH = 3; // cells of air round it; cells that it runs on into the land
-const MOST = 7000, COLUMNS = 45000, CELLS = 2.2e6; // patches of skin, columns and cells at most, whatever its size
+const MOST = 4200, COLUMNS = 45000, CELLS = 2.2e6; // patches of skin, columns and cells at most, whatever its size
 const half = (d) => clamp(0.5 - d / 2, 0, 1); // how full, d cells outside a face
 
 // metres outside one volume (negative inside), near enough close to its faces
@@ -25,7 +25,7 @@ const wide = (v) => [v.box[3] - v.box[0], v.box[4] - v.box[1], v.box[5] - v.box[
 // how fine: a good dozen cells across the thinnest of them, and no more than MOST patches in all
 export function cellOf(volumes) {
   let thin = Infinity, tall = Infinity, area = 0; const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (const v of volumes) { const [w, h, d] = wide(v), t = v.thin ?? Math.min(w, d); thin = Math.min(thin, t); tall = Math.min(tall, h); area += v.area ?? (v.flat ? 0.3 : 2) * w * d + 2 * h * (w + d); for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], v.box[k]); hi[k] = Math.max(hi[k], v.box[k + 3]); } }
-  const W = hi[0] - lo[0], H = hi[1] - lo[1], D = hi[2] - lo[2]; let cell = Math.max(clamp(thin * 0.09, 0.14, 0.5), Math.sqrt(area / MOST), Math.sqrt(W * D / COLUMNS)), up = Math.min(cell, Math.max(0.08, tall * 0.14));
+  const W = hi[0] - lo[0], H = hi[1] - lo[1], D = hi[2] - lo[2]; let cell = Math.max(clamp(thin * 0.11, 0.16, 0.6), Math.sqrt(area / MOST), Math.sqrt(W * D / COLUMNS)), up = Math.min(cell, Math.max(0.08, tall * 0.14));
   for (const many = () => (W / cell + 7) * (D / cell + 7) * (H / up + 7); many() > CELLS;) { if (up < cell) up = Math.min(cell, up * 1.15); else up = cell *= 1.1; } return [cell, up];
 }
 

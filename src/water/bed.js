@@ -34,14 +34,14 @@ export function bedMap({ x0, z0, w, d, top, bottom, inside, solids = [], pools =
   const ox = x0 + w / 2 - nx * cell / 2, oz = z0 + d / 2 - nz * cell / 2, X = (i) => ox + (i + 0.5) * cell, Z = (j) => oz + (j + 0.5) * cell;
   const low = typeof bottom === 'function' ? bottom : () => bottom, high = typeof top === 'function' ? top : () => top, EPS = 0.015;
   // 0 water, 1 land, 2 open air. Other water with its surface at the same height is not an edge
-  const landAt = (x, z) => { const top = high(x, z); for (const c of solids) { const s = span(c, x, z); if (s && s[1] > top - EPS && s[0] < top - EPS) return true; } return false; }; // (what only lies on the surface does not break it)
+  const landAt = (x, z) => { const top = high(x, z); for (const c of solids) { const s = span(c, x, z); if (s && s[1] > top - EPS && s[0] < top - EPS && s[1] > low(x, z) + 0.03) return true; } return false; }; // (what only lies on the surface does not break it, nor does the ground under water that thins out to nothing)
   const wetAt = (x, z) => inside(x, z) || pools.some((c) => { const s = span(c, x, z); return s && Math.abs(s[1] - high(x, z)) < 0.03; });
   const lost = (x, z) => under.some((c) => { const s = span(c, x, z); const top = high(x, z); return s && s[1] > top + 0.03 && s[0] < top; }); // inside another body that reaches past this surface
   const stateAt = (x, z) => (landAt(x, z) ? 1 : wetAt(x, z) && !lost(x, z) ? 0 : 2);
   const N = nx * nz, tops = typeof top === 'function' ? new Float64Array(N) : null, state = new Uint8Array(N), ground = new Float32Array(N).fill(-1e9), roof = new Uint8Array(N);
   for (const c of solids) { // each solid only visits the columns under it
     const i0 = Math.max(0, Math.floor((c.minX - ox) / cell - 0.5)), i1 = Math.min(nx - 1, Math.ceil((c.maxX - ox) / cell - 0.5)), j0 = Math.max(0, Math.floor((c.minZ - oz) / cell - 0.5)), j1 = Math.min(nz - 1, Math.ceil((c.maxZ - oz) / cell - 0.5));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * nx + i; if (state[k] === 1) continue; const s = span(c, X(i), Z(j)); if (!s) continue; const top = tops ? tops[k] ||= high(X(i), Z(j)) : high(); if (s[1] > top - EPS) { if (s[0] < top - EPS) state[k] = 1; else if (s[1] > top + 0.05) roof[k] = 1; } else if (s[1] > ground[k]) ground[k] = s[1]; }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * nx + i; if (state[k] === 1) continue; const s = span(c, X(i), Z(j)); if (!s) continue; const top = tops ? tops[k] ||= high(X(i), Z(j)) : high(); if (s[1] > top - EPS) { if (s[0] < top - EPS) { if (!tops || s[1] > low(X(i), Z(j)) + 0.03) state[k] = 1; else if (s[1] > ground[k]) ground[k] = s[1]; } else if (s[1] > top + 0.05) roof[k] = 1; } else if (s[1] > ground[k]) ground[k] = s[1]; }
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (state[k] !== 1 && (!wetAt(X(i), Z(j)) || lost(X(i), Z(j)))) state[k] = 2; }
   // the exact place between two columns where one kind ends, then the nearest such place for every column
