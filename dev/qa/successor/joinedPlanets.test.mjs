@@ -1,6 +1,6 @@
 // Planets that touch and are joined into one (terrain/planetJoins.js, play/joinedShape.js, gfx/joinedPlanet.js): which pieces join, one
 // pull and one surface all the way round, the model on that surface without holes, and everything that lives on a planet.
-//   node dev/qa/successor/joinedPlanets.test.mjs [--only=rules,walk,skin,seams,moving,life,roads,uncouple,between,smooth] [--case=name,name]
+//   node dev/qa/successor/joinedPlanets.test.mjs [--only=rules,walk,skin,seams,moving,life,roads,uncouple,between,smooth,play] [--case=name,name]
 import { engine, makeWorld, stubInput, setInput } from '../lib.mjs';
 const { registry, THREE } = await engine(); await registry.ensureAll();
 const { shapeGap } = await import('../../../src/play/planetShapes.js');
@@ -138,5 +138,12 @@ if (want('between')) { // between two planets down holds at once and at full str
     for (let i = 0; i < 260; i++) { w.in.jump.pressed = i === 0; w.in.jump.held = i < 30; if (i < 28) { const v = new V(side * speed, 0, 0).applyQuaternion((p.gravityFrame?.q || new Q()).clone().invert()); p.vel.x = v.x; p.vel.z = v.z; } const t = J.looks || 0; w.update(1 / 60); most = Math.max(most, (J.looks || 0) - t);
       const f = p.gravityFrame, up = UP.clone().applyQuaternion(w.gravity.turning((f?.q || new Q()).clone())); if (!p.grounded) { air++; weak = Math.min(weak, f?.strength ?? 0); if (was) spin = Math.max(spin, was.angleTo(up) * 180 / Math.PI); } was = up; } if (!p.grounded) lost++; if (p.gravityFrame?.orbit?.field !== from) over++; }
   ok(air > 300 && weak > 0.75, 'between two planets the pull stays strong', `${weak.toFixed(2)} at the least, ${air} frames in the air`); ok(spin < 15, 'and the body turns over gradually', `${spin.toFixed(0)} degrees a frame at most`); ok(!lost && over > 0 && over < 10, 'some jumps reach the other planet, and nobody is lost', `${over} of 10 over, ${lost} lost`); ok(most > 0 && most < 9000, 'near a joined planet the shape is looked at a limited number of times in a frame', `${most} at most`); w.dispose?.();
+}
+if (want('play')) { // a planet against an ordinary block, played at random round the joint (the same every time): nobody is thrown away. Where the block was tilted to him and had nothing under a spot at its edge, he was put a million kilometres down
+  const parts = [part('a', T, [0, 0, 0], [1, 6, 1]), { ...part('b', T, [8, 0, 0], [1, 6, 1]), props: {} }]; let s = 1, far = 0, lost = 0, runs = 0, where = ''; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, d = new V();
+  for (; runs < 30; runs++) { const w = await world(parts, [3, 6.1, 0]), p = w.player, z = R() * 6 - 3, last = new V(); p.teleport(new V(3, -0.1, z), 0);
+    p._wish = () => { const v = d.clone(), f = w.gravity?.inFrame; if (f) v.applyQuaternion(f.inv); v.y = 0; const l = v.length(); return l < 1e-3 ? { x: 0, z: 0, mag: 0 } : { x: v.x / l, z: v.z / l, mag: 1 }; }; let hold = 0;
+    for (let i = 0; i < 400; i++) { const k = i % 25, j = w.in.jump; if (!k) { d.set(R() * 1.6 - 0.5, R() * 2 - 1, R() * 2 - 1).normalize(); if (R() < 0.2) d.set(0, 0, 0); hold = R() < 0.6 ? R() * 25 : 0; } j.pressed = !k && hold > 0; j.held = k < hold; last.copy(p.pos); w.update(1 / 60); const m = p.pos.distanceTo(last); if (m > far) { far = m; where = last.toArray().map((x) => x.toFixed(1)).join(); } if (p.pos.y < -20 || p.pos.length() > 60) { lost++; break; } } w.dispose?.(); }
+  ok(!lost && far < 2, 'played at random where a planet touches an ordinary block, he is never thrown away', `${lost} of ${runs} lost, at most ${far.toFixed(2)} m in a frame (${where})`);
 }
 console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0);

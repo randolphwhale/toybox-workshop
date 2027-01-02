@@ -342,7 +342,7 @@ export class Gravity{
     samples.length=0;
    }else{
     const start=samples.length;
-    sampleOrbit(field,field._surface&&e.mounted?.pos||pos,old,samples,probe);
+    sampleOrbit(field,e.mounted?.pos||pos,old,samples,probe); // the ride is what is pulled: he may still be swinging himself onto it
     if(start===samples.length)continue;
     if(rank>priority)samples.splice(0,start);
    }

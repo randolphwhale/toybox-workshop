@@ -856,7 +856,7 @@ export class CollisionWorld {
     const l = Math.hypot(_n.x, _n.z), nx = _n.x / l, nz = _n.z / l; if (v.x * nx + v.z * nz > 0.5 * Math.hypot(v.x, v.z)) return; // on his way down
     for (let k = 1; k <= 12; k++) {
       const x = p.x + nx * k * 0.0125, z = p.z + nz * k * 0.0125; if (!c.contains(x, z)) return;
-      const y = c.worldTop(x, z); if (y > p.y + 1e-4) return; if (c.normalAt(x, z, _n2).y < lim) continue;
+      const y = c.worldTop(x, z); if (y > p.y + 1e-4 || y < p.y - 0.3) return; /* (past the last of it, where a tilted piece has nothing under that spot) */ if (c.normalAt(x, z, _n2).y < lim) continue;
       p.x = x; p.z = z; p.y = y; this._wall(body, c, nx, nz); return;
     }
   }
