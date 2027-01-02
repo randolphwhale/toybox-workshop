@@ -1,6 +1,6 @@
 // The garage menu (ctx.kartShed.open): the kart on a turntable with its seven stats, and what the player has unlocked as pictures, one tab
 // for each kind of part. A click or E fits a part at once; pressing it again takes it off. What is chosen holds for that kind of kart everywhere.
-import { kartView, kartPicture, partPicture } from '../kartView.js';
+import { kartView, kartPicture, findPicture, noPicture } from '../kartView.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
 import { KINDS, fitted, partOf } from '../../game/kartParts.js';
@@ -41,7 +41,8 @@ export function openKartGarage({ ctx, G, kart = null, bodies = [], onClose }) {
   function tile(pid) {
     const s = G.setup(id), part = pid ? partOf(tab, pid, G.rec) : null, on = (s[tab] || null) === pid, b = el('button', 'kg-it' + (on ? ' on' : '')), c = el('canvas'), trial = { ...s }; if (pid) trial[tab] = pid; else delete trial[tab];
     b.append(c, el('span', '', part?.label || KINDS[tab].none)); b.setAttribute('aria-pressed', on); list.append(b);
-    if (tab === 'wheels' || tab === 'paint') kartPicture(c, id, fitOf(tab === 'paint' ? { paint: pid } : { wheels: pid }), tab === 'wheels' ? 'wheels' : 'all'); else partPicture(c, tab, pid, part);
+    // each part looks the way it does when it is found (w, 2 January 2027)
+    if (pid) findPicture(c, { gives: tab + ':' + pid, ...(tab === 'paint' && !part.finish && { colours: part.colours }) }); else if (tab === 'wheels' || tab === 'paint') kartPicture(c, id, {}, tab === 'wheels' ? 'wheels' : 'all'); else if (tab === 'engine' || tab === 'horn') findPicture(c, { gives: tab + ':none' }); else noPicture(c);
     b._look = () => { info.replaceChildren(el('b', '', (part?.label || KINDS[tab].none) + (part?.says ? ':' : '')), document.createTextNode(part?.says || '')); measure(trial); };
     b.onmouseenter = () => b._look(); b.onclick = () => busy(() => { G.fit(id, tab, on ? null : pid); kart?.fitted?.sync(ctx); if (tab === 'horn' && !on && part) part.notes.forEach(([n, pitch, t]) => setTimeout(() => shut || sound(n, { pitch }), t * 1000)); else sound('equip', { volume: 0.5 }); show(true); fill(); });
   }

@@ -4,11 +4,35 @@ import * as K from '../kit.js';
 const { V3, sstep, THREE, mix, TAU } = K;
 export const CREAM = '#fff4de', DARK = '#2c2c38', YELLOW = '#ffc71f', STEEL = '#c3ccda';
 export const BOUNCE_LOOP = 1.6;
-// body paint. finish 'metal' (chrome, gold): the sky goes by in it, in the running game too
-export function coat(c, finish, o = {}) { if (finish !== 'metal') return K.mat(c, { finish, ...o }); const m = K.mat(c, { finish, env: 0.85, unique: true, ...o }); m.userData.ownShader = 'lit';
-  // a mirror needs contrast: dark ground, a bright line where it meets the sky, and the sky deepening upwards
-  const kit = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { kit(s, r); s.fragmentShader = s.fragmentShader.replace('kSky * kTint', `mix(mix(vec3(0.20, 0.19, 0.20), vec3(0.50, 0.47, 0.44), smoothstep(-0.9, -0.05, kR.y)), mix(vec3(1.25), vec3(0.42, 0.56, 0.78), smoothstep(0.10, 0.85, kR.y)), smoothstep(-0.03, 0.03, kR.y)) * kTint`); }; m.customProgramCacheKey = () => 'kit3dsMirror';
-  return m; }
+// Body paint. finish 'chrome' or 'gold', the special paints: a mirror, never just a colour. Dark ground, a bright horizon and a deep sky lie in
+// it and slide as the kart turns, light bars glide over it as it drives, and every few seconds a shine runs from nose to tail.
+// [what is dark in it, its middle, its brightest]. A new special paint is a row here and one in game/kartParts.js
+const MIRRORS = { chrome: ['#1b2644', '#86a9d6', '#ffffff'], gold: ['#7a2c00', '#f2a100', '#fff8c4'] }, clock = { get value() { return (performance.now() / 1000) % 3600; } };
+export function coat(c, finish, { span = 1.7, ...o } = {}) { // span: how far the nose is from the middle, in the metres of the mesh
+  const tones = MIRRORS[finish]; if (!tones) return K.mat(c, { finish, ...o });
+  const m = K.mat(c, { finish: 'gloss', unique: true, ...o }), u = { mTime: clock, mSpan: { value: span }, mLo: { value: new THREE.Color(tones[0]) }, mMid: { value: new THREE.Color(tones[1]) }, mHi: { value: new THREE.Color(tones[2]) } }; m.userData.ownShader = 'lit';
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u); s.vertexShader = 'varying vec3 mAt; varying vec3 mWorld;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmAt = position; mWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = 'varying vec3 mAt; varying vec3 mWorld; uniform float mTime, mSpan; uniform vec3 mLo, mMid, mHi;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `{
+      vec3 mN = normalize(normal), mV = normalize(vViewPosition), mR = inverseTransformDirection(reflect(-mV, mN), viewMatrix); float mF = pow(1.0 - clamp(dot(mN, mV), 0.0, 1.0), 2.5);
+      // flat panels would mirror one even patch: they act as if they bulged a little
+      vec3 q = mAt / mSpan; float h = mR.y + 0.9 * (q.y - 0.3) * (1.0 - abs(mR.y)), az = atan(mR.z, mR.x) + q.x * 1.6;
+      // what lies in the mirror, 0 dark to 1 bright: the ground, a hill line, the bright horizon, the sky deepening upwards
+      float hill = 0.07 * sin(az * 3.0 + 0.6) + 0.04 * sin(az * 7.0);
+      float L = h < hill ? mix(0.36, 0.02, smoothstep(hill - 0.75, hill, h)) : mix(1.0, 0.42, smoothstep(hill + 0.03, 0.95, h));
+      // slanting gleams on its sides and its back, sliding along as it turns: the back is what its driver sees
+      L += 0.62 * smoothstep(0.55, 0.9, sin(q.x * 13.0 + q.y * 7.0 + az * 2.0 + mTime * 0.5)) * smoothstep(-0.95, -0.5, h) * (1.0 - smoothstep(0.0, 0.3, h));
+      // light bars overhead, gliding back as the kart drives
+      float bar = sin(dot(mWorld.xz, vec2(0.55)) + mR.x * 3.0 + mR.z * 3.0); L += 0.5 * smoothstep(0.72, 0.9, bar) * smoothstep(0.05, 0.35, h);
+      // the shine: one wide band and a thin one behind it
+      float run = mSpan * (1.5 - 6.0 * fract(mTime / 3.2)), d = (mAt.z + mAt.y * 0.7 - run) / mSpan; L += 0.75 * (1.0 - smoothstep(0.06, 0.13, abs(d))) + 0.5 * (1.0 - smoothstep(0.015, 0.05, abs(d - 0.24)));
+      L = clamp(L + mF * 0.35, 0.0, 1.4);
+      vec3 mC = L < 0.5 ? mix(mLo, mMid, L * 2.0) : mix(mMid, mHi, min(1.0, L * 2.0 - 1.0)); mC += mHi * max(0.0, L - 1.0) * 0.4;
+      float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), day = clamp(dot(outgoingLight, vec3(0.3, 0.6, 0.1)) / max(lum, 0.02), 0.0, 1.0);
+      outgoingLight = mC * (0.5 + 0.5 * smoothstep(0.02, 0.35, lum)) * (0.68 + 0.32 * day);
+    }
+    #include <opaque_fragment>`);
+  }; m.customProgramCacheKey = () => 'kartMirror'; return m; }
 const bump = (u, a, b) => (u <= a || u >= b ? 0 : Math.sin((u - a) / (b - a) * Math.PI));
 export function seatLad(M, lad) { lad.root.position.set(0, -.345 * 1.25, 0); M.J.seat.add(lad.root); return lad; }
 function sitLad(M, lad, t, anim, dt = 1 / 60) {

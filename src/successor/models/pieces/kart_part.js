@@ -1,15 +1,15 @@
 // A kart part to find: a small glowing version of what it unlocks (w, 30 December 2026). One model file for every part in game/kartParts.js:
 //   build({ gives: 'wheels:slicks' })   kinds: body, wheels, engine, nitro, horn, trail, paint
 //   paint takes colours { shell, trim, accent, seat } for a maker's palette; the special paints bring their own
-// Karts and wheels are the real models made small. Paint is a tin with a brush: the paint is the kart's body colour, the band its trim,
-// the bristles its accent and the handle its seat, so the four colours of a palette can be read off it.
+// Karts and wheels are the real models made small. Paint is a spray can (w, 2 January 2027): the can and its spray are the kart's body colour,
+// the band its trim, the cap its accent and the foot its seat, so the four colours of a palette can be read off it.
+// Every nitro carries the same sign, NITRO_SIGN on a dark disc; what it does is told by its shape and colour.
 import * as K from '../kit.js';
 import * as Q from './_karts.js';
 import { wheelsFor } from './_wheels.js';
-import tin from './garage_paint_lime.js';
 import ladmobile from './ladmobile.js';
 import lassmobile from './lassmobile.js';
-import { SPECIAL, TRAILS } from '../../../game/kartParts.js';
+import { NITRO_SIGN, SPECIAL, TRAILS } from '../../../game/kartParts.js';
 const { V3, TAU, THREE } = K, FLOAT = 0.2, BODIES = { ladmobile, lassmobile };
 const STEEL = '#c3ccda', IRON = '#8b94a8', GOLD = '#ffc233', RED = '#e8453c', css = (n) => '#' + n.toString(16).padStart(6, '0');
 const steel = () => K.mat(STEEL, { finish: 'metal', env: 0.4, spec: 0.4, sharp: 30 }), iron = () => K.mat(IRON, { finish: 'satin' }), gloss = (c) => K.mat(c, { finish: 'gloss', env: 0.08 }), brass = () => K.mat(GOLD, { finish: 'metal', env: 0.35, spec: 0.6 });
@@ -18,7 +18,7 @@ const steel = () => K.mat(STEEL, { finish: 'metal', env: 0.4, spec: 0.4, sharp: 
 const star = (r, d = r * 0.5) => K.extrude(Array.from({ length: 8 }, (_, i) => { const a = i * TAU / 8 + TAU / 4, q = i % 2 ? r * 0.42 : r; return [Math.cos(a) * q, Math.sin(a) * q]; }), d, { bevel: d * 0.34, bevelSeg: 2 });
 const twinkle = (r) => K.merge([star(r, r * 0.4), K.place(star(r, r * 0.4), { r: [0, Math.PI / 2, 0] })]); // a star from every side
 const badge = (pts, high, depth) => K.extrude(pts.map(([x, y]) => [(x - 84) / 124 * high, (85 - y) / 124 * high]), depth, { bevel: depth * 0.35 }); // the nitro pictures of the speedometer, as a plate
-const BOLT = [[96, 22], [48, 92], [80, 92], [66, 146], [120, 72], [88, 72]], SHIELD = [[84, 20], [136, 38], [131, 92], [84, 150], [37, 92], [32, 38]];
+const SHIELD = [[84, 20], [136, 38], [131, 92], [84, 150], [37, 92], [32, 38]];
 // a cylinder with cooling ribs and a domed head, standing on y = 0
 const pot = (r, h, n = 3) => { const p = [[r * 0.8, 0, 1]]; for (let i = 0; i < n; i++) { const y = h * i / n, s = h / n; p.push([r * 0.8, y + s * 0.3, 1], [r, y + s * 0.36, 1], [r, y + s * 0.9, 1], [r * 0.8, y + s * 0.96, 1]); } p.push([r * 0.8, h]); return K.lathe(p, { seg: 14, smoothing: 1 }); };
 const cap = (r, h) => K.lathe([[r * 0.95, 0], [r * 0.95, h * 0.45], [r * 0.7, h * 0.85], [0, h]], { seg: 14, smoothing: 2 });
@@ -50,23 +50,31 @@ const MAKE = {
     for (const s of [-1, 1]) { const r = [s * Math.PI / 2, 0, 0], z = s * (id === 'longlegs' ? 0.16 : 0.18); M.add(K.lathe([[w, 0], [w, 0.05], [w * 0.8, 0.07, 1], [w * 0.55, 0.045], [0, 0.045]], { seg: 16, smoothing: 1 }), steel(), 'spin', { p: [0, 0.12, z], r }); M.add(K.ball(w * 0.38, 0.05, w * 0.38, 10), paint, 'spin', { p: [0, 0.12, z + s * 0.045], r }); }
   },
   nitro(M, id) {
-    const sh = id === 'shield', body = gloss(sh ? '#2f66d0' : RED), mark = gloss(sh ? '#bdeeff' : '#ffd02e'), R = sh ? 0.25 : 0.19, H = sh ? 0.42 : 0.54;
+    const sh = id === 'shield', body = gloss(sh ? '#2f66d0' : RED), mark = gloss(sh ? '#bdeeff' : '#ffd02e'), R = sh ? 0.25 : 0.19, H = sh ? 0.42 : 0.54, y = sh ? 0.215 : 0.27;
     M.add(K.lathe(sh ? [[0, 0.02], [0.16, 0], [0.235, 0.07], [0.255, 0.21], [0.22, 0.34], [0.12, 0.41], [0.075, 0.44]] : [[0, 0.02], [0.13, 0], [0.19, 0.06], [0.19, 0.2], [0.19, 0.38], [0.16, 0.48], [0.085, 0.54]], { seg: 20 }), body, 'spin');
     M.add(K.lathe([[0.085, 0], [0.1, 0.02], [0.1, 0.07], [0.07, 0.09], [0.07, 0.13], [0, 0.13]], { seg: 14, smoothing: 1 }), steel(), 'spin', { p: [0, H - 0.01, 0] });
-    M.add(sh ? K.rbox(0.28, 0.07, 0.1, 0.03) : K.rbox(0.24, 0.07, 0.1, 0.03), mark, 'spin', { p: [0, H + 0.14, 0] });
-    for (const s of [-1, 1]) M.add(badge(sh ? SHIELD : BOLT, sh ? 0.3 : 0.34, 0.07), mark, 'spin', { p: [0, sh ? 0.21 : 0.25, s * (R - 0.005)], r: [0, s < 0 ? Math.PI : 0, 0] });
+    M.add(K.rbox(sh ? 0.28 : 0.24, 0.07, 0.1, 0.03), mark, 'spin', { p: [0, H + 0.14, 0] });
+    if (!sh) M.each((s) => M.add(K.extrude([[0, 0.24], [0.15, 0.05], [0.15, -0.05], [0, 0.02]], 0.05, { bevel: 0.015 }), mark, 'spin', { p: [s * 0.175, 0.03, 0], s: [s, 1, 1] })); // fins: this one goes fast
+    for (const s of [-1, 1]) {
+      const r = [0, s < 0 ? Math.PI : 0, 0], z = s * (R + (sh ? 0.02 : 0)); if (sh) M.add(badge(SHIELD, 0.42, 0.06), mark, 'spin', { p: [0, y, s * (R - 0.005)], r });
+      M.add(K.lathe([[0.15, 0], [0.15, 0.02], [0.135, 0.035], [0, 0.035]], { seg: 20, smoothing: 1 }), K.mat('#2a2f52', { finish: 'satin' }), 'spin', { p: [0, y, z], r: [s * Math.PI / 2, 0, 0] });
+      M.add(badge(NITRO_SIGN, 0.245, 0.04), gloss('#ffe14d'), 'spin', { p: [0, y, z + s * 0.045], r });
+    }
   },
   horn(M, id) {
     const bell = (path, r, open) => { const [pipe, bore] = Q.trumpet(path, r, open); M.add(pipe, brass(), 'spin'); M.add(bore, K.mat('#7a4a12'), 'spin'); };
-    if (id === 'duck') {
-      const y = gloss('#ffd02e'), o = gloss('#ff8a2b'), k = K.mat('#2c2c38', { finish: 'gloss' });
-      M.add(K.sculpt([{ t: 'ball', p: [0, 0.18, 0], r: [0.24, 0.18, 0.28] }, { t: 'ball', p: [0, 0.27, -0.24], r: [0.1, 0.09, 0.1] }, { t: 'ball', p: [0, 0.47, 0.13], r: 0.175 }], { res: 30, color: '#ffd02e', k: 0.07 }), y, 'spin');
-      M.each((s) => { M.add(K.ball(0.05, 0.095, 0.15, 12), y, 'spin', { p: [s * 0.225, 0.22, -0.03], r: [-0.25, 0, s * 0.15] }); M.add(K.ball(0.03, 0.042, 0.02, 10), k, 'spin', { p: [s * 0.075, 0.52, 0.283], r: [0, s * 0.4, 0] }); });
-      M.add(K.ball(0.1, 0.04, 0.1, 14), o, 'spin', { p: [0, 0.445, 0.31] });
+    if (id === 'duck') { // a brass horn whose squeeze bulb is a rubber duck
+      const y = gloss('#ffd02e'), o = gloss('#ff8a2b'), k = K.mat('#2c2c38', { finish: 'gloss' }), S = 0.74, at = (p, q = {}) => ({ ...q, s: S, p: [p[0] * S, 0.2 + p[1] * S, -0.16 + p[2] * S] });
+      M.add(K.sculpt([{ t: 'ball', p: [0, 0.18, 0], r: [0.24, 0.18, 0.28] }, { t: 'ball', p: [0, 0.27, -0.24], r: [0.1, 0.09, 0.1] }, { t: 'ball', p: [0, 0.47, 0.13], r: 0.175 }], { res: 28, color: '#ffd02e', k: 0.07 }), y, 'spin', at([0, 0, 0]));
+      M.each((s) => { M.add(K.ball(0.05, 0.095, 0.15, 12), y, 'spin', at([s * 0.225, 0.22, -0.03], { r: [-0.25, 0, s * 0.15] })); M.add(K.ball(0.03, 0.042, 0.02, 10), k, 'spin', at([s * 0.075, 0.52, 0.283], { r: [0, s * 0.4, 0] })); });
+      M.add(K.ball(0.1, 0.04, 0.1, 14), o, 'spin', at([0, 0.445, 0.31]));
+      M.add(K.lathe([[0.13, 0], [0.145, 0.015], [0.145, 0.05], [0.12, 0.07]], { seg: 16, smoothing: 1 }), steel(), 'spin', { p: [0, 0.165, -0.16] });
+      bell([[0, 0.2, -0.16], [0, 0.1, -0.14], [0, 0.07, -0.02], [0, 0.1, 0.16], [0, 0.17, 0.42]], 0.06, 0.2);
     } else if (id === 'boing') { // a bulb, a spring, a bell
       M.add(K.ball(0.17, 0.17, 0.17, 18), gloss(RED), 'spin', { p: [-0.27, 0.3, 0] }); M.add(K.lathe([[0.1, 0], [0.1, 0.06], [0.07, 0.08]], { seg: 14, smoothing: 1 }), steel(), 'spin', { p: [-0.13, 0.3, 0], r: [0, 0, -Math.PI / 2] });
       M.add(K.tube(Array.from({ length: 33 }, (_, i) => { const a = i / 32 * TAU * 3.5; return V3(-0.1 + i / 32 * 0.27, 0.3 + Math.cos(a) * 0.1, Math.sin(a) * 0.1); }), 0.028, 0.028, { seg: 6, rings: 64, up: V3(1, 0, 0) }), steel(), 'spin');
       M.add(K.lathe([[0.11, 0], [0.12, 0.03], [0.1, 0.07], [0.12, 0.15], [0.19, 0.22], [0.24, 0.245], [0.235, 0.27, 1], [0.19, 0.25], [0.1, 0.2], [0, 0.17]], { seg: 20, smoothing: 2 }), brass(), 'spin', { p: [0.14, 0.3, 0], r: [0, 0, -Math.PI / 2] }); M.add(K.ball(0.06, 0.06, 0.06, 10), K.mat('#7a4a12'), 'spin', { p: [0.33, 0.3, 0] });
+    } else if (id === 'none') { bell([[0, 0.2, -0.2], [0, 0.2, 0], [0, 0.2, 0.3]], 0.05, 0.16); M.add(K.ball(0.14, 0.14, 0.14, 18), K.mat('#8b94a8', { finish: 'gloss' }), 'spin', { p: [0, 0.2, -0.28] }); // a kart's own, for the garage menu
     } else { // three trumpets of three lengths from one red bulb
       M.add(K.ball(0.15, 0.15, 0.15, 18), gloss(RED), 'spin', { p: [0, 0.18, -0.27] }); M.add(K.rbox(0.44, 0.13, 0.1, 0.04), steel(), 'spin', { p: [0, 0.2, -0.11] });
       for (const [x, l, y] of [[-0.19, 0.2, 0.2], [0, 0.36, 0.28], [0.19, 0.28, 0.2]]) bell([[x * 0.7, 0.2, -0.1], [x * 0.85, 0.2 + (y - 0.2) * 0.4, l * 0.3], [x, y, l * 0.7], [x * 1.1, y + 0.04, l]], 0.042, 0.125);
@@ -84,13 +92,11 @@ const MAKE = {
     else for (const [x, y, z, r, c] of [[0.0, 0.4, 0, 0.1, 0], [0.16, 0.55, 0.02, 0.17, 0], [-0.07, 0.66, -0.02, 0.09, 1], [0.33, 0.7, 0, 0.085, 1]]) M.add(twinkle(r), K.glow(c ? '#fffbe0' : css(t.colours[0])), 'spin', { p: [x, y, z], r: [0, 0, r * 3] });
   },
   paint(M, id, colours) {
-    const S = SPECIAL[id], c = colours || S?.colours || { shell: '#2f86fa', trim: '#fff4de', accent: '#ffc71f', seat: '#9a5b32' }, T = tin.build({ paint: c.shell }), wet = S ? () => Q.coat(c.shell, S.finish) : null;
-    for (const n of ['tin', 'paint']) { const o = T.getObjectByName(n), g = o.geometry.clone(); if (n === 'paint' && wet) g.deleteAttribute('color'); M.add(g, n === 'paint' && wet ? wet() : o.material, 'spin', { s: 0.86 }); }
-    M.add(K.lathe([[0.392, 0.08], [0.402, 0.09], [0.402, 0.26], [0.392, 0.27]], { seg: 16, smoothing: 1 }), S ? Q.coat(c.trim, S.finish) : gloss(c.trim), 'spin', { s: 0.86, r: [0, 0, 0] });
-    // the brush stands in the paint, bristles up, freshly dipped
-    const at = (y) => ({ p: [-0.1 - Math.sin(0.42) * y, 0.5 + Math.cos(0.42) * y, -0.06], r: [0, 0, 0.42] }), side = (pts, d) => K.extrude(pts, d, { bevel: 0.022 });
-    M.add(side([[-0.045, -0.06], [0.045, -0.06], [0.035, 0.1], [0.06, 0.2], [-0.06, 0.2], [-0.035, 0.1]], 0.085), gloss(c.seat), 'spin', at(0)); M.add(K.rbox(0.19, 0.1, 0.12, 0.02), steel(), 'spin', at(0.24));
-    M.add(side([[-0.09, 0], [0.09, 0], [0.105, 0.13], [0.06, 0.21], [0.0, 0.235], [-0.07, 0.19], [-0.105, 0.12]], 0.11), S ? Q.coat(c.accent, S.finish) : gloss(c.accent), 'spin', at(0.28));
+    const S = SPECIAL[id], c = colours || S?.colours || { shell: '#2f86fa', trim: '#fff4de', accent: '#ffc71f', seat: '#9a5b32' }, wet = (q) => (S ? Q.coat(q, S.finish, { span: 0.55 }) : gloss(q)), ring = (r, y, h, m) => M.add(K.lathe([[r - 0.012, 0], [r, 0.014], [r, h - 0.014], [r - 0.012, h]], { seg: 20, smoothing: 1 }), m, 'spin', { p: [0, y, 0] });
+    const shell = wet(c.shell); M.add(K.lathe([[0, 0.02], [0.135, 0.02], [0.148, 0.05], [0.148, 0.5], [0.14, 0.52]], { seg: 20, smoothing: 1 }), shell, 'spin');
+    ring(0.161, 0, 0.055, gloss(c.seat)); ring(0.158, 0.18, 0.15, wet(c.trim)); M.add(K.lathe([[0.158, 0], [0.161, 0.018], [0.145, 0.06], [0.095, 0.1], [0.062, 0.11], [0.062, 0.14], [0, 0.14]], { seg: 20, smoothing: 1 }), steel(), 'spin', { p: [0, 0.51, 0] });
+    M.add(K.lathe([[0.055, 0], [0.062, 0.015], [0.062, 0.095], [0.048, 0.112], [0, 0.107]], { seg: 16, smoothing: 1 }), wet(c.accent), 'spin', { p: [0, 0.645, 0] }); M.add(K.ball(0.02, 0.02, 0.02, 8), K.mat('#2c2c38'), 'spin', { p: [0.06, 0.715, 0] });
+    for (const [x, y, z, r] of [[0.14, 0.72, 0, 0.04], [0.235, 0.735, 0.01, 0.065], [0.355, 0.725, -0.03, 0.09], [0.37, 0.825, 0.03, 0.07], [0.455, 0.77, 0.03, 0.075]]) M.add(K.ball(r, r, r, 12), shell, 'spin', { p: [x, y, z] }); // what comes out of it
   },
 };
 
@@ -123,7 +129,7 @@ export default {
   blurb: 'A small glowing kart part. Touch it and it is yours to fit in the garage.',
   animate(g, t) { const J = g.userData.model.rest(); J.spin.rotation.y = 0.5 + t * 1.3; J.spin.position.y += Math.sin(t * 2.4) * 0.05; }, anims: ['idle'],
   variants: [one('body:ladmobile', 'Ladmobile'), one('body:lassmobile', 'Lassmobile'), one('wheels:slicks', 'Slicks'), one('wheels:knobblies', 'Knobblies'), one('wheels:studs', 'Ice Studs'), one('engine:sprinter', 'Sprinter'), one('engine:longlegs', 'Long Legs'), one('engine:sparkler', 'Sparkler'),
-    one('nitro:boost', 'Nitro Boost'), one('nitro:shield', 'Nitro Shield'), one('horn:duck', 'Squeaky Duck'), one('horn:fanfare', 'Fanfare'), one('horn:boing', 'Boing'), one('trail:bubbles', 'Bubbles'), one('trail:stardust', 'Stardust'), one('trail:rainbow', 'Rainbow'),
+    one('nitro:boost', 'Nitro Boost'), one('nitro:shield', 'Nitro Shield'), one('horn:duck', 'Duck Horn'), one('horn:fanfare', 'Fanfare'), one('horn:boing', 'Boing'), one('trail:bubbles', 'Bubbles'), one('trail:stardust', 'Stardust'), one('trail:rainbow', 'Rainbow'),
     one('paint:chrome', 'Chrome'), one('paint:gold', 'Gold'), one('paint:seaside', 'A maker’s palette', { shell: '#1fa6a0', trim: '#fff4de', accent: '#ff8a5c', seat: '#7a4a2a' }), one('paint:berry', 'Another palette', { shell: '#8e3bbf', trim: '#ffd1ec', accent: '#ffd02e', seat: '#3a2a5a' })],
   hitbox: [{ type: 'cylinder', size: [0.6, 1.1], sensor: true, note: 'collect it by touching it' }],
   notes: 'Joint "spin" turns and bobs. The glow is one sprite (halo) and one mesh (lights).',

@@ -1,11 +1,10 @@
 // A kart on a turntable, and small pictures of its parts, for the garage menu (ui/hud/kartGarage.js). Its own small renderers, made on first use.
 //   const view = kartView(canvas)   view.show(id, { wheels, colours, finish }, look)   view.hop()  view.stop()
 //   findPicture(canvas2d, { gives, colours })   a part as it is found in a level
-//   kartPicture(canvas2d, id, fit, 'wheels' | 'all')     partPicture(canvas2d, kind, part)   engines, nitros, horns and trails: drawn, not modelled
+//   kartPicture(canvas2d, id, fit, 'wheels' | 'all')     noPicture(canvas2d)   nothing fitted
 import * as THREE from 'three';
 import { ownKartMesh } from '../gfx/kartModels.js';
 import { kartPartMesh } from '../gfx/kartPartModel.js';
-import { INK, css, shape, disc, nitroIcon } from './hud/nitroIcon.js';
 
 const lit = () => { const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0xffe0b8, 1.7)); const sun = new THREE.DirectionalLight(0xffffff, 2.1); sun.position.set(2.5, 4, 3); s.add(sun); return s; };
 export function kartView(canvas) {
@@ -48,15 +47,6 @@ export function kartPicture(to, id, fit, shot = 'all') {
   }
   to.getContext('2d').drawImage(c, 0, 0); return to;
 }
-const ENGINE = { sprinter: '#58c04c', longlegs: '#3f8ff0', sparkler: '#a46bff', none: '#aab3c5' };
-export function partPicture(to, kind, id, part) {
-  to.width = to.height = N; const g = to.getContext('2d'); g.clearRect(0, 0, N, N);
-  if (!part) { if (kind === 'engine') engine(g, 'none'); else { g.lineWidth = 12; g.strokeStyle = '#c9ac86'; g.beginPath(); g.arc(84, 86, 40, 0, 7); g.moveTo(56, 114); g.lineTo(112, 58); g.stroke(); } return to; }
-  if (kind === 'engine') engine(g, id); else if (kind === 'nitro') nitroIcon(g, id);
-  else if (kind === 'horn') { shape(g, [[30, 74], [64, 72], [122, 34], [122, 136], [64, 98], [30, 96]], '#ffb52e'); shape(g, [[36, 79], [66, 77], [116, 46], [116, 60], [66, 85], [36, 86]], '#ffe49a', 0); disc(g, 28, 85, 15, '#e2453a'); g.lineWidth = 8; g.strokeStyle = INK; g.lineCap = 'round'; for (const r of [22, 38]) { g.beginPath(); g.arc(118, 85, r, -0.6, 0.6); g.stroke(); } }
-  else if (kind === 'trail') { const c = part.colours.map(css), n = Math.max(3, Math.min(6, c.length)); for (let i = 0; i < n; i++) { const q = i / (n - 1), x = 132 - q * 98, y = 86 + Math.sin(i * 1.9) * 20, r = 24 - q * 13; if (part.fx === 'bubble') { disc(g, x, y, r, c[0], 7); disc(g, x - r * 0.35, y - r * 0.35, r * 0.25, '#fff', 0); } else { const p = []; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, s = k % 2 ? 0.45 : 1.25; p.push([x + Math.cos(a) * r * s, y + Math.sin(a) * r * s]); } shape(g, p, c[i % c.length], 7); } } }
-  return to;
-}
-function engine(g, id) {
-  const c = ENGINE[id] || ENGINE.none; shape(g, [[36, 78], [132, 78], [124, 136], [44, 136]], '#8b94a8'); for (const x of [56, 84, 112]) { shape(g, [[x - 11, 38], [x + 11, 38], [x + 11, 80], [x - 11, 80]], c, 8); shape(g, [[x - 7, 42], [x - 1, 42], [x - 1, 76], [x - 7, 76]], '#ffffff88', 0); } shape(g, [[38, 74], [130, 74], [130, 88], [38, 88]], '#dfe5ef', 8); disc(g, 84, 112, 13, c, 7);
+export function noPicture(to) { // nothing fitted
+  to.width = to.height = N; const g = to.getContext('2d'); g.lineWidth = 12; g.strokeStyle = '#c9ac86'; g.beginPath(); g.arc(84, 86, 40, 0, 7); g.moveTo(56, 114); g.lineTo(112, 58); g.stroke(); return to;
 }

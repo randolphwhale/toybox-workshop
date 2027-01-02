@@ -3,7 +3,7 @@
 //   settings.karts, in a level and for a whole game
 //     owns      ['wheels:slicks', ...]      what the player owns from the start
 //     byUse     true: driving a kart unlocks its body and its wheels
-//     anywhere  true: the garage menu opens anywhere outside a race; otherwise only in a garage
+//     anywhere  true: the garage menu opens from the pause menu, outside a race; otherwise only in a garage
 //     palettes  { <id>: { name, colours: { shell, trim, accent, seat } } }   the maker's palettes, found as 'paint:<id>'. A palette has as many
 //               colours as the kart with the most, so each fits every kart
 // does: steps on the seven stats (kits/kart/drive/stats.js). ground: share of one ground's slowing and slipping that is left
@@ -21,8 +21,10 @@ export const NITROS = { // wait: seconds until it is ready again
   boost: { label: 'Nitro Boost', wait: 20, says: 'A burst of speed, over rough ground too' },
   shield: { label: 'Nitro Shield', wait: 25, lasts: 4, says: 'Nothing can hit you for four seconds' },
 };
+// The sign on every nitro, whatever it does (w, 2 January 2027): an N whose two ends are arrows. Points in a square of 168, y downwards
+export const NITRO_SIGN = [[44, 28], [67, 28], [101, 92], [101, 62], [86, 62], [113, 26], [140, 62], [125, 62], [125, 142], [102, 142], [67, 78], [67, 108], [82, 108], [55, 144], [28, 108], [44, 108]];
 export const HORNS = { // [sound, pitch, after this many seconds]
-  duck: { label: 'Squeaky Duck', notes: [['bounce', 1.9, 0], ['bounce', 2.2, 0.14]] },
+  duck: { label: 'Duck Horn', notes: [['bounce', 1.9, 0], ['bounce', 2.2, 0.14]] },
   fanfare: { label: 'Fanfare', notes: [['ui', 1, 0], ['ui', 1.26, 0.1], ['ui', 1.5, 0.2], ['ui', 2, 0.32]] },
   boing: { label: 'Boing', notes: [['spring', 1, 0]] },
 };
@@ -31,9 +33,9 @@ export const TRAILS = { // what the exhaust leaves behind (gfx/particles.js)
   stardust: { label: 'Stardust', fx: 'sparkle', colours: [0xffe066, 0xffffff] },
   rainbow: { label: 'Rainbow', fx: 'sparkle', colours: [0xff4d4d, 0xff9a3d, 0xffe14d, 0x5ad85a, 0x4d9dff, 0xa46bff] },
 };
-export const SPECIAL = { // paints that catch the light
-  chrome: { label: 'Chrome', finish: 'metal', colours: { shell: '#a3b2c8', trim: '#5d6b84', accent: '#a3b2c8', seat: '#3a3a48' } },
-  gold: { label: 'Gold', finish: 'metal', colours: { shell: '#e0a01c', trim: '#fff0b8', accent: '#e8b53a', seat: '#5a3a2a' } },
+export const SPECIAL = { // fixed paints: a finish that catches the light all over the kart (MIRRORS in models/pieces/_karts.js), never only colours
+  chrome: { label: 'Chrome', finish: 'chrome', colours: { shell: '#dfe8f5', trim: '#5d6b84', accent: '#c4d0e0', seat: '#3a3a48' }, says: 'A mirror on wheels' },
+  gold: { label: 'Gold', finish: 'gold', colours: { shell: '#ffd34d', trim: '#a86a10', accent: '#f0b429', seat: '#5a3a2a' }, says: 'Solid gold, polished until it blinds' },
 };
 export const COLOURS = ['shell', 'trim', 'accent', 'seat'];
 // the kinds, in the order of the garage's tabs. none: what a kart has without one

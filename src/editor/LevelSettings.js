@@ -54,6 +54,8 @@ import { healthOf } from '../core/health.js';
 import { healthControls } from './healthControls.js';
 import { runs } from '../game/systems.js';
 import { dyingControls } from './dyingSection.js';
+import { findsHere } from '../game/kartParts.js';
+import { OWN_KARTS } from '../parts/ownKarts.js';
 import { mergeDying, ownDying } from '../game/dying.js';
 import { deathZoneRow } from './tools/deathZoneTool.js';
 import { levelSettingsGroups } from './levelSettingsRegistry.js';
@@ -137,6 +139,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
       h('p', { class: 'tb-row-note' }, (st.foeAlarm ?? 5) > 0 ? `Hitting a foe alerts others within ${st.foeAlarm ?? 5} m. A slap while tiptoeing alerts nobody` : '0 = foes ignore a fight beside them'))),
     own('music', row('Music', ui.controlBool(st.music ?? true, (v) => set({ music: v }, v ? 'Music on' : 'Music off'))))));
   out.push(own(['onDeath', 'comeBack'], deathSection(ed, set, { ...lvl, settings: st })), dyingSection(ed, lvl, set));
+  { const k = kartsSection(ed, lvl, st, set); if (k) out.push(k); }
   out.push(own(SKY_KEYS, skySection(ui, ed, { ...lvl, settings: st }, st))); // look, skybox, time, days, weather, dates
   out.push(sec('Areas & travel',h('button',{class:'tb-act tb-areas',onclick:()=>editAreas(ed)},lvl.ext?.atlas?.rooms?.find(r=>r.id===lvl.ext.atlas.current)?.label||'Manage areas…')));
   out.push(sec('Scenery loading',row('Streaming',h('select',{class:'tb-select',onchange:e=>set({streaming:e.target.value},'Scenery loading')},
@@ -382,6 +385,12 @@ function deathSection(ed, set, lvl) {
 }
 
 // what a death costs, and game over: lives and coins (game/dying.js)
+// Karts: shown where the level has something to do with them. Under a game or another area the choice made there counts until this one says otherwise
+function kartsSection(ed, lvl, st, set) {
+  const now = !!st.karts?.anywhere, mine = lvl.settings.karts || {}; if (!now && !Object.keys(mine).length && !(lvl.parts || []).some((p) => p.type === 'kart_garage' || OWN_KARTS[p.type]) && !findsHere(lvl)) return null;
+  const put = (v) => set({ karts: { ...mine, anywhere: v } }, v ? 'Garage in the pause menu' : 'Garage only in garages');
+  return sec('Karts', row('Garage in the pause menu', ed.ui.controlBool(now, put)), h('p', { class: 'tb-row-note' }, now ? 'Karts can be changed anywhere, except during a race' : 'Karts can only be changed in a garage'));
+}
 function dyingSection(ed, lvl, set) {
   const area = followsLevel(lvl), game = !!openGame(), zones = lvl.parts.filter((p) => p.props?.$dying).length, W = heroWords(lvl);
   const below = beneath(lvl).dying || {}, card = area ? {} : ownDying({ ext: lvl.ext }); // the Game mode card's lives are the level's own

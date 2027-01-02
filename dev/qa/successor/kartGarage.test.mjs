@@ -30,9 +30,9 @@ const walk = (a) => { a.p.pos.set(0, 0.15, 14); a.steps(70); };
 { const a = await yard(), k = a.ride(); a.G.racing = () => true; into(a, k); a.steps(70); ok(!a.open.length && !a.said.length && !k.kb.frozen, 'never in a race'); }
 { const a = await yard(), k = a.ride(); into(a, k); a.steps(5); k.respawnAt(k.pos.clone().set(0, 0.2, 0), 0); a.steps(5); ok(a.g.phase === 'idle' && !k.kb.frozen, 'taken away in the middle, he is free'); }
 { const a = await yard({ yaw: 0 }); a.p.pos.set(0, 8, 14); a.steps(90); ok(a.p.grounded && Math.abs(a.p.pos.y - 6.4) < 0.4, 'he can stand on its roof: ' + a.p.pos.y.toFixed(2)); }
-// the way in where there is no garage
-{ const a = await yard({ extra: [P('kart_part', [30, 0, 0], { props: { gives: 'wheels:slicks' } })] }); a.p.mount(a.ride()); ok(!a.G.mayOpen(), 'parts and a garage: only in the garage');
-  const s = await mk([P('kart_part', [30, 0, 0]), P('ladmobile', [0, 0.1, 4])], [0, 0.05, 0]); const G = s.w.ctx.kartShed; ok(!G.mayOpen(), 'on foot and no kart unlocked: nothing to show'); s.w.ctx.player.mount(s.w.entities.find((e) => e.part?.type === 'ladmobile')); ok(G.mayOpen(), 'parts and no garage: anywhere'); }
+// from the pause menu: only where the maker says so, and never in a race (w, 2 January 2027)
+for (const on of [false, true]) { const s = await mk([P('kart_part', [30, 0, 0]), P('ladmobile', [0, 0.1, 4])], [0, 0.05, 0], ...(on ? [{ anywhere: true }] : [])); const G = s.w.ctx.kartShed; ok(!G.mayOpen(), 'on foot and no kart unlocked: nothing to show'); s.w.ctx.player.mount(s.w.entities.find((e) => e.part?.type === 'ladmobile'));
+  ok(G.mayOpen() === on, on ? 'switched on: from the pause menu' : 'parts but no garage: still not from the pause menu'); if (on) { G.racing = () => true; ok(!G.mayOpen(), 'not in a race'); } }
 ok(findsHere({ parts: [{ type: 'shop_stall', props: { stock: 'heart:4, kart:wheels:slicks:25' } }] }) && findsHere({ ext: { rules: [{ then: [{ do: 'giveKartPart' }] }] } }) && !findsHere({ parts: [{ type: 'coin' }] }), 'parts in a shop or a rule count');
 { const l = (props) => sortPieces({ settings: { pieces: { v: 12, from: 'successor' } }, parts: [{ type: 'garage_bay', props }] }).parts[0]; ok(l({ spin: true }).type === 'kart_garage' && l({ floor: false }).type === 'garage_bay', 'the legacy garage becomes this one, the boat dock stays'); }
 { let draws = 0; registry.getDef('kart_garage').buildMesh({ type: 'kart_garage', props: {} }, kit).traverse((o) => { if (o.isMesh) draws++; }); ok(draws <= 12, 'draw calls: ' + draws); }
