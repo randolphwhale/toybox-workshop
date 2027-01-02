@@ -87,7 +87,7 @@ const shaped = [
   shape('water_ring', 'Water Ring', 'Water round a hole, like a moat: flat on top, or as round as a donut. Stretch it wide, long or tall.', { size: [16, 2, 16], shapeOf: landWater('ring', [16, 2, 16]), measures: { also: ['band'] }, props: { ...G.ring, band: { ...G.ring.band, label: 'Water width (m)', tip: 'How wide the water is, from the hole to the outer edge. It stays the same when you change the other sizes.' }, round: { ...G.ring.round } }, tags: ['donut', 'moat', 'torus', 'hole', 'round'] }),
   shape('water_river', 'River', 'Water along a line: a winding river, a canal, a moat or a slide down a hill. Draw your own line with the water brush. Its current follows the bends.', {
     size: riverOf({}).size, shapeOf: (part) => riverOf(P(part)), sizeFor: (part) => riverOf(P(part)).size, scaleMode: 'uniform', noFlow: true, along: (part) => +P(part).flowAlong || 0, tags: ['stream', 'canal', 'moat', 'path', 'slide'],
-    measures: (part) => (P(part).preset === 'custom' && P(part).pts?.length ? { x: 'width', y: 'depth' } : { x: 'width', y: 'depth', z: 'span' }),
+    measures: (part) => (P(part).preset === 'custom' && P(part).pts?.length ? { x: 'width', y: 'depth' } : { x: 'width', y: 'depth', z: 'span', also: ['rise'] }),
     props: {
       preset: { type: 'select', label: 'Path', options: RIVER_PRESETS, default: 'scurve', tip: 'The line it follows ("custom" uses the points drawn with the water brush)' },
       width: { ...RIVER, label: 'Width (m)', default: 4, min: 0.5, max: 200, step: 0.5, tip: 'How wide the river is' }, depth: { ...RIVER, label: 'Depth (m)', default: 1.5, min: 0.1, max: 100, step: 0.1, tip: 'How deep the river is' },

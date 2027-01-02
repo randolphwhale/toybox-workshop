@@ -135,6 +135,10 @@
    "land_slope": "ground that fills the screen, in the terrain block's own grass and earth",
    "land_drawn": "ground that fills the screen, in the terrain block's own grass and earth",
    "land_ring": "ground that fills the screen, in the terrain block's own grass and earth",
+   "water_slope": "water that fills the screen, as land does, with about as many triangles as the Water Block",
+   "water_hill": "water that fills the screen, as land does, with about as many triangles as the Water Block",
+   "water_ring": "water that fills the screen, as land does, with about as many triangles as the Water Block",
+   "water_river": "water that fills the screen, as land does, with about as many triangles as the Water Block",
    "land_hill": "ground that fills the screen, in the terrain block's own grass and earth",
    "land_pipe": "ground that fills the screen, like the Arch, Tunnel and Half-pipe it replaced",
    "land_loop": "ground that fills the screen, approved by w",
@@ -147,6 +151,7 @@
   "measures": {
    "cam_volume.zoomMax": "the camera only draws how far it can go; the zone itself stays as large as it is",
    "formation.count": "the outline is the route, however many walk on it",
+   "water_river.turns": "the outline lies evenly round the middle of the piece, so with a part of a turn it is wider than the river",
    "gravity_shape.reach": "how far the pull reaches, drawn round the piece; the outline is the shape inside it",
    "vw_ledge.legs": "the posts reach down from the platform; the outline is the platform he stands on"
   }
