@@ -29,6 +29,8 @@ export const driveBody = (Base, baseTop) => class DriveBody extends pipe(flow(Ba
   // ---------------------------------------------------------------- what others ask of it
   setStats(st) { super.setStats(st); this.setSeven(sevenOf(st)); }
   setSeven(seven) { this.seven = { ...seven }; this.n = { ...this.n, ...driveNumbers(this.seven, baseTop) }; }
+  _rough() { return this.n.rough * (this.help?.[this.surface.id] ?? 1); } // help: wheels made for one ground (game/kartParts.js)
+  hitReact(kind) { if (this.shieldT > 0 && kind !== 'bump') { this.onShield?.(); return false; } return super.hitReact(kind); } // the nitro shield
   boost(k, t, src = '') {
     const was = this.boostT > 0 && !this.soft, ok = super.boost(k, t, src);
     if (ok) this.soft = !was && (src === 'mt' || src === 'trick'); // a drift's own boost only softens rough ground
@@ -106,7 +108,7 @@ export const driveBody = (Base, baseTop) => class DriveBody extends pipe(flow(Ba
     if (this.airborne || this.frozen) return;
     const top0 = this.topBase(env), S = this.surface, boosting = this.boostT > 0;
     if (S.cancelBoost && boosting) { this.boostT = this.boostK = 0; this.soft = false; }
-    const rough = S.top < 1 ? clamp(1 - (1 - S.top) * FEEL.offroad * this.n.rough, 0.2, 1) : 1;
+    const rough = S.top < 1 ? clamp(1 - (1 - S.top) * FEEL.offroad * this._rough(), 0.2, 1) : 1;
     let top = top0 * (this.boostT > 0 ? (1 + this.boostK) * (this.soft ? (1 + rough) / 2 : 1) : rough) * this.hitCap;
     if (this.underwater && this.traits.water !== 0) top *= 0.85 + (this.traits.waterSpeed || 0);
     if (!this.driftDir) top *= 1 - FEEL.turnCost * Math.abs(this.st); if (this.jumpT > 0) top *= 1 - FEEL.jumpSlow * clamp((this.jumpT - 0.15) / 0.3, 0, 1); // charging a jump
@@ -132,7 +134,7 @@ export const driveBody = (Base, baseTop) => class DriveBody extends pipe(flow(Ba
     if (this.gliding) { const y = this.st * FEEL.glideTurn * (this.kite?.turn || 1) * (this.traits.kiteTurn || 1); this.fwd.applyAxisAngle(Y, -y * dt).normalize(); return y; }
     if (this.airborne) return yaw;
     this.fwd.applyAxisAngle(this.up, -yaw * dt).normalize();
-    const back = this.speed < 0 ? -1 : 1, g = (this.driftDir ? FEEL.driftGrip : FEEL.grip) * (this.surface.id === 'ice' && this.traits.iceGrip ? 1 : (this.surface.grip < 1 ? 1 - (1 - this.surface.grip) * this.n.rough : this.surface.grip) ** 1.5) * this.n.grip;
+    const back = this.speed < 0 ? -1 : 1, g = (this.driftDir ? FEEL.driftGrip : FEEL.grip) * (this.surface.id === 'ice' && this.traits.iceGrip ? 1 : (this.surface.grip < 1 ? 1 - (1 - this.surface.grip) * this._rough() : this.surface.grip) ** 1.5) * this.n.grip;
     let s = Math.atan2(this.lat * back, this.speed * back) - yaw * dt; s = Math.atan2(Math.sin(s), Math.cos(s));
     s *= Math.exp(-g * dt); this.slip = s; this.speed = v * Math.cos(s) * back; this.lat = v * Math.sin(s) * back;
     return yaw;

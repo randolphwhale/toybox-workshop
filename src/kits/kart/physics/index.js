@@ -42,6 +42,7 @@ import { SafeSpots } from '../../../play/safeSpots.js';
 import { clearOf, driveBody } from '../drive/body.js';
 import { DriveFx } from '../drive/fx.js';
 import { HitLook } from '../drive/hits.js';
+import { Fitted } from '../drive/fitted.js';
 import { getFamily } from '../../../input/glyphs.js';
 import { OWN_KARTS } from '../../../parts/ownKarts.js';
 import { hereFor } from '../../../systems/pieceEra.js';
@@ -777,20 +778,22 @@ export class KartEntity extends Entity {
     this.stats = kartStats(OWN_KARTS[part.type] ? part.type : pr.body || 'sprocket', pr.wheels || 'standard', pr.kite || 'standard', DRIVER_FOR(ctx, pr));
     this.refs = this.object3D.userData?.refs || {}; this.vis = this.refs.vis || null; if (this.refs.boxes) this.rideBoxes = this.refs.boxes; this.vel = new THREE.Vector3(); this.aiControl = null;
     this.rider = null; this.inp = null; this.sparkT = 0; this.engineT = 0; this.t = 0; this.startWindow = this.stats.traits.startWindow || 1;
-    this._ctl = { steer: 0, throttle: 0, brake: 0, drift: false, hop: false, trick: false, respawn: false }; this.hurt = new HitLook();
+    this._ctl = { steer: 0, throttle: 0, brake: 0, drift: false, hop: false, trick: false, respawn: false }; this.hurt = new HitLook(); this.fitted = new Fitted(this);
     this.setDrive(ctx.level?.settings?.kartDrive !== 'old'); // 'old': the driving before 28 December 2026, kept to compare with and for the rivals
   }
   // the new driving or the old one, also while it is being driven: it goes on from the same place at the same speed
-  setSeven(seven) { this.stats = { ...this.stats, ...seven }; this.kb.setStats(this.stats); } // its seven stats, changed while it stands there (the garage; the test page)
+  setSeven(seven) { this.stats = { ...this.stats, ...seven }; this.kb.setStats(this.stats); this.base7 = { ...this.kb.seven }; this.fitted.stats(); } // another kart's seven stats (the test page); what the garage fitted comes on top
   setDrive(on) {
     const was = this.kb, ctx = this.ctx, pr = this.part.props || {}, self = this;
     if (was && !!was.drive === !!on) return;
     const k = this.kb = new (on ? DriveBody : KartBody)(this, ctx, { stats: this.stats, cc: pr.cc || 'brisk', autoDrift: !!pr.autoDrift || undefined });
-    if (on) k.recorder = new Recorder(); else { this.fx?.dispose(); this.fx = null; }
+    this.noGarage = !!on && !!OWN_KARTS[this.part.type]; // the old garage keeps off: ctx.kartShed fits these
+    this.fitted.version = -1; if (on) k.recorder = new Recorder(); else { this.fx?.dispose(); this.fx = null; }
     if (was) { const { speed, coins, home, homeYaw, topMul, frozen } = was; const yaw = was.yaw; was.dispose(); Object.assign(k, { coins, home, homeYaw, topMul, frozen }); k.respawnAt(this.pos.clone(), yaw); k.speed = speed; k.invulnT = 0; }
     k.onTier = (t) => { burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.3), { count: 8, color: (k.drive ? SPARKS : TIER_COLORS)[t] }); if (self.ridden) sfx(ctx, 'ui', { pitch: 1 + t * 0.2, volume: 0.3 }); };
     k.onMiniTurbo = (t) => { if (!k.drive) burst(ctx, 'fire', self._behind(1.3), { count: 6 + t * 4 }); sfx(ctx, 'whoosh', { pos: self.pos, pitch: 1 + t * 0.15 }); };
     k.onWall = (hard) => { if (hard) burst(ctx, 'star', self.pos.clone().setY(self.pos.y + 0.6), { count: 5 }); else if (Math.random() < 0.3) burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.3), { count: 1, color: 0xffd23f }); };
+    k.onShield = () => this.fitted.turned(ctx);
     k.onHurt = (kind, secs) => { this.hurt.start(kind, secs, k.lat); this.heroTrick = null; };
     k.onTrick = () => { if (k.drive) self.heroTrick = { t: 0, dur: 0, q: 0, up: 0 }; burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.8), { count: 6, color: 0xffffff }); };
     k.onCrane = () => { if (self.ridden) { try { ctx.ui?.toast?.('Crane lift! (-2 coins)', 'info', 1200); } catch (e) { /* */ } } };
@@ -862,6 +865,7 @@ export class KartEntity extends Entity {
   update(dt, ctx) {
     this.t += dt; const k = this.kb;
     if (DRIVE && this.t < 0.5) takeDrive(this);
+    if (k.drive) this.fitted.update(dt, ctx);
     k.step(dt, this._controls(), {});
     this.yaw = k.yaw;
     // camera-friendly velocity: heading * speed (+ vertical), so the chase camera never flips on loops
@@ -914,7 +918,7 @@ export class KartEntity extends Entity {
     this.engineT -= dt; if (this.ridden && this.engineT <= 0) { this.engineT = 0.32; sfx(ctx, 'engine', { pitch: 0.6 + Math.abs(sp) / 30, volume: 0.3 }); }
   }
   onHit(hit) { const kind = hit?.kind === 'explosion' ? 'tumble' : 'spin'; return this.kb.hitReact(kind); }
-  dispose() { this.kb.dispose(); this.fx?.dispose(); if (this.rider) resetRider(this.rider); }
+  dispose() { this.kb.dispose(); this.fx?.dispose(); this.fitted.dispose(); if (this.rider) resetRider(this.rider); }
 }
 const k_input = (e, inp) => (e.kb.drive ? inp.kart : null); // play/kartInput.js
 // For a trick the hero's pose turns to look back over the kart. The camera is there on a road, but not over a half-pipe or beside a

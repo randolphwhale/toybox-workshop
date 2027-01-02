@@ -2,6 +2,7 @@
 // floor pan; side pods, engine, pipes and wing are bolted to it. Shared parts: _karts.js
 import * as K from '../kit.js';
 import * as Q from './_karts.js';
+import { wheelsFor } from './_wheels.js';
 const { V3, sstep, mix, TAU } = K, { CREAM, DARK, YELLOW, STEEL } = Q;
 export const KART_PAINTS = { red: '#e8261f', blue: '#2468e6', green: '#27a544', yellow: '#ffbe12' };
 const AX = { F: { z: 0.85, x: 0.72, r: 0.36, w: 0.34 }, R: { z: -0.84, x: 0.74, r: 0.43, w: 0.46 } };
@@ -42,14 +43,14 @@ function shapes() {
 }
 // a broad cream stripe down the nose, and again on the headrest
 const stripe = (cream) => (g, X, Y, W) => { K.poly(g, [[X(6.7), Y(1.335)], [X(6.5), Y(0.24)], [W, Y(0.24)], [W, Y(1.335)]], cream); g.fillRect(X(7.1), Y(-0.6), W, Y(-0.72) - Y(-0.6)); };
-// colors: { shell, trim, accent, seat }, any of them, as `palette` below names them
-export function buildKart({ color = 'red', colors = {} } = {}) {
-  const C = shapes(), M = new K.Model('kart'), hue = colors.shell || KART_PAINTS[color] || color, trim = colors.trim || CREAM, accent = colors.accent || YELLOW, dark = K.mat(DARK, { finish: 'satin' }), steel = K.mat(STEEL, { finish: 'metal' }), yel = K.mat(accent, { finish: 'gloss' });
-  const body = K.mat('#ffffff', { finish: 'gloss', map: C.paints[hue + trim] ??= Q.shellPaint(hue, C, stripe(trim)) }), tyre = K.mat('#ffffff', { finish: 'rubber', map: C.pics[accent] ??= Q.wheelPic(five(accent)) }), cream = K.mat(trim, { finish: 'gloss' });
+// colors: { shell, trim, accent, seat }, any of them, as `palette` below names them. finish: of the paint. wheels: a set from _wheels.js
+export function buildKart({ color = 'red', colors = {}, finish = 'gloss', wheels = null } = {}) {
+  const C = shapes(), M = new K.Model('kart'), hue = colors.shell || KART_PAINTS[color] || color, trim = colors.trim || CREAM, accent = colors.accent || YELLOW, dark = K.mat(DARK, { finish: 'satin' }), steel = K.mat(STEEL, { finish: 'metal' }), yel = Q.coat(accent, finish), set = wheelsFor(wheels, AX, accent);
+  const body = Q.coat('#ffffff', finish, { map: C.paints[hue + trim] ??= Q.shellPaint(hue, C, stripe(trim)) }), tyre = K.mat('#ffffff', { finish: 'rubber', map: set ? set.pic : C.pics[accent] ??= Q.wheelPic(five(accent)) }), cream = Q.coat(trim, finish);
   M.joint('body'); M.add(C.body, body, 'body'); for (const g of [C.inner, C.pan, C.head, C.axles]) M.add(g, dark, 'body'); M.add(C.seat, K.mat(colors.seat || SEAT), 'body'); M.add(C.bumper, yel, 'body'); M.add(C.block, steel, 'body');
   Q.both(M, C.pod, cream, 'body'); Q.both(M, C.mouth, dark, 'body'); Q.both(M, C.pipe, steel, 'body'); Q.both(M, C.bore, dark, 'body');
   const at = [0, 0.75, -1.0], off = { p: at.map((v) => -v) }; M.joint('wing', 'body', at); M.add(C.wing, yel, 'wing', off); Q.both(M, C.post, dark, 'body');
-  Q.running(M, C, AX, { tyre, dark }); M.bake(); return M;
+  Q.running(M, set ? { ...C, wheels: set.wheels } : C, AX, { tyre, dark }); M.bake(); return M;
 }
 export default {
   id: 'ladmobile', label: 'Ladmobile', size: [1.95, 1.22, 3.2], build: (o) => buildKart(o).root,

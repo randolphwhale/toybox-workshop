@@ -607,7 +607,7 @@ export class KartRace {
     r.stuckT = 0; r.wrongT = 0; r.noProgT = 0; r.belowT = 0; r.underT = 0; r.s = s; r.recoveries = (r.recoveries || 0) + 1; this.addCoins(r, -2);
     if (r.isPlayer) { this.flashPlayer('Tow balloon!', 'info', 1); sfx(this.ctx, 'balloon'); }
   }
-  honk(r) { sfx(this.ctx, 'horn', { pos: r.handle?.pos, pitch: r.isPlayer ? 1 : 0.8 + this.rng() * 0.6, volume: r.isPlayer ? 0.8 : 0.4 }); }
+  honk(r) { if (r.isPlayer && r.handle?.ent?.fitted?.honk(this.ctx)) return; sfx(this.ctx, 'horn', { pos: r.handle?.pos, pitch: r.isPlayer ? 1 : 0.8 + this.rng() * 0.6, volume: r.isPlayer ? 0.8 : 0.4 }); }
   // ------------------------------------------------------------------ kart contacts (bumps, Starburst / Jumbo)
   _contacts(dt) {
     const rs = this.racers;

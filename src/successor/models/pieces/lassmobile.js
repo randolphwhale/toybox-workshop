@@ -3,6 +3,7 @@
 // lower top speed than the Ladmobile. Same joints and sockets. Shared parts: _karts.js
 import * as K from '../kit.js';
 import * as Q from './_karts.js';
+import { wheelsFor } from './_wheels.js';
 const { V3, sstep, mix, TAU, THREE } = K, { CREAM, DARK, STEEL } = Q;
 export const PAINTS = { mint: '#1cc7b0', coral: '#ff6b57', violet: '#8a63e0', sky: '#3f9df0' };
 const AX = { F: { z: 0.78, x: 0.62, r: 0.31, w: 0.26 }, R: { z: -0.72, x: 0.7, r: 0.4, w: 0.42 } }, FL = 0.46, SEAT = '#f0665a';
@@ -43,14 +44,14 @@ function shapes() {
 }
 // one cream sweep along the side: thin at the nose, broad over the hip
 const sweep = (cream) => (g, X, Y) => K.poly(g, [[X(3.75), Y(1.05)], [X(3.9), Y(0.5), X(3.8), Y(0.1)], [X(3.75), Y(-0.35), X(4.35), Y(-0.75)], [X(4.6), Y(-1.0), X(4.5), Y(-1.4)], [X(2.7), Y(-1.4)], [X(2.75), Y(-0.8), X(3.02), Y(-0.35)], [X(3.3), Y(0.2), X(3.75), Y(1.05)]], cream);
-// colors: { shell, trim, seat }, any of them, as `palette` below names them
-export function buildLass({ color = 'mint', colors = {} } = {}) {
-  const C = shapes(), M = new K.Model('lasskart'), hue = colors.shell || PAINTS[color] || color, trim = colors.trim || CREAM, dark = K.mat(DARK, { finish: 'satin' }), steel = K.mat(STEEL, { finish: 'metal' }), cream = K.mat(trim, { finish: 'gloss' });
-  const body = K.mat('#ffffff', { finish: 'gloss', map: C.paints[hue + trim] ??= Q.shellPaint(hue, C, sweep(trim)) }), tyre = K.mat('#ffffff', { finish: 'rubber', map: C.pics[trim] ??= Q.wheelPic(petals(trim)) }), paint = K.mat(hue, { finish: 'gloss' });
+// colors: { shell, trim, seat }, any of them, as `palette` below names them. finish: of the paint. wheels: a set from _wheels.js
+export function buildLass({ color = 'mint', colors = {}, finish = 'gloss', wheels = null } = {}) {
+  const C = shapes(), M = new K.Model('lasskart'), hue = colors.shell || PAINTS[color] || color, trim = colors.trim || CREAM, dark = K.mat(DARK, { finish: 'satin' }), steel = K.mat(STEEL, { finish: 'metal' }), cream = Q.coat(trim, finish), set = wheelsFor(wheels, AX, trim);
+  const body = Q.coat('#ffffff', finish, { map: C.paints[hue + trim] ??= Q.shellPaint(hue, C, sweep(trim)) }), tyre = K.mat('#ffffff', { finish: 'rubber', map: set ? set.pic : C.pics[trim] ??= Q.wheelPic(petals(trim)) }), paint = Q.coat(hue, finish);
   M.joint('body'); M.add(C.body, body, 'body'); for (const g of [C.inner, C.axles]) M.add(g, dark, 'body'); M.add(C.seat, K.mat(colors.seat || SEAT), 'body'); M.add(C.bumper, steel, 'body');
   M.joint('guards'); Q.both(M, C.guardF, paint, 'guards'); Q.both(M, C.guardR, paint, 'guards'); // they stay over the wheels while the body leans
   Q.both(M, C.ring, steel, 'body'); Q.both(M, C.stay, dark, 'body'); Q.both(M, C.step, dark, 'body'); Q.both(M, C.pipe, steel, 'body'); Q.both(M, C.bore, dark, 'body'); Q.both(M, C.lamp, cream, 'body');
-  Q.running(M, C, AX, { tyre, dark }); M.bake(); return M;
+  Q.running(M, set ? { ...C, wheels: set.wheels } : C, AX, { tyre, dark }); M.bake(); return M;
 }
 export default {
   id: 'lassmobile', label: 'Lassmobile', size: [1.87, 1.15, 2.95], build: (o) => buildLass(o).root,

@@ -144,6 +144,7 @@ import { sceneryType } from '../game/systems.js';
 import { createDisplays } from './displays.js';
 import { createEffects } from './effects.js';
 import { createWardrobe } from '../systems/wardrobe.js';
+import { createKartShed } from '../systems/kartShed.js';
 import { asSpecies } from '../parts/speciesRules.js';
 import { toughen } from '../systems/toughness.js';
 import { Rides } from './bouncy.js';
@@ -258,7 +259,8 @@ export class World {
     try { this.camera.snapBehind?.(); } catch (e) {}
   }
   // what Lad wears and owns: before _afterBuild, whose "level starts" rules may dress him; before the journey gives back his hearts (clothes may add some), and his outfit's weapons after his own
-  _dress(before = null) { try { this.ctx.wardrobe = createWardrobe(this.ctx, before); } catch (e) { console.error('[World] wardrobe', e); this.ctx.wardrobe = null; } }
+  _dress(before = null) { try { const old = this.ctx.kartShed; old?.dispose(); this.ctx.kartShed = createKartShed(this.ctx, before && old); } catch (e) { console.error('[World] karts', e); this.ctx.kartShed = null; }
+    try { this.ctx.wardrobe = createWardrobe(this.ctx, before); } catch (e) { console.error('[World] wardrobe', e); this.ctx.wardrobe = null; } }
   // R3-C feel: hitstop requests are capped at 0.1 s and cannot chain into a stutter: a new freeze only starts 0.15 s after
   // the previous one started (a bigger request inside that window may still lengthen the current freeze up to its own size).
   _requestHitstop(t, long = false) { // long: the blow that ends a fight may hold twice as long

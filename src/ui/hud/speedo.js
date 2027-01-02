@@ -4,6 +4,7 @@ import { Sign } from '../handheld/sign.js';
 import { HudLayout } from './layout.js';
 import { C, disc, under, face, fill, sunk, tone } from '../handheld/style.js';
 import { drawText } from '../handheld/letters.js';
+import { nitroIcon } from './nitroIcon.js';
 
 const W = 92, H = 92, X = 45, Y0 = 48, SPARK = ['#ff4438', '#3d9dff', '#b558ff'], FROM = Math.PI * 0.75, SWEEP = Math.PI * 1.5, STEPS = 60;
 export function speedo(g, o) { // o = { kmh, part 0..STEPS, boost, tier 0..3 (-1: not drifting) }
@@ -15,6 +16,14 @@ export function speedo(g, o) { // o = { kmh, part 0..STEPS, boost, tier 0..3 (-1
   { const a = Math.PI / 2 - o.steer * 0.07, x = X + Math.cos(a) * 29.5, y = Y0 + Math.sin(a) * 29.5; under(g, disc(x, y, 4)); fill(g, C.teal, disc(x, y, 4)); } // the wheel: straight on at the bottom
   if (o.tier >= 0) SPARK.forEach((c, i) => { const a = -Math.PI / 2 + (i - 1) * 0.5, x = X + Math.cos(a) * 39, y = Y0 + Math.sin(a) * 39; if (o.tier > i) { under(g, disc(x, y, 8)); face(g, c, disc(x, y, 8)); fill(g, '#ffffffcc', disc(x - 2, y - 2.5, 2)); } else { face(g, C.cream, disc(x, y, 6.5)); sunk(g, tone(c, 0.35), disc(x, y, 4.5)); } });
 }
+// the nitro fitted in the garage, on a button of its own beside the dial: bright with its key when ready, else grey while its rim fills again
+const SIDE = 40;
+function nitroButton(g, n) {
+  const x = 21, y = 66, r = 18, on = n.full >= 24; under(g, disc(x, y, r)); fill(g, on ? (n.id === 'shield' ? '#1f5fa8' : C.redDark) : C.greyDark, disc(x, y + 2, r)); face(g, on ? (n.id === 'shield' ? '#3d9dff' : C.orange) : '#b9bdc8', disc(x, y, r), 'knit'); fill(g, C.cream, disc(x, y, r - 4));
+  if (!on && n.full > 0) { g.beginPath(); g.arc(x, y, r - 2, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * n.full) / 24); g.strokeStyle = C.gold; g.lineWidth = 3.4; g.stroke(); }
+  g.save(); g.globalAlpha = on ? 1 : 0.3; g.translate(x - 11, y - 11); g.scale(22 / 168, 22 / 168); nitroIcon(g, n.id); g.restore();
+  if (on) { under(g, disc(x + 14, y - 14, 8)); fill(g, C.teal, disc(x + 14, y - 14, 8)); drawText(g, n.key, x + 14, y - 20, { size: n.key.length > 1 ? 0.55 : 0.75, weight: 2.4, color: '#fff', align: 'center' }); }
+}
 let placed = false;
 export class Speedo {
   constructor(root) { this.sign = new Sign('hx-speedo empty'); this.el = this.sign.el; root.append(this.el); this.ctx = null; if (!placed) { placed = true; HudLayout.register('br', 'speedo', '.hud .hx-speedo:not(.empty)', { before: 'vhud' }); } }
@@ -22,6 +31,7 @@ export class Speedo {
   update() {
     const k = this.ctx?.player?.mounted?.kb, on = !!k?.drive; this.el.classList.toggle('empty', !on); if (!on) return;
     const v = k.airborne ? Math.max(k.fly || 0, Math.hypot(k.speed, k.lat)) : Math.hypot(k.speed, k.lat), o = { kmh: Math.round(v * 3.6), part: Math.min(STEPS, Math.round((v / (k.topBase() * 1.36)) * STEPS)), boost: k.boostT > 0, steer: Math.round(k.st * 10), tier: k.driftDir || k.jumpT > 0 || k.mode === 'rail' || k.mode === 'wall' ? k.tier : -1 };
-    this.sign.draw(W, H, JSON.stringify(o), (g) => speedo(g, o), `${o.kmh} km/h`);
+    const f = this.ctx.player.mounted.fitted, n = f?.nitro ? { id: f.nitro, full: f.ready ? 24 : Math.min(23, Math.floor((1 - f.wait / f.full) * 24)), key: this.ctx.input?.usingGamepad ? 'RT' : 'D' } : null;
+    this.sign.draw(n ? W + SIDE : W, H, JSON.stringify([o, n]), (g) => { if (n) { nitroButton(g, n); g.translate(SIDE, 0); } speedo(g, o); }, `${o.kmh} km/h`);
   }
 }

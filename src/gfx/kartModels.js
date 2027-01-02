@@ -7,11 +7,14 @@ import { pickedColour } from './paletteShades.js';
 export const KART_MODELS = { ladmobile: lad, lassmobile: lass };
 const NAMES = { wheel: 'helm', guards: 'wheelguards' }; // a bounce lifts what is named "wheel..." off the sinking body: mudguards yes, the steering wheel no
 
-export function ownKartMesh(part, id) {
+// fit: { colours, finish, wheels } from the garage, over the maker's own colours
+export function ownKartMesh(part, id, fit = {}) {
   const M = KART_MODELS[id], picked = part?.props?.$look?.palette || {}, colors = {};
   for (const { key } of M.palette) if (picked[key]) colors[key] = pickedColour(picked[key]);
-  const vis = template(id + JSON.stringify(colors), () => {
-    const m = M.build({ colors }), { radii } = m.userData.model; m.userData = { radii: [radii.F, radii.F, radii.R, radii.R] };
+  for (const { key } of M.palette) if (fit.colours?.[key]) colors[key] = fit.colours[key];
+  const { finish, wheels: set } = fit;
+  const vis = template(id + JSON.stringify([colors, finish, set]), () => {
+    const m = M.build({ colors, finish, wheels: set }), { radii } = m.userData.model; m.userData = { radii: [radii.F, radii.F, radii.R, radii.R] };
     m.traverse((o) => { if (NAMES[o.name]) o.name = NAMES[o.name]; if (o.isBone && /^wheelF/.test(o.name)) o.rotation.order = 'YXZ'; }); return m;
   }).clone(), g = new THREE.Group(), at = (n) => vis.getObjectByName(n); g.add(vis);
   const wheels = ['FL', 'FR', 'RL', 'RR'].map((k) => at('wheel' + k));

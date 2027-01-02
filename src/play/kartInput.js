@@ -3,15 +3,15 @@
 //   Left button held while going straight on charges a jump, let go it leaps the way he steers.
 //   The kart goes by itself (w, 27 December 2026). Hold S: it slows down to a stop and stands there. Tap S twice and hold it the second time:
 //   it slows to a stop and then backs up. The mouse steers. Left button drifts, the way he steers. Shaking the mouse in the air is a trick.
-//   Right button: item. The middle button is kept for a kart's special ability, which comes later. A look behind · D horn
-//   Without the mouse: left and right arrows steer, down arrow is S, Space drifts and tricks. Pad: LT or B is S, left stick, RB LB drift and trick, X item, Y look behind, hold View gets out
+//   Right button: item. D: the nitro. A look behind. Middle button: horn
+//   Without the mouse: left and right arrows steer, down arrow is S, Space drifts and tricks. Pad: LT or B is S, left stick, RB LB drift and trick, X item, Y look behind, RT nitro, hold View gets out
 //   Before the start of a race: W, the up arrow, the drift button, RT or A, held from the right moment, gives the start boost.
 //   On wings: the mouse leans the kart while it moves; still, it flies straight. Pulled back it floats for a moment, pushed forward it dives (the stick
 //   and the up and down arrows do the same). S, LT or B folds the wings. On a rail the left button leaps off, the way the mouse leans; a shake is a trick on the spot. On a wall both leap off.
 // Not rebindable yet: the kart gets its own page in Controls when it goes into the game (plan step 5).
 import { FEEL } from './kartFeel.js';
 
-export const KART_KEYS = { start: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], drift: ['Space'], slide: ['Mouse0'], item: ['Mouse2', 'ShiftLeft'], ability: ['Mouse1'], look: ['KeyA'], horn: ['KeyD'] };
+export const KART_KEYS = { start: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], drift: ['Space'], slide: ['Mouse0'], item: ['Mouse2', 'ShiftLeft'], ability: ['KeyD'], look: ['KeyA'], horn: ['Mouse1'] };
 const HOLD_OUT = 0.4, PIXEL = 0.0035, FULL = 0.25, FAR = 1, WING = 1 / 110, NOSE = 30, NOSE_TIME = 1.2, WHEEL = 1 / 260, LEVER = 1 / 180, TILT = 1 / 200, LEAN = 1 / 90, AGAIN = 0.4, SHAKE = 32; // radians a pixel; full steering this far off its line; never asked further round than this
 export const drivesKart = (input) => !!input._hero()?.mounted?.kb?.drive;
 const dead = (x) => { const m = Math.abs(x); return m < 0.14 ? 0 : Math.sign(x) * Math.min(1, (m - 0.14) / 0.8); };
@@ -62,7 +62,7 @@ export function pollKart(input, dt, pad, others) {
     const shook = shaken(was, px, up, M.path ?? Math.hypot(px, up), dt), loose = flying || kb.piped > 0.5, shaking = was.shaking = was.waste > SHAKE * 0.45 && was.waste > 1.2 * Math.hypot(was.sx, was.sy); // a clear movement one way steers at once, also right after a shake
     const brake = brakes(was, kb, key(KART_KEYS.brake) || down(6) || down(1), dt); c.park = brake === 'stand'; c.brake = brake === true ? 1 : 0; c.go = brake ? 0 : 1;
     c.drift = key(KART_KEYS.slide) || key(KART_KEYS.drift) || down(5) || down(4); was.trickT = shook ? 0.1 : (was.trickT || 0) - dt; c.trick = was.trickT > 0 || key(KART_KEYS.drift) || down(5) || down(4);
-    c.start = c.drift || key(KART_KEYS.start) || down(7) || down(0); c.item = key(KART_KEYS.item) || down(2); c.look = key(KART_KEYS.look) || down(3); c.ability = key(KART_KEYS.ability); c.horn = key(KART_KEYS.horn);
+    c.start = c.drift || key(KART_KEYS.start) || down(7) || down(0); c.item = key(KART_KEYS.item) || down(2); c.look = key(KART_KEYS.look) || down(3); c.ability = key(KART_KEYS.ability) || down(7); c.horn = key(KART_KEYS.horn);
     const side = l || r ? (r > l ? 1 : -1) : 0, stick = dead(pad?.axes?.[0] || 0); was.keyT = side && side === was.key ? was.keyT + dt : 0; was.key = side; // the last one pressed wins
     const m = mouseSteer(was, kb, loose && shook ? -was.sx : loose && shaking ? 0 : px, !!(side || stick), dt, c.drift && !was.jump);
     if (kb.mode === 'rail' && key(KART_KEYS.slide)) c.side = (side || was.leanTo || 1) * (0.8 + 0.4 * Math.abs(side || was.lean || 0)); // the button always leaps off

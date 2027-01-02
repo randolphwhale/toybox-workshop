@@ -4,6 +4,11 @@ import * as K from '../kit.js';
 const { V3, sstep, THREE, mix, TAU } = K;
 export const CREAM = '#fff4de', DARK = '#2c2c38', YELLOW = '#ffc71f', STEEL = '#c3ccda';
 export const BOUNCE_LOOP = 1.6;
+// body paint. finish 'metal' (chrome, gold): the sky goes by in it, in the running game too
+export function coat(c, finish, o = {}) { if (finish !== 'metal') return K.mat(c, { finish, ...o }); const m = K.mat(c, { finish, env: 0.85, unique: true, ...o }); m.userData.ownShader = 'lit';
+  // a mirror needs contrast: dark ground, a bright line where it meets the sky, and the sky deepening upwards
+  const kit = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { kit(s, r); s.fragmentShader = s.fragmentShader.replace('kSky * kTint', `mix(mix(vec3(0.20, 0.19, 0.20), vec3(0.50, 0.47, 0.44), smoothstep(-0.9, -0.05, kR.y)), mix(vec3(1.25), vec3(0.42, 0.56, 0.78), smoothstep(0.10, 0.85, kR.y)), smoothstep(-0.03, 0.03, kR.y)) * kTint`); }; m.customProgramCacheKey = () => 'kit3dsMirror';
+  return m; }
 const bump = (u, a, b) => (u <= a || u >= b ? 0 : Math.sin((u - a) / (b - a) * Math.PI));
 export function seatLad(M, lad) { lad.root.position.set(0, -.345 * 1.25, 0); M.J.seat.add(lad.root); return lad; }
 function sitLad(M, lad, t, anim, dt = 1 / 60) {
