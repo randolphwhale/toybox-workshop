@@ -64,7 +64,7 @@ export const room = (opts) => { const P = layout(opts), w = Math.max(P.tent ? -P
 export const hitbox = (opts) => { const P = layout(opts); return [P.tent ? { type: 'tent', size: [TENT.w * 2, TENT.h, TENT.z1 - TENT.z0 + 0.1], pos: [P.bx, 0, (TENT.z0 + TENT.z1) / 2], note: 'tent' } : P.bag && { type: 'box', size: [0.94, 0.26, 2.02], pos: [P.bx, 0, 0], note: 'sleeping bag' }, P.fire && { type: 'cylinder', size: [0.62, 0.24], pos: [P.fx, 0, 0], note: 'ring of stones' }].filter(Boolean); };
 export default {
   id: 'campsite', old: 'rpg_rest_spot', label: 'Campsite', family: 'Signs and shops', size: [2.6, 1.05, 2.1],
-  palette: [{ key: 'blanket', label: 'Sleeping bag', design: '#3f74dc' }, { key: 'tent', label: 'Tent', design: '#f0b048' }, { key: 'flame', label: 'Fire', design: '#ff8a18' }, { key: 'stone', label: 'Stones', design: '#a9a69c' }, { key: 'wood', label: 'Wood', design: '#8a5230' }],
+  palette: [{ key: 'blanket', label: 'Sleeping bag', design: '#3f74dc' }, { key: 'tent', label: 'Tent', design: '#f0b048', apart: 'Canvas and flames are two things: a green tent keeps its orange fire.' }, { key: 'flame', label: 'Fire', design: '#ff8a18' }, { key: 'stone', label: 'Stones', design: '#a9a69c' }, { key: 'wood', label: 'Wood', design: '#8a5230' }],
   build({ colors = {}, ...opts } = {}) {
     const m = new Model(), P = layout(opts), logs = wood(hex(colors.wood, LOG), { grain: 0.5, edge: 0.5 });
     if (P.bag) bagOn(m, P, hex(colors.blanket, BLANKET)); if (P.tent) tentOn(m, P, hex(colors.tent, CANVAS), logs); if (P.fire) fireOn(m, P, colors, logs);

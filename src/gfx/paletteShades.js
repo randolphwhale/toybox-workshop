@@ -7,6 +7,7 @@
 //     shades : the other material colours that follow it. dress() recolours design and shades; buildMesh stays unaware of the palette.
 //     Without `shades` (not even []) the model reads part.props.$look.palette[key] itself, as terrain does. shadeOf() helps there,
 //     for painted textures and vertex colours.
+//     when   : (part) => boolean, for a colour only some of its looks have. apart: 'why' two things of a close colour are picked each by itself.
 //   A colour in no slot keeps its designed colour: eyes, lamps, small signs. When such a colour is close to a slot's, list it in
 //   def.paletteKeeps: ['#ffd2a6'] to say that this is meant.
 // A successor piece without def.palette gets its main colours worked out by colourFamilies(). Those are stored under the hex they were

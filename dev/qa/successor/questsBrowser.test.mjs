@@ -17,7 +17,7 @@ const key = async (k) => { await pg.keyboard.press(k); await sleep(350); }, play
 const pick = async (id) => { await ev((i) => app.editor.setSelection([i]), id); await sleep(500); }, props = (id) => ev((i) => app.store.getLevel().parts.find((p) => p.id === i).props, id);
 
 const open = (id) => ev((i) => { const d = document.querySelector(`[data-one="${i}"]`); d.open = true; d.scrollIntoView({ block: 'start' }); }, id), change = async (sel, v) => { assert(await ev(([s, x]) => { const e = document.querySelector(s); if (!e) return false; e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); return true; }, [sel, v]), sel); await sleep(350); }, set = () => ev(() => app.store.getLevel().settings);
-const book = async () => { await key('KeyG'); await until(() => !!document.querySelector('.jr-tabs [data-page=quests]')); await ev(() => document.querySelector('.jr-tabs [data-page=quests]').click()); };
+const book = async () => { await key('KeyF'); await until(() => !!document.querySelector('.jr-tabs [data-page=quests]')); await ev(() => document.querySelector('.jr-tabs [data-page=quests]').click()); };
 const giver = (name, at, more = {}) => ['rpg_quest_giver', at, { name, wander: 0, ...more }];
 
 try {

@@ -5,7 +5,7 @@ import { anyOpen } from '../input/uiStack.js';
 import { getBindings } from '../input/Bindings.js';
 
 const mapKeys = () => { try { return getBindings()?.codesFor?.('map', 'foot') || []; } catch (e) { return []; } };
-const codes = () => { try { const c = getBindings()?.codesFor?.('journal', 'foot'); if (c?.length) return c; } catch (e) { /* no bindings: the usual key */ } return ['KeyG']; };
+const codes = () => { try { const c = getBindings()?.codesFor?.('journal', 'foot'); if (c?.length) return c; } catch (e) { /* no bindings: the usual key */ } return ['KeyF']; };
 export function createJournal(ctx) {
   const all = new Map(); let shown = null, last = null;
   const J = {
@@ -18,7 +18,8 @@ export function createJournal(ctx) {
     close() { shown?.close(true); shown = null; },
     dispose() { if (typeof removeEventListener === 'function') globalThis.removeEventListener('keydown', key); try { J.close(); } catch (e) { /* gone */ } },
   };
-  const key = (e) => { if (e.repeat || shown || !J.any || anyOpen()) return; const map = J.has('map') && mapKeys().includes(e.code); if (!map && !codes().includes(e.code)) return; const t = e.target; if (t && (/^(INPUT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable)) return; if (!ctx.player || ctx.player.dead || ctx.paused) return; e.preventDefault(); J.open(map ? 'map' : undefined); };
+  const typing = (t) => !!t && (/^(INPUT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable);
+  const key = (e) => { if (e.repeat || shown || !J.any || anyOpen()) return; const map = J.has('map') && mapKeys().includes(e.code); if (!map && !codes().includes(e.code)) return; if (typing(e.target)) return; if (!ctx.player || ctx.player.dead || ctx.paused) return; e.preventDefault(); J.open(map ? 'map' : undefined); };
   if (typeof document !== 'undefined' && typeof globalThis.addEventListener === 'function') globalThis.addEventListener('keydown', key);
   const G = () => ctx.growth;
   J.page('party', { label: 'Party', when: () => !!ctx.crew?.any });

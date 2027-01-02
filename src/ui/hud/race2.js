@@ -96,7 +96,7 @@ export class RaceHud {
     const ik = (ki ? ki.id + ki.n : '') + '|' + gr.map((g) => g.label + Math.ceil(g.t)).join(',');
     if (L.item !== ik) {
       L.item = ik; this.item.replaceChildren();
-      if (ki) { const s = el('div', 'r2-slot', ki.glyph); s.style.setProperty('--c', ki.color); if (ki.n > 1) s.append(el('span', 'n', 'x' + ki.n)); { const k = el('span', 'k'); k.innerHTML = glyphHTML('cast', { context: 'vehicle', size: 'inline', noUnboundNote: true }); s.append(k); } this.item.append(s); }
+      if (ki) { const s = el('div', 'r2-slot', ki.glyph); s.style.setProperty('--c', ki.color); if (ki.n > 1) s.append(el('span', 'n', 'x' + ki.n)); { const k = el('span', 'k'); k.innerHTML = glyphHTML('trick', { context: 'vehicle', size: 'inline', noUnboundNote: true }); s.append(k); } this.item.append(s); }
       for (const g of gr) { const c = el('div', 'r2-chip', g.label); c.append(el('b', null, Math.ceil(g.t) + 's')); this.item.append(c); }
     }
     // results

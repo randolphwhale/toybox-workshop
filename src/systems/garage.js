@@ -661,7 +661,7 @@ export function createGarage(ctx) {
         const st = ride._ga; const inp = ctx.input;
         if (inp?.whistle?.pressed) { honk(ride, st.setup.horn); inp.whistle.pressed = false; }
         const able = !!inp?.kart?.ability, now = able && !st.wasAble; st.wasAble = able; // in a kart: the special ability button (the middle one)
-        const nb = now ? { pressed: true } : inp?.trick?.pressed ? inp.trick : inp?.cast?.pressed ? inp.cast : null; // vehicle context: F / , / U are 'trick' (V1-02); cast kept as a fallback
+        const nb = now ? { pressed: true } : inp?.trick?.pressed ? inp.trick : inp?.cast?.pressed ? inp.cast : null; // vehicle context: the mouse button, Comma and U are 'trick' (V1-02); cast kept as a fallback
         if (st.setup.nitro === 'on' && nb) { nitroFire(ride); nb.pressed = false; if (inp.cast) inp.cast.pressed = false; }
       }
       for (const e of field) {

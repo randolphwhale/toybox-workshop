@@ -1,5 +1,5 @@
 // The clothes of one person who stands in the level (a Party Member; later any of the townsfolk): the same window as Lad's wardrobe, for them alone.
-//   openMemberMenu(ed, { id, who: 'lad' | 'lass', name })   id: their piece. Their clothes are props.wear, or props.outfit: one of the outfits made in the hero's wardrobe
+//   openMemberMenu(ed, { id, who: 'lad' | 'lass' | 'npc:mabel', name })   id: their piece. Their clothes are props.wear, or props.outfit: one of the outfits made in the hero's wardrobe
 // `who` says whose clothes there are to choose from. The search box looks through every kind at once, as there will be a great many.
 import './wardrobe.css';
 import { h } from '../dom.js';
@@ -9,11 +9,12 @@ import { PatchParts } from '../History.js';
 import { outfitsHere } from '../rulesView.js';
 import { SLOTS, cleanWear, garmentOf, ownOf, wardrobeOf } from '../../play/player/ladwear.js';
 import { ladView, picture } from '../../ui/ladView.js';
+import { PEOPLE, npcIn } from '../../play/npcDoll.js';
 import { SLOT_NAMES } from '../../ui/hud/wardrobe.js';
 
 const FIND = 'height:38px;padding:0 14px;border:2px solid var(--line);border-radius:13px;font:700 14px var(--font);width:100%;box-sizing:border-box;margin-bottom:10px;flex:none', AT_ONCE = 60; // tiles drawn at a time: each is a small picture
 export function openMemberMenu(ed, { id, who = 'lass', name = 'Party member' }) {
-  const own = ownOf(who), U = { slot: 'hat', find: '', most: AT_ONCE, done: 0, undone: 0 }, part = () => ed.store.getLevel().parts.find((p) => p.id === id);
+  const npc = npcIn(who), own = npc ? PEOPLE[npc].own : ownOf(who), U = { slot: 'hat', find: '', most: AT_ONCE, done: 0, undone: 0 }, part = () => ed.store.getLevel().parts.find((p) => p.id === id);
   const root = h('div', { class: 'we-root' }), foot = h('div', { class: 'we-foot' }), cv = h('canvas', {}), stage = h('div', { class: 'we-lad' }, cv), page = h('div', { class: 'we-page', style: { overflow: 'hidden', display: 'flex', flexDirection: 'column' } }); let view = null, open = true, shown = '';
   const outs = () => outfitsHere(), props = () => part()?.props || {}, outfit = () => (outs()[props().outfit] ? props().outfit : null), wearing = () => (outfit() ? cleanWear(outs()[outfit()].wear) : cleanWear(props().wear)) || {};
   function put(next, label) {

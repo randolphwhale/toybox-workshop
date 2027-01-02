@@ -14,14 +14,14 @@ import { MAX_COLOURS, colourFamilies, closeShades, lookAlike, slotDesign, painte
 
 // what is wrong with a piece whose models use these colours: [] when all is well
 export function complaints(def, colours, part) {
-  const out = [], reason = typeof def.manyColours === 'string' && def.manyColours.trim().length >= 15, named = Array.isArray(def.palette);
+  const out = [], reason = typeof def.manyColours === 'string' && def.manyColours.trim().length >= 15, named = Array.isArray(def.palette), shown = named ? def.palette.filter((s) => !s.when || s.when(part)) : []; // a slot can be for one look only (when)
   if (def.manyColours !== undefined && !reason) out.push('manyColours must say why, in a sentence');
   if (reason) return out;
-  const n = named ? def.palette.length : colourFamilies(colours).length;
+  const n = named ? shown.length : colourFamilies(colours).length;
   if (n > MAX_COLOURS) out.push(`shows ${n} colours, at most ${MAX_COLOURS}: name its main colours in def.palette and list the others as their shades`);
   if (!named) return out;
   const hex = (h) => String(h).replace('#', '').toLowerCase(), slots = paintedSlots(def), keeps = (def.paletteKeeps || []).map(hex);
-  for (const [i, a] of def.palette.entries()) for (const b of def.palette.slice(i + 1)) if (lookAlike(slotDesign(a, part), slotDesign(b, part))) out.push(`"${a.label}" and "${b.label}" are close shades: make one follow the other (shades)`);
+  for (const [i, a] of shown.entries()) for (const b of shown.slice(i + 1)) if (!a.apart && !b.apart && lookAlike(slotDesign(a, part), slotDesign(b, part))) out.push(`"${a.label}" and "${b.label}" are close shades: make one follow the other (shades)`);
   const covered = new Set(slots.flatMap((s) => [slotDesign(s, part), ...s.shades.map(hex)]));
   for (const c of covered) if (!colours.includes(c)) out.push(`#${c} is named, but the model does not use it`);
   if (slots.length === def.palette.length) for (const c of colours) if (!covered.has(c) && !keeps.includes(c)) { const s = slots.find((x) => closeShades(c, slotDesign(x, part))); if (s) out.push(`#${c} is close to "${s.label}": add it to that slot's shades, or to def.paletteKeeps`); }

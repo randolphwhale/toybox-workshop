@@ -119,7 +119,7 @@ const clean = (S, name) => ok(!S.errs.length, name + ': no errors', S.errs[0]?.s
   S.tap('Digit2'); S.run(2); ok(D.armed && D.selected === 1, 'another number switches'); S.tap('Digit2'); S.run(2); ok(!D.armed, 'the same number puts it away');
   casts.length = 0; S.click(2); S.run(3); ok(S.p.loadout.swing && !casts.length, 'attack is the weapon again');
   S.run(60); S.tap('BracketRight'); S.run(2); ok(D.armed && D.selected === 0, 'cycling arms the first card'); S.tap('BracketRight'); S.run(2); S.tap('BracketRight'); S.run(2); ok(!D.armed, 'and ends with none');
-  S.key('KeyF'); S.run(2); S.key('KeyF', false); S.run(3); ok(casts.length === 1, 'F still casts the marked card', casts.join()); clean(S, 'spells');
+  S.key('Digit7'); S.run(2); S.key('Digit7', false); S.run(3); ok(casts.length === 1, '7 casts the marked card straight away', casts.join()); clean(S, 'spells');
   { // aiming for a spell: the crosshair is up for nothing else, so attack casts the marked card without a number key first
     const aimed = (setup, { sameFrame = false, opts } = {}) => {
       const A = stage([], { opts }), got = []; A.ctx.events.on('spell', (e) => { if (e.cast) got.push(e.cast); }); setup(A); A.run(5); A.moves.length = 0;

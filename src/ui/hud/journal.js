@@ -1,5 +1,6 @@
 // The journal in play (ctx.journal.open): Lad on the left, and a page for each part this level uses: his level and stats, his skills.
 // It is laid out like his Weapons menu, on his own cloth, and drawn by handheld/mirror.js. What a page may do is decided by the part itself.
+import { getBindings } from '../../input/Bindings.js';
 import { ladView, picture } from '../ladView.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
@@ -124,7 +125,8 @@ export function openJournal({ ctx, journal, page, only, onPage, onClose }) {
   }
   function turn(id) { if (id === at) return; at = id; onPage?.(id); ctx.audio?.play('ui', { pitch: 1.1 }); box.scrollTop = 0; fill(true); }
   const step = (d) => { const p = pagesNow(), i = p.findIndex((x) => x.id === at); if (p.length > 1) turn(p[(i + d + p.length) % p.length].id); };
-  const down = (e) => { if (nav?.onKey(e, true)) e.preventDefault(); e.stopImmediatePropagation(); }, up = (e) => { nav?.onKey(e, false); e.stopImmediatePropagation(); };
+  const shuts = (e) => !e.repeat && ['journal', 'map'].some((a) => { try { return getBindings().codesFor(a, 'foot').includes(e.code); } catch (x) { return false; } }); // the key that opens it closes it
+  const down = (e) => { if (shuts(e)) { e.preventDefault(); e.stopImmediatePropagation(); close(); return; } if (nav?.onKey(e, true)) e.preventDefault(); e.stopImmediatePropagation(); }, up = (e) => { nav?.onKey(e, false); e.stopImmediatePropagation(); };
   function close(silent) { if (shut) return; shut = true; removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); try { undo?.(); nav?.stop(); } catch (e) { /* closed */ } view.stop(); drawn.stop(); root.remove(); if (!silent) onClose?.(); else onClose?.(); }
   go.onclick = () => close(); root.addEventListener('pointerdown', (e) => { if (e.target === root) close(); }); root.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   addEventListener('keydown', down, true); addEventListener('keyup', up, true); onPage?.(at); fill(true);

@@ -14,7 +14,7 @@ import { anyOpen } from '../../input/uiStack.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // "{jump}" -> the player's key glyph for that action
 export const verbHTML = (s) => esc(s).replace(/\{(\w+)\}/g, (m, a) => { try { return actionKbd(a); } catch (e) { return a; } });
-export function mapCodes() { try { const c = getBindings()?.codesFor?.('map', 'foot'); if (Array.isArray(c) && c.length) return c; } catch (e) {} try { const c = getBindings()?.codesFor?.('journal', 'foot'); if (Array.isArray(c) && c.length) return c; } catch (e) {} return ['KeyG']; }
+export function mapCodes() { try { const c = getBindings()?.codesFor?.('map', 'foot'); if (Array.isArray(c) && c.length) return c; } catch (e) {} try { const c = getBindings()?.codesFor?.('journal', 'foot'); if (Array.isArray(c) && c.length) return c; } catch (e) {} return ['KeyF']; }
 export function mapKeyHTML() { const c = mapCodes()[0]; try { return codeHTML(c, { size: 'inline' }); } catch (e) { return '<kbd>' + esc(keyLabel(c)) + '</kbd>'; } }
 let regs = null;
 function registerLayout() {

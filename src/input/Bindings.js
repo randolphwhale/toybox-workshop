@@ -32,7 +32,7 @@
 // loadBindings() -> Bindings (from toybox.controls.v1, else defaults)   getBindings() -> the shared live instance (autosaves)
 import { STORAGE_KEYS } from '../core/constants.js';
 
-export const CONTROLS_VERSION = 4;
+export const CONTROLS_VERSION = 5;
 export const CONTEXTS = ['global', 'foot', 'vehicle', 'swim', 'climb', 'menu', 'editor'];
 export const PLAY_CONTEXTS = ['foot', 'vehicle', 'swim', 'climb'];
 export const SCHEMES = ['auto', 'km', 'th'];
@@ -59,7 +59,7 @@ const FOOT_DEFS = [
   ['tiptoe', 'Tiptoe', 'Hold to walk slowly; you never step off a ledge', 'Extras'],
   ['whistle', 'Call mount', 'Whistle for the last creature you tamed', 'Extras'],
   ['flipView', 'Flip 2D / 3D', 'Explore in depth and return to your side-scrolling lane when enabled', 'Extras'],
-  ['journal', 'Journal', 'Open the journal, in a level that has something to put in it: stats, skills and more', 'Extras'],
+  ['journal', 'Menus', 'Open and close the journal, in a level that has something to put in it: stats, skills and more', 'Extras'],
   ['wardrobe', 'Wardrobe', 'Change what Lad is wearing (also: hold Change gear)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
   ['map', 'Map', 'Open the map, in a level that has one: where the hero has been, goals and places to travel to', 'Extras'],
@@ -148,13 +148,13 @@ const DEFAULTS = {
   foot: {
     up: D('KeyW'), down: D('KeyS'), left: D('KeyA'), right: D('KeyD'), jump: D('Space'), run: D(), crouch: D('ShiftLeft'),
     action: D('KeyQ', 'Enter', 'KeyO'), dive: D('KeyE'), spin: D(null, 'Comma', 'KeyU', 'Mouse0'), attack: D(null, 'Slash', 'KeyH', 'Mouse2'), aim: D(null, 'Period', 'Semicolon', 'Mouse1'),
-    cast: D('KeyF'), swap: D('KeyC'), drop: D('Digit0'), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyG'), decorate: D('KeyB'), map: D('KeyT'), party: D('Digit9'), wardrobe: D(), // T: M is the IJKL preset's zoom-out
+    cast: D('Digit7'), swap: D('KeyC'), drop: D('Digit0'), tiptoe: D('KeyX'), whistle: D('KeyZ'), flipView: D('KeyV'), journal: D('KeyF'), decorate: D('KeyB'), map: D('KeyT'), party: D('KeyG'), wardrobe: D(), // T: M is the IJKL preset's zoom-out
     spell1: D('Digit1'), spell2: D('Digit2'), spell3: D('Digit3'), spell4: D('Digit4'), spell5: D('Digit5'), spell6: D('Digit6'),
     spellPrev: D('BracketLeft'), spellNext: D('BracketRight'),
     lookLeft: D(null, 'ArrowLeft', 'KeyJ'), lookRight: D(null, 'ArrowRight', 'KeyL'), lookUp: D(null, 'ArrowUp', 'KeyI'), lookDown: D(null, 'ArrowDown', 'KeyK'),
     recentre: D('Backquote', 'ShiftRight', 'KeyN'), zoomIn: D(null, 'Semicolon', 'KeyY', 'WheelUp'), zoomOut: D(null, 'Quote', 'KeyM', 'WheelDown'),
   },
-  vehicle: { crouch: D('ShiftLeft'), trick: D('KeyF', 'Comma', 'KeyU', 'Mouse0'), lookBack: D('KeyC', 'ShiftRight', 'KeyN') },
+  vehicle: { crouch: D('ShiftLeft'), trick: D(null, 'Comma', 'KeyU', 'Mouse0'), lookBack: D('KeyC', 'ShiftRight', 'KeyN') },
   swim: {}, climb: {},
 };
 // codes that always do their thing and cannot be rebound (the browser / shell owns them)
@@ -319,10 +319,13 @@ export function createBindings(o = {}) {
   // one of the new defaults lands on it, the new action takes a free key instead, or none in that slot if every spare is in use.
   // v2 -> v3: crouch is back on Shift and running lost its key.
   // v3 -> v4: Interact went from E to Q, and E kept the dive and roll; gear went from Q to C, clothes from C to holding C; dropping gear got a key.
+  // v4 -> v5: F opens the journal in a ride too, G plays the next party member, casting straight away went to 7 (beside the spells), and a ride's trick
+  // kept the mouse button, Comma and U.
   function migrate(from) {
     const V4 = [['foot', 'action'], ['foot', 'dive'], ['foot', 'swap'], ['foot', 'drop']];
-    const MOVED = from >= 3 ? V4 : from >= 2 ? [['foot', 'crouch'], ...V4] : [...V4, ['foot', 'run'], ['foot', 'crouch'], ['foot', 'spin'], ['foot', 'attack'], ['foot', 'aim'], ['foot', 'recentre'], ['vehicle', 'crouch'], ['vehicle', 'trick']];
-    const SPARE = { a: ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'KeyC', 'Backquote', 'KeyX', 'KeyF', 'KeyN', 'KeyM', 'KeyH', 'KeyY'], m: ['Mouse3', 'Mouse4'] };
+    const V5 = [['foot', 'journal'], ['foot', 'party'], ['foot', 'cast']];
+    const MOVED = from >= 4 ? V5 : [...V5, ...(from >= 3 ? V4 : from >= 2 ? [['foot', 'crouch'], ...V4] : [...V4, ['foot', 'run'], ['foot', 'crouch'], ['foot', 'spin'], ['foot', 'attack'], ['foot', 'aim'], ['foot', 'recentre'], ['vehicle', 'crouch'], ['vehicle', 'trick']])];
+    const SPARE = { a: ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'KeyC', 'Backquote', 'KeyX', 'KeyN', 'KeyM', 'KeyH', 'KeyY'], m: ['Mouse3', 'Mouse4'] };
     const chosen = (u) => { const e = binds[u.context]?.[u.action]; return !!e && ['a', 'b', 'bi', 'm'].some((s) => e[s] === u.code); };
     for (const [ctx, a] of MOVED) for (const s of ['a', 'b', 'bi', 'm']) {
       if (binds[ctx]?.[a] && s in binds[ctx][a]) continue; // the player's own choice for this very action

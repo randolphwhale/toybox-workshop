@@ -52,7 +52,7 @@ for (const [scheme, thPreset] of VARIANTS) {
     for (const p of ['arrows', 'ijkl']) { const th = createBindings({ scheme: 'th', thPreset: p }).codesFor(a, cx).filter((c) => !isMouseCode(c)); ok(th.length > 0, `TH/${p} has a key for ${ctx}.${a}`); }
   }
   // defaults never use a never-bindable key (fixed Esc / Tab / F9 aside); left-hand slot A sits next to WASD.
-  // 'Extras' (menu openers / rarely pressed: journal G, decorate B, map T, tiptoe, whistle) may use the rest of the left
+  // 'Extras' (menu openers / rarely pressed: journal F, party G, decorate B, map T, tiptoe, whistle) may use the rest of the left
   // half of the board (T G V B): not time-critical, and they keep the keys next to WASD free for play actions.
   const LEFT = /^(Key[WASDQERFZXC]|Space|ShiftLeft|Backquote|Digit[1-6])$/, LEFT_EXTRA = /^Key[TGVB]$/;
   const groupOf = (ctx, a) => (BND.ACTION_DEFS[ctx] || BND.ACTION_DEFS.foot)?.[a]?.group;
@@ -60,7 +60,7 @@ for (const [scheme, thPreset] of VARIANTS) {
   for (const ctx of ['global', ...PLAY_CONTEXTS]) for (const a of ACTIONS[ctx]) {
     const s = b.slots(a, ctx);
     for (const k of ['a', 'b', 'm']) if (s[k]) ok(!refusalReason(s[k]), `default ${ctx}.${a}.${k}=${s[k]} bindable`);
-    if (s.a && !['pause', 'spellPrev', 'spellNext', 'drop', 'party'].includes(a)) ok(LEFT.test(s.a) || (groupOf(ctx, a) === 'Extras' && LEFT_EXTRA.test(s.a)), `left-hand default ${ctx}.${a}=${s.a}`);
+    if (s.a && !['pause', 'spellPrev', 'spellNext', 'drop', 'cast'].includes(a)) ok(LEFT.test(s.a) || (groupOf(ctx, a) === 'Extras' && LEFT_EXTRA.test(s.a)), `left-hand default ${ctx}.${a}=${s.a}`);
   }
   eq(b.codesFor('pause', 'global').includes('Escape'), true, 'Esc pauses (fixed)');
   eq(b.codesFor('attack'), ['Slash', 'Mouse2'], 'attack = / + RMB');
@@ -79,8 +79,9 @@ for (const [scheme, thPreset] of VARIANTS) {
   eq(createBindings({ scheme: 'km' }).codesFor('attack'), ['Mouse2'], 'forced KM ignores the TH cluster');
   eq(createBindings({ scheme: 'th' }).codesFor('attack'), ['Slash'], 'forced TH ignores the mouse');
   eq(createBindings({ thPreset: 'ijkl' }).codesFor('lookLeft'), ['KeyJ'], 'IJKL preset orbit');
-  eq(b.actionsFor('KeyF', 'vehicle'), ['trick'], 'vehicle: F = trick');
-  eq(b.actionsFor('KeyF', 'foot'), ['cast'], 'foot: F = cast');
+  eq([b.actionsFor('KeyF', 'vehicle'), b.codesFor('trick', 'vehicle')], [[], ['Comma', 'Mouse0']], 'vehicle: F is free for the menus, tricks keep Comma and the mouse button');
+  eq([b.actionsFor('KeyF'), b.actionsFor('KeyG'), b.codesFor('cast')], [['journal'], ['party'], ['Digit7']], 'F opens the menus, G plays the next party member (w, 2 Jan 2027), 7 casts');
+  { const old = createBindings({ v: 4, binds: { foot: { whistle: { a: 'KeyG' } } } }); ok(old.codesFor('whistle')[0] === 'KeyG' && old.codesFor('journal')[0] === 'KeyF' && old.codesFor('party')[0] !== 'KeyG' && !old.conflicts().some((c) => c.context === 'foot'), 'a key the player had put on G stays there'); }
   eq(b.actionsFor('KeyR', 'swim'), ['respawn'], 'global actions reach inheriting contexts');
 }
 
@@ -107,7 +108,7 @@ section('bindings: rebinding');
   r = b.assign('attack', 'KeyG', { slot: 'a' }); ok(r.ok && b.codesFor('attack').includes('KeyG'), 'free key binds');
   r = b.assign('whistle', 'KeyX', { slot: 'a', mode: 'swap' }); ok(r.ok, 'swap ok');
   eq([b.slots('whistle').a, b.slots('tiptoe').a], ['KeyX', 'KeyZ'], 'swap exchanges the two slots');
-  r = b.assign('cast', 'KeyG', { slot: 'a', mode: 'swap' }); ok(r.ok && b.slots('attack').a === null, 'swap that would clash in vehicles (F = trick) leaves the other slot empty');
+  r = b.assign('swap', 'KeyG', { slot: 'a', mode: 'swap' }); ok(r.ok && b.slots('attack').a === null, 'swap that would clash in vehicles (C = look back) leaves the other slot empty');
   r = b.assign('jump', 'KeyW', { slot: 'a', mode: 'replace' }); ok(!r.ok && /needs a key/.test(r.reason), 'replace refused when it strips a required action');
   r = b.assign('jump', 'KeyW', { slot: 'a', mode: 'swap' }); ok(r.ok && b.slots('up').a === 'Space' && b.slots('jump').a === 'KeyW', 'swap keeps required actions bound');
   eq(b.conflicts(), [], 'no conflicts after swaps');
@@ -117,7 +118,7 @@ section('bindings: rebinding');
   b.reset(); eq(b.toJSON().binds, {}, 'reset everything');
   // vehicle inherits foot rebinding
   b.assign('attack', 'KeyV', { slot: 'a' }); ok(b.codesFor('attack', 'vehicle').includes('KeyV'), 'vehicle inherits foot rebinding');
-  r = b.check('attack', 'KeyF', { slot: 'a' }); ok(r.conflicts.some((c) => c.context === 'vehicle' && c.action === 'trick'), 'conflict found in an inheriting context');
+  r = b.check('attack', 'Comma', { slot: 'b' }); ok(r.conflicts.some((c) => c.context === 'vehicle' && c.action === 'trick'), 'conflict found in an inheriting context');
   // presets keep their own slot B
   b.setPreset('ijkl'); b.assign('attack', 'KeyB', { slot: 'b' }); eq(b.slots('attack').b, 'KeyB', 'IJKL slot B rebound');
   b.setPreset('arrows'); eq(b.slots('attack').b, 'Slash', 'arrows slot B untouched');
@@ -219,8 +220,8 @@ for (const fps of [30, 60, 144]) for (const subs of [1, 3, 8]) {
 {
   const inp = fresh(); inp.player = { mounted: {}, state: 'mounted' };
   inp.poll(1 / 60); eq(inp.context, 'vehicle', 'context follows the hero (vehicle)');
-  inp.simulateKey('KeyF', true); inp.poll(1 / 60); ok(inp.trick.pressed, 'vehicle: F = trick (mirrored into cast for legacy rides)');
-  inp.simulateKey('KeyF', false); inp.clearEdges();
+  inp.simulateKey('Comma', true); inp.poll(1 / 60); ok(inp.trick.pressed, 'vehicle: Comma = trick (mirrored into cast for legacy rides)');
+  inp.simulateKey('Comma', false); inp.clearEdges();
   inp.player = { state: 'swim' }; inp.poll(1 / 60); eq(inp.context, 'swim', 'context swim');
   inp.player = { state: 'ladder' }; inp.poll(1 / 60); eq(inp.context, 'climb', 'context climb');
   inp.player = { state: 'run' }; inp.poll(1 / 60); eq(inp.context, 'foot', 'context foot');
