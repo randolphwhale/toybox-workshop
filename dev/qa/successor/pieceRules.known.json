@@ -142,13 +142,17 @@
    "gear_squeaky_mallet": "the model itself is under the limit and approved by w; 408 of its triangles are the glowing ring under every weapon",
    "gear_toy_blaster": "the model itself is under the limit and approved by w; 408 of its triangles are the glowing ring under every weapon",
    "gear_grappling_hook": "the model itself is under the limit and approved by w; 408 of its triangles are the glowing ring under every weapon",
-   "gear_boardwalk_shotgun": "the model itself is under the limit and approved by w; 408 of its triangles are the glowing ring under every weapon"
+   "gear_boardwalk_shotgun": "the model itself is under the limit and approved by w; 408 of its triangles are the glowing ring under every weapon",
+   "kart_part": "shows the real kart, wheel, engine or horn that it unlocks, made small; a level has only a few"
   },
   "measures": {
    "cam_volume.zoomMax": "the camera only draws how far it can go; the zone itself stays as large as it is",
    "formation.count": "the outline is the route, however many walk on it",
    "gravity_shape.reach": "how far the pull reaches, drawn round the piece; the outline is the shape inside it",
    "vw_ledge.legs": "the posts reach down from the platform; the outline is the platform he stands on"
+  },
+  "systems": {
+   "kart_garage": "w, 30 December 2026: only karts are changed in a garage, so it belongs to the karts; the legacy garage's own system serves rides"
   }
  }
 }

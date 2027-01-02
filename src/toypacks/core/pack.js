@@ -26,6 +26,6 @@ export default {
     'rpg_quest_giver', 'rpg_loot_chest', 'pz_room', 'mv_room', 'mv_gate', /^md_(?!goal_zone$)/, /^vw_/, 'ch_start_gate', 'ch_goal_gate', 'ch_goal_pole',
     // world controllers
     'sky_controller', 'weather_machine', 'match_controller', 'volley_controller', 'party_host', 'circuit_start_gate', 'style_judge', 'fusion_tome',
-    'sticker_book', 'boxgen_machine', 'garage_bay', 'stable_stall',
+    'sticker_book', 'boxgen_machine', 'stable_stall',
   ],
 };

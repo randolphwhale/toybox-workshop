@@ -70,3 +70,6 @@ export function fitted(seven, setup = {}) {
   const s = { ...seven }, ground = {}; for (const k of ['wheels', 'engine']) { const p = partOf(k, setup[k]); for (const n in p?.does) s[n] = Math.max(1, Math.min(10, (s[n] ?? 5) + p.does[n])); for (const g in p?.ground) ground[g] = (ground[g] ?? 1) * p.ground[g]; }
   return { seven: s, ground };
 }
+// Are there kart parts to find, win or buy in this level?
+export const findsHere = (level) => (level?.parts || []).some((p) => p?.type === 'kart_part' || p?.props?.contents === 'kart_part' || /\bkart:/.test(p?.props?.stock || ''))
+  || (level?.ext?.rules || []).some((r) => r?.enabled !== false && (r.then || []).concat(r.else || []).some((a) => a?.do === 'giveKartPart'));

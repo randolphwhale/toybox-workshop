@@ -48,7 +48,7 @@ export function giveGame(level, game, hub = false) {
   const dying = gameDying(o); if (hub && dying?.per !== 'game') delete dying?.lives; if (dying) own.dying = dying;
   if (Object.keys(own).length) ext.gameSettings = own; else delete ext.gameSettings;
   ext.gameRules = { playerChanges: o.playerChanges === true };
-  const ways = waysIn(...Object.values(game.levels || {}).flatMap((x) => everyArea(stored(x)))); if (ways.rooms || ways.events) ext.gameWays = ways;
+  const ways = waysIn(...Object.values(game.levels || {}).flatMap((x) => everyArea(stored(x)))); if (ways.rooms || ways.events || ways.garages) ext.gameWays = ways;
   if (o.player) ext.gamePlayer = clone(o.player);
   if (o.obstruction) ext.gameObstruction = o.obstruction;
   if (o.achievements?.length) ext.gameAchievements = clone(o.achievements); // game/achievements.js
@@ -96,7 +96,7 @@ export function settingsOf(level, game = level?.ext?.gameSettings) {
 }
 export function settle(level) {
   if (level.ext?.settled) return level; // done: a second pass would bring back what a null just turned off
-  const main = mainArea(level), ways = waysIn(...everyArea(level)); if (ways.rooms || ways.events) (level.ext ??= {}).gameWays = { rooms: ways.rooms || !!level.ext.gameWays?.rooms, events: ways.events || !!level.ext.gameWays?.events };
+  const main = mainArea(level), ways = waysIn(...everyArea(level)); if (ways.rooms || ways.events || ways.garages) (level.ext ??= {}).gameWays = { garages: ways.garages || !!level.ext.gameWays?.garages, rooms: ways.rooms || !!level.ext.gameWays?.rooms, events: ways.events || !!level.ext.gameWays?.events };
   level.settings = clone(settingsOf(level)); if (level.settings.species) level.settings.species = speciesIn(level.settings.species, level);
   const empty = (v) => v == null || (isObj(v) && !Object.keys(v).length);
   if (main?.ext) for (const k of INHERIT_EXT) if (empty(level.ext?.[k]) && !empty(main.ext[k])) (level.ext ??= {})[k] = clone(main.ext[k]);

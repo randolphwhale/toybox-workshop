@@ -72,6 +72,7 @@ export class PauseOverlay {
     // Lad's own things, when this level has them
     this.mapBtn = B('pause-map', 'Map', () => this.openMap()); this.journalBtn = B('pause-journal', 'Journal', () => this.openJournal());
     this.wearBtn = B('pause-wardrobe', 'Wardrobe', () => { this.resume(); this.app()?.world?.ctx?.wardrobe?.open(); }); this.storyBtn = B('', 'Story', () => openBook(this));
+    this.kartBtn = B('pause-garage', 'Garage', () => { this.resume(); this.app()?.world?.ctx?.kartShed?.open({ all: true }); });
     this.achBtn = B('pause-achievements', 'Achievements', () => openStickerBook({ of: this.app()?.world?.ctx?.achievements, onClose: () => this._again() }));
     this.armsBtn = B('pause-weapons', 'Weapons', () => { this.resume(); this.app()?.world?.ctx?.equipment?.open?.(); });
     this.movesBtn = B('pause-moves', 'Moves', to('moves')); this.setBtn = B('pause-settings', 'Settings', () => this.openSettings()); // every setting lives there (src/front/settings.js, App.openSettings)
@@ -157,7 +158,7 @@ export class PauseOverlay {
       case 'muts': return [0, 2, 4, 6].map((i) => this.mutChips.slice(i, i + 2)).concat([[this.goBtn], back]);
       case 'moves': case 'attacks': return [back];
       default: {
-        const own = [this.quest() && this.mapBtn, this.rpg() && this.journalBtn, this.app()?.world?.ctx?.equipment?.hasMenu && this.armsBtn, this.mayChange() && this.wearBtn, storyFor(this.app()) && this.storyBtn, this.app()?.world?.ctx?.achievements?.list.length && this.achBtn].filter(Boolean);
+        const own = [this.quest() && this.mapBtn, this.rpg() && this.journalBtn, this.app()?.world?.ctx?.equipment?.hasMenu && this.armsBtn, this.mayChange() && this.wearBtn, this.app()?.world?.ctx?.kartShed?.mayOpen() && this.kartBtn, storyFor(this.app()) && this.storyBtn, this.app()?.world?.ctx?.achievements?.list.length && this.achBtn].filter(Boolean);
         return [this.resumeBtn, this.assist().skip && this.skipBtn, this.restartBtn, this.movesBtn, this.setBtn, this.extraBtn, this.exitBtn].filter(Boolean).map((b, i) => (own[i] ? [b, own[i]] : [b]));
       }
     }

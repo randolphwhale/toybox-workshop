@@ -9,7 +9,7 @@ const W = 2.2, D = 1.96, POST = 0.18, FLOOR = 0.1, IN = W / 2 - POST, PX = W / 2
 const GATHERED = 0.38, FULL = IN * 2 - 0.02, PLEATS = 5, PER = 8, ROWS = 3, CLOTH = 0.46; // widths of the curtain open and closed; CLOTH: metres of cloth in one pleat
 
 // Normals weighted by area: flat faces stay flat and only the narrow bevel catches the light.
-function crisp(geo, cos = 0.5) {
+export function crisp(geo, cos = 0.5) {
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = new Float32Array(p.count * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), F = [], at = new Map();
   for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); F.push(b.clone().cross(c)); for (let j = i; j < i + 3; j++) { const k = [p.getX(j), p.getY(j), p.getZ(j)].map((x) => Math.round(x * 1e4)).join(); (at.get(k) || at.set(k, []).get(k)).push(j); } }
   for (const l of at.values()) for (const i of l) { const f = F[(i / 3) | 0], u = f.clone().normalize(); a.set(0, 0, 0); for (const j of l) { const q = F[(j / 3) | 0]; if (q.dot(u) > cos * q.length()) a.add(q); } a.normalize().toArray(n, i * 3); }
@@ -17,7 +17,7 @@ function crisp(geo, cos = 0.5) {
 }
 const SOFT = 0.022;
 // a sawn beam: a box with one narrow bevel on every edge, 44 triangles, standing on y = 0
-function beam(w, h, d, b = SOFT) {
+export function beam(w, h, d, b = SOFT) {
   const H = [w / 2, h / 2, d / 2], p = [], S = [-1, 1], v = (s, ax) => H.map((x, i) => s[i] * (i === ax ? x : x - b)); // the corner s of the face across ax
   const poly = (q) => { const o = q.reduce((a, c) => a.map((x, i) => x + c[i]), [0, 0, 0]), [A, B, C] = q, e = B.map((x, i) => x - A[i]), f = C.map((x, i) => x - A[i]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; if (n[0] * o[0] + n[1] * o[1] + n[2] * o[2] < 0) q.reverse(); for (let i = 1; i < q.length - 1; i++) p.push(...q[0], ...q[i], ...q[i + 1]); };
   for (let a = 0; a < 3; a++) { const at = (x, y, z) => { const s = [0, 0, 0]; s[a] = x; s[(a + 1) % 3] = y; s[(a + 2) % 3] = z; return s; }, c = (a + 1) % 3;
@@ -26,7 +26,7 @@ function beam(w, h, d, b = SOFT) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.translate(0, h / 2, 0); return crisp(metreUV(g));
 }
 // painted boards: broad, almost flat, one soft seam each. White, so any colour goes over it
-const painted = () => paint('roomBoards', 128, 64, [0.74, 0.37], (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (const x of [0, w / 2, w]) { for (const [k, al] of [[5, 0.1], [2, 0.35]]) { g.fillStyle = `rgba(150,96,70,${al})`; g.fillRect(x - k / 2, 0, k, h); } } });
+export const painted = () => paint('roomBoards', 128, 64, [0.74, 0.37], (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (const x of [0, w / 2, w]) { for (const [k, al] of [[5, 0.1], [2, 0.35]]) { g.fillStyle = `rgba(150,96,70,${al})`; g.fillRect(x - k / 2, 0, k, h); } } });
 const glass = () => picture('roomMirror', 64, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#d9f2ff'); q.addColorStop(1, '#8fc8ea'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.moveTo(-4, 74); g.lineTo(68, 20); g.lineTo(68, 44); g.lineTo(-4, 98); g.fill(); });
 
 // the hanger's shoulders: height of the middle line and half its thickness at x

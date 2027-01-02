@@ -4,9 +4,10 @@
 //   setup(body)  fit(body, kind, id|null)  how every kart of that body is set up: a kart stands for its kind (w, 30 December 2026)
 //   choices(kind) -> ids owned             bodies() -> bodies owned
 //   used(body, wheels)                     someone drove it: unlocks it where the maker wants that
-//   mayOpen()  open({ kart, all })         the menu, for the kart he sits in, or with `all` for every kart he owns
+//   mayOpen()                              may he open the menu right here? (the pause menu asks)
+//   open({ kart, all, onClose })           the menu, for the kart he sits in, or with `all` for every kart he owns
 // Saved with the game (save.data.karts). Found things follow the collectibles when he dies, by the checkpoint rewind. Event: 'kartPart' { key, how: 'own' | 'lost' | 'fit' }
-import { cleanKarts, cleanSetup, idsOf, KINDS, partOf } from '../game/kartParts.js';
+import { cleanKarts, cleanSetup, findsHere, idsOf, KINDS, partOf } from '../game/kartParts.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), BODY = /^[a-z0-9_]{1,40}$/;
 export function createKartShed(ctx, before = null) { // before: the shed of the run that is started again
@@ -19,6 +20,8 @@ export function createKartShed(ctx, before = null) { // before: the shed of the 
   const first = { ...S.own }; for (const k of rec.owns || []) S.own[k] = 1;
   const store = () => { if (ctx.save?.data) ctx.save.data.karts = structuredClone(S); G.version++; };
   const tell = (key, how) => { try { ctx.events?.emit('kartPart', { key, how }); } catch (e) { /* */ } };
+  let way = null; // kart parts to find always come with a way to fit them: without a garage in the game, the menu opens anywhere
+  const anywhere = () => (way ??= !!rec.anywhere || (findsHere(ctx.level) && !ctx.level?.ext?.gameWays?.garages && !(ctx.level?.parts || []).some((p) => p?.type === 'kart_garage')));
   const G = {
     version: 0, rec, first, rewindSkip: true,
     owns: (key) => !!S.own[key],
@@ -33,7 +36,8 @@ export function createKartShed(ctx, before = null) { // before: the shed of the 
     bodies: () => Object.keys(S.own).filter((k) => k.startsWith('body:')).map((k) => k.slice(5)),
     used(body, wheels = null) { if (!rec.byUse) return; G.give('body:' + body); if (wheels) G.give('wheels:' + wheels); },
     racing: () => { const R = ctx.kits?.kart?.race; return !!(R?.ctrl && ['grid', 'intro', 'countdown', 'racing'].includes(R.state)); },
-    mayOpen: () => !!rec.anywhere && !G.racing() && !ctx.game?.finished && !ctx.player?.dead,
+    something: () => Object.keys(S.own).some((k) => k.startsWith('body:')) || !!ctx.player?.mounted?.fitted,
+    mayOpen: () => anywhere() && G.something() && !G.racing() && !ctx.game?.finished && !ctx.player?.dead,
     open(o = {}) {
       if (G.menu) return G.menu; const was = ctx.paused, kart = o.kart || (ctx.player?.mounted?.isKart ? ctx.player.mounted : null), mine = o.all ? G.bodies() : []; if (!kart && !mine.length) return null;
       ctx.paused = true; const done = () => { G.menu = null; ctx.paused = was; try { o.onClose?.(); } catch (e) { console.error(e); } }; G.menu = { close: done };

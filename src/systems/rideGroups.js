@@ -8,7 +8,7 @@
 import { getVehicle } from './vehicles/registry.js';
 import { getMount, getCraft } from './api.js';
 
-const SHELF = { kart_racer: 'kart', kart_rival: 'kart', ride_ball: 'ride', travel_bounder: 'ride', travel_zoomstrut: 'ride', boat: 'ride', hang_glider: 'ride' };
+const SHELF = { kart_racer: 'kart', kart_rival: 'kart', kart_garage: 'kart', ride_ball: 'ride', travel_bounder: 'ride', travel_zoomstrut: 'ride', boat: 'ride', hang_glider: 'ride' };
 
 // the group a shelf piece states for itself, or null
 export const statedGroup = (def) => def?.rideGroup || SHELF[def?.id] || null;
