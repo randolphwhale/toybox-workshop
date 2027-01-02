@@ -1,6 +1,6 @@
 {
- "date": "2026-12-31",
- "commit": "92a6f68ffb",
+ "date": "2027-01-02",
+ "commit": "73d289623a",
  "lists": {
   "What clothes, weapons, stats, skills, levels and rules can change about the hero": {
    "hearts": "Hearts",
@@ -91,7 +91,11 @@
    "safe": "Safe time after a hit",
    "spells": "Damage: spells",
    "mana": "Mana comes back",
-   "xp": "XP he gets"
+   "xp": "XP he gets",
+   "airJumps": "Jumps in mid-air",
+   "regen": "Heals by itself (each minute)",
+   "wave": "Stomps make a ring (metres)",
+   "move:": "A move"
   },
   "What gives XP": {
    "enemy": "Beating an enemy",
@@ -131,10 +135,7 @@
    "timer": "N seconds have passed",
    "every": "every N seconds",
    "collectedAll": "the hero collects all of GROUP",
-   "collectedN": "the hero collects N of GROUP",
-   "collectedAny": "the hero collects any of GROUP",
    "defeatedAll": "all of GROUP are defeated",
-   "defeatedN": "N of GROUP are defeated",
    "enter": "WHO enters ZONE",
    "leave": "WHO leaves ZONE",
    "stoodOn": "the hero stands on GROUP",
@@ -167,10 +168,8 @@
    "levelReached": "the hero reaches level GROUP",
    "skillLearned": "the hero learns the skill GROUP",
    "partyJoined": "GROUP joins the party",
-   "goalDone": "the goal GROUP is reached",
    "questDone": "the quest GROUP is finished",
    "questStep": "the quest GROUP moves on a step",
-   "defeatedAny": "any of GROUP is defeated",
    "calendar": "a calendar window opens",
    "newDay": "a new day begins",
    "daysOut": "the last day is over",
@@ -239,6 +238,9 @@
    "quest": "quest",
    "goal": "goal",
    "played": "played",
+   "party": "party",
+   "move": "move",
+   "weather": "weather",
    "skill": "skill",
    "ability": "ability",
    "day": "day",
@@ -246,6 +248,7 @@
    "calendar": "calendar",
    "time": "time",
    "chance": "chance",
+   "stat": "stat",
    "rule": "rule"
   },
   "What a rule can do": {
@@ -318,15 +321,7 @@
    "openWardrobe": "openWardrobe",
    "dying": "dying",
    "display": "display",
-   "calendarDate": "calendarDate",
-   "calendarSeason": "calendarSeason",
-   "calendarAdvance": "calendarAdvance",
-   "calendarHour": "calendarHour",
    "timeSkip": "timeSkip",
-   "timeRun": "timeRun",
-   "dayNext": "dayNext",
-   "daySet": "daySet",
-   "daysAdd": "daysAdd",
    "givePet": "givePet",
    "healParty": "healParty",
    "giveCardPack": "giveCardPack",
@@ -406,7 +401,8 @@
    "currency": "Currency",
    "collectibles": "Collectibles",
    "world": "World pieces",
-   "quests": "Goals and quests"
+   "quests": "Goals and quests",
+   "growth": "Levels, stats and skills"
   },
   "Game modifiers": {
    "lowGrav": "Low Gravity",
